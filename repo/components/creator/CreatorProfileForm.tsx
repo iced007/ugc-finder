@@ -52,12 +52,12 @@ export function CreatorProfileForm() {
   const profile = useQuery(api.creatorProfiles.getMine);
 
   if (me === undefined || profile === undefined) {
-    return <p className="text-sm text-stone-600">Loading your profile…</p>;
+    return <p className="text-sm text-ink-soft">Loading your profile…</p>;
   }
 
   if (me?.role !== "creator") {
     return (
-      <Link className="text-sm font-semibold text-stone-950 underline underline-offset-4" href="/signin">
+      <Link className="text-sm font-semibold text-ink underline underline-offset-4" href="/signin">
         Sign in as a creator
       </Link>
     );
@@ -143,88 +143,88 @@ function ProfileFormFields({ profile }: { profile: SavedProfile | null }) {
 
   return (
     <form className="space-y-8" onSubmit={handleSubmit} noValidate>
-      <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
+      <section className="rounded-2xl border border-line bg-paper p-5 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-stone-950">Your creator profile</h1>
-          <p className="mt-2 text-sm leading-6 text-stone-600">Help brands understand what you make and what it costs to work with you.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Your creator profile</h1>
+          <p className="mt-2 text-sm leading-6 text-ink-soft">Help brands understand what you make and what it costs to work with you.</p>
         </div>
         <div className="space-y-5">
           <label className="block">
-            <span className="text-sm font-semibold text-stone-800">Display name</span>
-            <input className="mt-2 min-h-11 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" onChange={(event) => setDisplayName(event.target.value)} value={displayName} />
-            {errors.displayName && <span className="mt-1 block text-sm text-red-700">{errors.displayName}</span>}
+            <span className="text-sm font-semibold text-ink">Display name</span>
+            <input className="mt-2 min-h-11 w-full rounded-lg bg-paper border border-line px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/25" onChange={(event) => setDisplayName(event.target.value)} value={displayName} />
+            {errors.displayName && <span className="mt-1 block text-sm text-danger">{errors.displayName}</span>}
           </label>
           <label className="block">
-            <span className="text-sm font-semibold text-stone-800">Bio</span>
-            <textarea className="mt-2 min-h-28 w-full resize-y rounded-xl border border-stone-300 px-3 py-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" onChange={(event) => setBio(event.target.value)} value={bio} />
-            {errors.bio && <span className="mt-1 block text-sm text-red-700">{errors.bio}</span>}
+            <span className="text-sm font-semibold text-ink">Bio</span>
+            <textarea className="mt-2 min-h-28 w-full resize-y rounded-lg bg-paper border border-line px-3 py-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/25" onChange={(event) => setBio(event.target.value)} value={bio} />
+            {errors.bio && <span className="mt-1 block text-sm text-danger">{errors.bio}</span>}
           </label>
           <fieldset>
-            <legend className="text-sm font-semibold text-stone-800">Categories</legend>
+            <legend className="text-sm font-semibold text-ink">Categories</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {CATEGORIES.map((category) => (
-                <button className={`min-h-11 rounded-full border px-4 text-sm font-medium capitalize ${categories.includes(category) ? "border-emerald-700 bg-emerald-700 text-white" : "border-stone-300 bg-white text-stone-700"}`} key={category} onClick={() => setCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category])} type="button">
+                <button className={`min-h-11 rounded-full border px-4 text-sm font-medium capitalize ${categories.includes(category) ? "border-accent bg-accent-soft text-ink font-semibold" : "border-line bg-paper text-ink-soft"}`} key={category} onClick={() => setCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category])} type="button">
                   {category}
                 </button>
               ))}
             </div>
-            {errors.categories && <span className="mt-1 block text-sm text-red-700">{errors.categories}</span>}
+            {errors.categories && <span className="mt-1 block text-sm text-danger">{errors.categories}</span>}
           </fieldset>
           <label className="block">
-            <span className="text-sm font-semibold text-stone-800">Price per video (taka)</span>
-            <input className="mt-2 min-h-11 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" inputMode="numeric" max={PRICE_MAX_TAKA} min={PRICE_MIN_TAKA} step={1} onChange={(event) => setPricePerVideo(event.target.value)} type="number" value={pricePerVideo} />
-            {errors.pricePerVideo && <span className="mt-1 block text-sm text-red-700">{errors.pricePerVideo}</span>}
+            <span className="text-sm font-semibold text-ink">Price per video (taka)</span>
+            <input className="mt-2 min-h-11 w-full rounded-lg bg-paper border border-line px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/25" inputMode="numeric" max={PRICE_MAX_TAKA} min={PRICE_MIN_TAKA} step={1} onChange={(event) => setPricePerVideo(event.target.value)} type="number" value={pricePerVideo} />
+            {errors.pricePerVideo && <span className="mt-1 block text-sm text-danger">{errors.pricePerVideo}</span>}
           </label>
         </div>
       </section>
 
-      <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
+      <section className="rounded-2xl border border-line bg-paper p-5 sm:p-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-stone-950">Social accounts</h2>
-            <p className="mt-1 text-sm leading-6 text-stone-600">Add up to four accounts brands can review.</p>
+            <h2 className="text-xl font-bold tracking-tight text-ink">Social accounts</h2>
+            <p className="mt-1 text-sm leading-6 text-ink-soft">Add up to four accounts brands can review.</p>
           </div>
-          <button className="min-h-11 rounded-full border border-stone-300 px-4 text-sm font-semibold disabled:opacity-50" disabled={socialAccounts.length >= MAX_SOCIAL_ACCOUNTS} onClick={() => setSocialAccounts((current) => [...current, emptySocialAccount()])} type="button">Add account</button>
+          <button className="min-h-11 rounded-full border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={socialAccounts.length >= MAX_SOCIAL_ACCOUNTS} onClick={() => setSocialAccounts((current) => [...current, emptySocialAccount()])} type="button">Add account</button>
         </div>
-        {socialAccounts.length === 0 && <p className="mt-6 rounded-2xl bg-stone-50 p-4 text-sm text-stone-600">No social accounts added yet.</p>}
+        {socialAccounts.length === 0 && <p className="mt-6 rounded-2xl bg-canvas p-4 text-sm text-ink-soft">No social accounts added yet.</p>}
         <div className="mt-6 space-y-5">
           {socialAccounts.map((account, index) => (
-            <div className="rounded-2xl border border-stone-200 p-4 sm:p-5" key={`${index}-${account.platform}`}>
+            <div className="rounded-2xl border border-line p-4 sm:p-5" key={`${index}-${account.platform}`}>
               <div className="flex items-center justify-between gap-3">
-                <h3 className="font-semibold text-stone-900">Account {index + 1}</h3>
-                <button className="text-sm font-semibold text-red-700" onClick={() => setSocialAccounts((current) => current.filter((_, accountIndex) => accountIndex !== index))} type="button">Remove</button>
+                <h3 className="font-semibold text-ink">Account {index + 1}</h3>
+                <button className="text-sm font-semibold text-danger" onClick={() => setSocialAccounts((current) => current.filter((_, accountIndex) => accountIndex !== index))} type="button">Remove</button>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="text-sm font-semibold text-stone-800">Platform</span>
-                  <select className="mt-2 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm capitalize outline-none focus:border-emerald-700" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, platform: event.target.value as Platform } : item))} value={account.platform}>
+                  <span className="text-sm font-semibold text-ink">Platform</span>
+                  <select className="mt-2 min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-sm capitalize outline-none focus:border-accent" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, platform: event.target.value as Platform } : item))} value={account.platform}>
                     {PLATFORMS.map((platform) => <option key={platform} value={platform}>{platform}</option>)}
                   </select>
                 </label>
                 <label className="block sm:col-span-2">
-                  <span className="text-sm font-semibold text-stone-800">Page URL</span>
-                  <input className="mt-2 min-h-11 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-emerald-700" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, pageUrl: event.target.value } : item))} placeholder="https://..." type="url" value={account.pageUrl} />
+                  <span className="text-sm font-semibold text-ink">Page URL</span>
+                  <input className="mt-2 min-h-11 w-full rounded-lg bg-paper border border-line px-3 text-sm outline-none focus:border-accent" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, pageUrl: event.target.value } : item))} placeholder="https://..." type="url" value={account.pageUrl} />
                 </label>
                 <label className="block">
-                  <span className="text-sm font-semibold text-stone-800">Followers</span>
-                  <input className="mt-2 min-h-11 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-emerald-700" inputMode="numeric" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, followerCount: event.target.value } : item))} type="number" value={account.followerCount} />
+                  <span className="text-sm font-semibold text-ink">Followers</span>
+                  <input className="mt-2 min-h-11 w-full rounded-lg bg-paper border border-line px-3 text-sm outline-none focus:border-accent" inputMode="numeric" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, followerCount: event.target.value } : item))} type="number" value={account.followerCount} />
                 </label>
                 <label className="block">
-                  <span className="text-sm font-semibold text-stone-800">Average views</span>
-                  <input className="mt-2 min-h-11 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-emerald-700" inputMode="numeric" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, avgViews: event.target.value } : item))} type="number" value={account.avgViews} />
+                  <span className="text-sm font-semibold text-ink">Average views</span>
+                  <input className="mt-2 min-h-11 w-full rounded-lg bg-paper border border-line px-3 text-sm outline-none focus:border-accent" inputMode="numeric" onChange={(event) => setSocialAccounts((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, avgViews: event.target.value } : item))} type="number" value={account.avgViews} />
                 </label>
               </div>
-              {errors.socialFields[index] && <p className="mt-3 text-sm text-red-700">{errors.socialFields[index]}</p>}
+              {errors.socialFields[index] && <p className="mt-3 text-sm text-danger">{errors.socialFields[index]}</p>}
             </div>
           ))}
         </div>
-        {errors.socialAccounts && <p className="mt-3 text-sm text-red-700">{errors.socialAccounts}</p>}
+        {errors.socialAccounts && <p className="mt-3 text-sm text-danger">{errors.socialAccounts}</p>}
       </section>
 
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-        <button className="min-h-11 w-full rounded-full bg-stone-950 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto" disabled={saving} type="submit">{saving ? "Saving…" : "Save profile"}</button>
-        {serverError && <p className="text-sm text-red-700">{serverError}</p>}
-        {saved && <p className="text-sm font-medium text-emerald-700">Profile saved successfully.</p>}
+        <button className="min-h-11 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas disabled:opacity-50 sm:w-auto" disabled={saving} type="submit">{saving ? "Saving…" : "Save profile"}</button>
+        {serverError && <p className="text-sm text-danger">{serverError}</p>}
+        {saved && <p className="text-sm font-medium text-accent-ink">Profile saved successfully.</p>}
       </div>
     </form>
   );

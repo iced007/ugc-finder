@@ -55,7 +55,7 @@ function Player({ sampleId }: { sampleId: Id<"sampleVideos"> }) {
     return (
       <div
         role="status"
-        className="flex aspect-[9/16] w-full items-center justify-center rounded-lg bg-neutral-100 p-4 text-center text-sm text-neutral-600"
+        className="flex aspect-[9/16] w-full items-center justify-center rounded-lg bg-line/40 p-4 text-center text-sm text-ink-soft"
       >
         {playback === null ? "Loading video…" : playback.error}
       </div>

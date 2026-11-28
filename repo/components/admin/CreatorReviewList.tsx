@@ -60,8 +60,8 @@ function ReviewButtons({
             key={decision}
             className={`min-h-11 flex-1 rounded-full px-4 text-sm font-semibold disabled:opacity-50 ${
               decision === "approved"
-                ? "bg-stone-900 text-white"
-                : "border border-stone-300 text-red-700"
+                ? "bg-ink text-canvas"
+                : "border border-line text-danger"
             }`}
             disabled={saving !== null}
             onClick={() => handleClick(decision)}
@@ -78,7 +78,7 @@ function ReviewButtons({
         ))}
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -88,7 +88,7 @@ function ReviewButtons({
 
 function SignInPrompt() {
   return (
-    <p className="mt-4 text-sm text-stone-600">
+    <p className="mt-4 text-sm text-ink-soft">
       Please{" "}
       <Link
         className="inline-flex min-h-11 items-center font-semibold underline"
@@ -131,11 +131,11 @@ function CreatorCard({
   }
 
   return (
-    <li className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+    <li className="rounded-2xl border border-line bg-paper p-4">
       <h2 className="text-lg font-semibold break-words">
         {creator.displayName}
       </h2>
-      <p className="mt-1 text-sm text-stone-600">
+      <p className="mt-1 text-sm text-ink-soft">
         {creator.categories.join(", ")} · ৳
         {creator.pricePerVideo.toLocaleString("en-US")} per video
       </p>
@@ -144,13 +144,13 @@ function CreatorCard({
       </p>
 
       {creator.socialAccounts.length === 0 ? (
-        <p className="mt-3 text-sm text-stone-600">No social accounts.</p>
+        <p className="mt-3 text-sm text-ink-soft">No social accounts.</p>
       ) : (
         <ul className="mt-3 flex flex-wrap gap-2">
           {creator.socialAccounts.map((account, index) => (
             <li key={index}>
               <a
-                className="inline-flex min-h-11 items-center rounded-full border border-stone-300 px-4 text-sm font-semibold capitalize"
+                className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold capitalize"
                 href={account.pageUrl}
                 rel="noopener noreferrer"
                 target="_blank"
@@ -163,7 +163,7 @@ function CreatorCard({
       )}
 
       {creator.samples.length === 0 ? (
-        <p className="mt-3 text-sm text-stone-600">No samples yet.</p>
+        <p className="mt-3 text-sm text-ink-soft">No samples yet.</p>
       ) : (
         <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {creator.samples.map((sample) => (
@@ -185,7 +185,7 @@ function CreatorCard({
         </ul>
       )}
       {!approved && creator.samples.length > 0 && (
-        <p className="mt-3 text-sm text-stone-600">
+        <p className="mt-3 text-sm text-ink-soft">
           Approving this creator also approves these samples
         </p>
       )}
@@ -193,8 +193,8 @@ function CreatorCard({
       <button
         className={`mt-4 min-h-11 w-full rounded-full px-6 text-sm font-semibold disabled:opacity-50 sm:w-auto ${
           approved
-            ? "border border-stone-300 text-red-700"
-            : "bg-stone-900 text-white"
+            ? "border border-line text-danger"
+            : "bg-ink text-canvas"
         }`}
         disabled={saving}
         onClick={handleClick}
@@ -209,7 +209,7 @@ function CreatorCard({
             : "Approve"}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -221,7 +221,7 @@ function Creators({ approved }: { approved: boolean }) {
   const creators = useQuery(api.admin.listCreators, { approved });
 
   if (creators === undefined) {
-    return <p className="mt-4 text-sm text-stone-600">Loading creators…</p>;
+    return <p className="mt-4 text-sm text-ink-soft">Loading creators…</p>;
   }
 
   if (creators === null) {
@@ -230,7 +230,7 @@ function Creators({ approved }: { approved: boolean }) {
 
   if (creators.length === 0) {
     return (
-      <p className="mt-4 rounded-2xl bg-white p-4 text-sm text-stone-600">
+      <p className="mt-4 rounded-2xl bg-paper p-4 text-sm text-ink-soft">
         {approved ? "No approved creators yet." : "No creators are waiting."}
       </p>
     );
@@ -249,7 +249,7 @@ function NewSamples() {
   const samples = useQuery(api.admin.listSamplesForReview);
 
   if (samples === undefined) {
-    return <p className="mt-4 text-sm text-stone-600">Loading samples…</p>;
+    return <p className="mt-4 text-sm text-ink-soft">Loading samples…</p>;
   }
 
   if (samples === null) {
@@ -258,7 +258,7 @@ function NewSamples() {
 
   if (samples.length === 0) {
     return (
-      <p className="mt-4 rounded-2xl bg-white p-4 text-sm text-stone-600">
+      <p className="mt-4 rounded-2xl bg-paper p-4 text-sm text-ink-soft">
         No samples waiting for review
       </p>
     );
@@ -269,7 +269,7 @@ function NewSamples() {
       {samples.map((sample) => (
         <li
           key={sample._id}
-          className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm"
+          className="min-w-0 rounded-2xl border border-line bg-paper p-3"
         >
           <SignedVideo sampleId={sample._id} />
           <Link
@@ -301,8 +301,8 @@ export function CreatorReviewList() {
             aria-pressed={activeTab === tab.id}
             className={`min-h-11 flex-1 rounded-full px-3 text-sm font-semibold sm:flex-none sm:px-6 ${
               activeTab === tab.id
-                ? "bg-stone-900 text-white"
-                : "border border-stone-300"
+                ? "bg-ink text-canvas"
+                : "border border-line"
             }`}
             onClick={() => setActiveTab(tab.id)}
             type="button"

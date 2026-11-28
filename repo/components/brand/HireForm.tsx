@@ -1,0 +1,165 @@
+"use client";
+
+import { useMutation } from "convex/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useLayoutEffect, useState } from "react";
+
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { PLATFORM_FEE_PERCENT } from "@/convex/lib/config";
+
+const ORDER_TYPES = [
+  {
+    id: "post_on_page",
+    label: "The creator posts the video on their own page",
+  },
+  { id: "deliver_to_brand", label: "The creator sends you the video file" },
+  { id: "both", label: "Both" },
+] as const;
+
+type OrderType = (typeof ORDER_TYPES)[number]["id"];
+
+type Props = {
+  briefs: { _id: Id<"briefs">; title: string }[];
+  price: number;
+  profileId: Id<"creatorProfiles">;
+};
+
+const cardClass =
+  "rounded-2xl border border-line bg-paper p-5 sm:p-8";
+const legendClass = "text-sm font-semibold text-ink";
+const optionClass = "flex min-h-11 cursor-pointer items-center gap-3 py-1";
+const radioClass = "size-4 shrink-0 accent-accent";
+
+/** The thrown message without the Convex request details around it. */
+function errorMessage(error: unknown) {
+  const match =
+    error instanceof Error
+      ? error.message.match(/Uncaught Error: (.+?)(?:\n|\s+at |$)/)
+      : null;
+
+  return match?.[1] ?? "Could not send your order.";
+}
+
+export function HireForm({ briefs, price, profileId }: Props) {
+  const create = useMutation(api.orders.create);
+  const router = useRouter();
+
+  const [briefId, setBriefId] = useState(briefs[0]?._id);
+  const [orderType, setOrderType] = useState<OrderType>("post_on_page");
+  const [sending, setSending] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  // Next.js keeps hidden pages mounted, so don't come back to a pending button.
+  useLayoutEffect(() => () => setSending(false), []);
+
+  if (briefId === undefined) {
+    return (
+      <div
+        className={`${cardClass} mt-6 flex flex-col items-center text-center`}
+      >
+        <Link
+          className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas"
+          href="/brand/briefs/new"
+        >
+          Write a brief first
+        </Link>
+      </div>
+    );
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (briefId === undefined) {
+      return;
+    }
+
+    setServerError(null);
+    setSending(true);
+    try {
+      await create({ briefId, profileId, orderType });
+      // Stays pending until the list page replaces this form.
+      router.push("/brand/briefs");
+    } catch (error) {
+      setServerError(errorMessage(error));
+      setSending(false);
+    }
+  }
+
+  const fee = Math.round((price * PLATFORM_FEE_PERCENT) / 100);
+
+  return (
+    <form className="mt-6 space-y-6" onSubmit={handleSubmit}>
+      <section className={`${cardClass} space-y-5`}>
+        <fieldset>
+          <legend className={legendClass}>Brief</legend>
+          <div className="mt-2 space-y-2">
+            {briefs.map((brief) => (
+              <label className={optionClass} key={brief._id}>
+                <input
+                  checked={briefId === brief._id}
+                  className={radioClass}
+                  name="briefId"
+                  onChange={() => setBriefId(brief._id)}
+                  type="radio"
+                />
+                <span className="min-w-0 text-sm break-words">
+                  {brief.title}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className={legendClass}>Order type</legend>
+          <div className="mt-2 space-y-2">
+            {ORDER_TYPES.map((type) => (
+              <label className={optionClass} key={type.id}>
+                <input
+                  checked={orderType === type.id}
+                  className={radioClass}
+                  name="orderType"
+                  onChange={() => setOrderType(type.id)}
+                  type="radio"
+                />
+                <span className="text-sm">{type.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      <section className={cardClass}>
+        <h2 className={legendClass}>Estimate (the server confirms it)</h2>
+        <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+          <dt className="text-ink-soft">Price</dt>
+          <dd>৳{price.toLocaleString("en-US")}</dd>
+          <dt className="text-ink-soft">
+            Platform fee ({PLATFORM_FEE_PERCENT}%)
+          </dt>
+          <dd>৳{fee.toLocaleString("en-US")}</dd>
+        </dl>
+      </section>
+
+      <div className="flex flex-col items-start gap-3">
+        <button
+          className="min-h-11 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas disabled:opacity-50 sm:w-auto"
+          disabled={sending}
+          type="submit"
+        >
+          {sending ? "Sending…" : "Send order"}
+        </button>
+        {serverError && (
+          <p
+            className="max-w-full text-sm break-words text-danger"
+            role="alert"
+          >
+            {serverError}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}

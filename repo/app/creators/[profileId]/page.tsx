@@ -1,5 +1,6 @@
 import { fetchQuery } from "convex/nextjs";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -47,7 +48,7 @@ export default async function CreatorPage({ params }: Props) {
 
   // Light colors to match the header, whatever the system theme is.
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-950">
+    <div className="min-h-screen bg-canvas text-ink">
       <Header />
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-5 py-8 wrap-anywhere sm:px-8">
         <section className="flex flex-col items-start gap-4">
@@ -58,35 +59,34 @@ export default async function CreatorPage({ params }: Props) {
             {creator.categories.map((category) => (
               <li
                 key={category}
-                className="rounded-full bg-stone-100 px-3 py-1 text-sm text-stone-700 capitalize"
+                className="rounded-full bg-line/40 px-3 py-1 text-sm text-ink-soft capitalize"
               >
                 {category}
               </li>
             ))}
           </ul>
-          <p className="whitespace-pre-line text-stone-700">{creator.bio}</p>
+          <p className="whitespace-pre-line text-ink-soft">{creator.bio}</p>
           <p className="text-lg font-semibold">
             ৳{formatNumber(creator.pricePerVideo)} per video
           </p>
-          <button
-            type="button"
-            disabled
-            className="min-h-11 w-full cursor-not-allowed rounded-lg bg-stone-200 px-5 text-sm font-semibold text-stone-600 sm:w-auto"
+          <Link
+            href={`/brand/hire/${profileId}`}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-ink px-5 text-sm font-semibold text-canvas sm:w-auto"
           >
-            Hire this creator (Coming soon)
-          </button>
+            Hire this creator
+          </Link>
         </section>
 
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Social accounts</h2>
           {creator.socialAccounts.length === 0 ? (
-            <p className="text-sm text-stone-600">No social accounts yet.</p>
+            <p className="text-sm text-ink-soft">No social accounts yet.</p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {creator.socialAccounts.map((account, index) => (
                 <li
                   key={index}
-                  className="rounded-lg border border-stone-200 p-4"
+                  className="rounded-lg border border-line p-4"
                 >
                   <a
                     href={account.pageUrl}
@@ -96,7 +96,7 @@ export default async function CreatorPage({ params }: Props) {
                   >
                     {account.platform}
                   </a>
-                  <p className="text-sm text-stone-600">
+                  <p className="text-sm text-ink-soft">
                     {formatNumber(account.followerCount)} followers ·{" "}
                     {formatNumber(account.avgViews)} average views
                   </p>
@@ -109,7 +109,7 @@ export default async function CreatorPage({ params }: Props) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Samples</h2>
           {creator.sampleIds.length === 0 ? (
-            <p className="text-sm text-stone-600">No samples yet.</p>
+            <p className="text-sm text-ink-soft">No samples yet.</p>
           ) : (
             <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 md:grid-cols-3">
               {creator.sampleIds.map((sampleId) => (

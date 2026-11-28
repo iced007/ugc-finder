@@ -1,3 +1,4 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
 import { internalMutation, mutation, query } from "./_generated/server";
@@ -20,15 +21,16 @@ export const createUser = internalMutation({
 export const me = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
+    // The token can outlive its session during sign-out, so check the session.
+    const userId = await getAuthUserId<"users">(ctx);
 
-    if (identity === null) {
+    if (userId === null) {
       return null;
     }
 
-    const user = await requireUser(ctx);
+    const user = await ctx.db.get("users", userId);
 
-    return { _id: user._id, role: user.role };
+    return user === null ? null : { _id: user._id, role: user.role };
   },
 });
 

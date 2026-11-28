@@ -20,16 +20,18 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
     { href: `/${role}`, label: "Dashboard" },
     { href: `/${role}/profile`, label: "Profile" },
     ...(role === "creator" ? [{ href: "/creator/samples", label: "Samples" }] : []),
+    ...(role === "creator" ? [{ href: "/creator/orders", label: "Orders" }] : []),
+    ...(role === "brand" ? [{ href: "/brand/briefs", label: "Briefs" }] : []),
     ...(role === "brand" ? [{ href: "/creators", label: "Find creators" }] : []),
   ];
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
-      <header className="border-b border-stone-200 bg-white">
+    <div className="min-h-screen bg-canvas text-ink">
+      <header className="border-b border-line bg-paper">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{APP_NAME}</p>
-            <p className="text-xs font-medium text-emerald-700">{ROLE_LABELS[role]} account</p>
+            <p className="flex items-center gap-2 truncate font-display text-lg font-extrabold [font-stretch:120%]"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-accent" />{APP_NAME}</p>
+            <p className="text-xs font-medium text-accent-ink">{ROLE_LABELS[role]} account</p>
           </div>
           <SignOutButton />
         </div>
@@ -40,7 +42,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
             return (
               <Link
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors ${active ? "bg-emerald-700 text-white" : "text-stone-700 hover:bg-stone-100"}`}
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors ${active ? "bg-accent-soft font-semibold text-ink" : "text-ink-soft hover:bg-line/50 hover:text-ink"}`}
                 href={link.href}
                 key={link.href}
               >

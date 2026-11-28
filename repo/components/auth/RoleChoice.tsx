@@ -50,10 +50,10 @@ export function RoleChoice() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-950">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
           How will you use UGC Marketplace?
         </h1>
-        <p className="mt-2 text-sm leading-6 text-stone-600">
+        <p className="mt-2 text-sm leading-6 text-ink-soft">
           Choose the role that fits you. This can&apos;t be changed later.
         </p>
       </div>
@@ -61,16 +61,16 @@ export function RoleChoice() {
       <div className="grid gap-3">
         {choices.map((choice) => (
           <button
-            className="min-h-28 rounded-xl border border-stone-300 bg-white px-5 py-4 text-left transition-colors hover:border-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:bg-stone-100"
+            className="min-h-28 rounded-xl border border-line bg-paper px-5 py-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/50 disabled:cursor-not-allowed disabled:bg-line/40"
             disabled={pendingRole !== null || saved}
             key={choice.role}
             onClick={() => chooseRole(choice.role)}
             type="button"
           >
-            <span className="block text-lg font-semibold text-stone-950">
+            <span className="block text-lg font-semibold text-ink">
               {pendingRole === choice.role ? "Saving…" : choice.label}
             </span>
-            <span className="mt-1 block text-sm leading-6 text-stone-600">
+            <span className="mt-1 block text-sm leading-6 text-ink-soft">
               {choice.description}
             </span>
           </button>
@@ -78,7 +78,7 @@ export function RoleChoice() {
       </div>
 
       {saved ? (
-        <p className="text-sm font-medium text-emerald-700" role="status">
+        <p className="text-sm font-medium text-accent-ink" role="status">
           Role saved.{" "}
           <Link className="underline underline-offset-4" href="/dashboard">
             Continue to your dashboard
@@ -87,7 +87,7 @@ export function RoleChoice() {
       ) : null}
 
       {error ? (
-        <p className="text-sm font-medium text-red-700" role="alert">
+        <p className="text-sm font-medium text-danger" role="alert">
           {error}
         </p>
       ) : null}

@@ -18,10 +18,10 @@ type Sample = NonNullable<
 const REVIEW_BADGES = {
   pending: {
     label: "Waiting for review",
-    className: "bg-amber-100 text-amber-800",
+    className: "bg-pending-soft text-pending",
   },
-  approved: { label: "Approved", className: "bg-green-100 text-green-800" },
-  declined: { label: "Declined", className: "bg-red-100 text-red-800" },
+  approved: { label: "Approved", className: "bg-success-soft text-ink" },
+  declined: { label: "Declined", className: "bg-danger-soft text-danger" },
 } as const;
 
 export function ReviewBadge({ status }: { status: Sample["reviewStatus"] }) {
@@ -60,16 +60,16 @@ function SampleCard({ sample }: { sample: Sample }) {
   }
 
   return (
-    <li className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
+    <li className="rounded-2xl border border-line bg-paper p-3">
       {/* Keyed by status, so the player reloads once the upload is ready. */}
       <SignedVideo key={sample.status} sampleId={sample._id} />
-      <div className="mt-3 flex items-center justify-between gap-2 text-sm text-stone-600">
+      <div className="mt-3 flex items-center justify-between gap-2 text-sm text-ink-soft">
         <span>
           {new Date(sample.createdAt).toLocaleDateString("en-GB")} ·{" "}
           {Math.round(sample.durationSeconds)} s
         </span>
         {sample.status === "pending" && (
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+          <span className="rounded-full bg-pending-soft px-3 py-1 text-xs font-semibold text-pending">
             Processing
           </span>
         )}
@@ -82,7 +82,7 @@ function SampleCard({ sample }: { sample: Sample }) {
           <p className="text-sm font-semibold">Are you sure?</p>
           <div className="mt-2 flex gap-2">
             <button
-              className="min-h-11 flex-1 rounded-full bg-red-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className="min-h-11 flex-1 rounded-full bg-danger px-4 text-sm font-semibold text-white disabled:opacity-50"
               disabled={deleting}
               onClick={handleDelete}
               type="button"
@@ -90,7 +90,7 @@ function SampleCard({ sample }: { sample: Sample }) {
               {deleting ? "Deleting…" : "Yes, delete"}
             </button>
             <button
-              className="min-h-11 flex-1 rounded-full border border-stone-300 px-4 text-sm font-semibold disabled:opacity-50"
+              className="min-h-11 flex-1 rounded-full border border-line px-4 text-sm font-semibold disabled:opacity-50"
               disabled={deleting}
               onClick={() => setConfirming(false)}
               type="button"
@@ -101,7 +101,7 @@ function SampleCard({ sample }: { sample: Sample }) {
         </div>
       ) : (
         <button
-          className="mt-3 min-h-11 w-full rounded-full border border-stone-300 px-4 text-sm font-semibold text-red-700"
+          className="mt-3 min-h-11 w-full rounded-full border border-line px-4 text-sm font-semibold text-danger"
           onClick={() => setConfirming(true)}
           type="button"
         >
@@ -109,7 +109,7 @@ function SampleCard({ sample }: { sample: Sample }) {
         </button>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -121,12 +121,12 @@ export function SampleList() {
   const samples = useQuery(api.samples.listMine);
 
   if (samples === undefined) {
-    return <p className="mt-6 text-sm text-stone-600">Loading samples…</p>;
+    return <p className="mt-6 text-sm text-ink-soft">Loading samples…</p>;
   }
 
   if (samples === null) {
     return (
-      <p className="mt-6 text-sm text-stone-600">
+      <p className="mt-6 text-sm text-ink-soft">
         Please{" "}
         <Link
           className="inline-flex min-h-11 items-center font-semibold underline"
@@ -141,7 +141,7 @@ export function SampleList() {
 
   return (
     <div className="mt-6 space-y-6">
-      <div className="space-y-1 text-sm text-stone-600">
+      <div className="space-y-1 text-sm text-ink-soft">
         <p>
           {samples.length} of {MAX_SAMPLES_PER_CREATOR} samples
         </p>
@@ -149,7 +149,7 @@ export function SampleList() {
       </div>
       <SampleUploader atLimit={samples.length >= MAX_SAMPLES_PER_CREATOR} />
       {samples.length === 0 ? (
-        <p className="rounded-2xl bg-white p-4 text-sm text-stone-600">
+        <p className="rounded-2xl bg-paper p-4 text-sm text-ink-soft">
           No samples yet.
         </p>
       ) : (

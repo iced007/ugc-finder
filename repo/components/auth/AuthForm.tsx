@@ -97,10 +97,10 @@ export function AuthForm({ mode }: AuthFormProps) {
   return (
     <form className="space-y-5" onSubmit={handleSubmit}>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-950">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
           {title}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-stone-600">
+        <p className="mt-2 text-sm leading-6 text-ink-soft">
           {isSignUp
             ? "Start finding the right creator for your next project."
             : "Sign in to continue to your account."}
@@ -109,13 +109,13 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       <div className="space-y-4">
         <label
-          className="block text-sm font-medium text-stone-800"
+          className="block text-sm font-medium text-ink"
           htmlFor="username"
         >
           Username
           <input
             autoComplete="username"
-            className="mt-1.5 min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-950 transition outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-stone-100"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-base text-ink transition outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:bg-line/40"
             disabled={pending}
             id="username"
             name="username"
@@ -126,13 +126,13 @@ export function AuthForm({ mode }: AuthFormProps) {
           />
         </label>
         <label
-          className="block text-sm font-medium text-stone-800"
+          className="block text-sm font-medium text-ink"
           htmlFor="password"
         >
           Password
           <input
             autoComplete={isSignUp ? "new-password" : "current-password"}
-            className="mt-1.5 min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-950 transition outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-stone-100"
+            className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-base text-ink transition outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:bg-line/40"
             disabled={pending}
             id="password"
             name="password"
@@ -145,13 +145,13 @@ export function AuthForm({ mode }: AuthFormProps) {
       </div>
 
       {error ? (
-        <p className="text-sm font-medium text-red-700" role="alert">
+        <p className="text-sm font-medium text-danger" role="alert">
           {error}
         </p>
       ) : null}
 
       <button
-        className="min-h-11 w-full rounded-full bg-stone-950 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:bg-stone-400"
+        className="min-h-11 w-full rounded-full bg-ink px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:bg-ink/40"
         disabled={pending}
         type="submit"
       >
@@ -162,10 +162,10 @@ export function AuthForm({ mode }: AuthFormProps) {
           : submitLabel}
       </button>
 
-      <p className="text-center text-sm text-stone-600">
+      <p className="text-center text-sm text-ink-soft">
         {isSignUp ? "Already have an account?" : "Need an account?"}{" "}
         <Link
-          className="font-semibold text-emerald-800 underline underline-offset-4"
+          className="font-semibold text-accent-ink underline underline-offset-4"
           href={isSignUp ? "/signin" : "/signup"}
         >
           {isSignUp ? "Sign in" : "Sign up"}

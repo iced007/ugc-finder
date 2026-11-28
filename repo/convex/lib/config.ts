@@ -20,3 +20,12 @@ export const SAMPLE_CLEANUP_BATCH_SIZE = 50;
 
 export const DIRECTORY_PAGE_SIZE = 12;
 export const DIRECTORY_SCAN_LIMIT = 500;
+
+export const BRIEF_TITLE_MAX_CHARS = 80;
+export const BRIEF_TEXT_MAX_CHARS = 2000;
+export const MAX_REFERENCE_LINKS = 5;
+export const BRIEF_MIN_LEAD_DAYS = 3;
+export const BRIEF_MAX_LEAD_DAYS = 60;
+export const DECLARED_VALUE_MAX_TAKA = 50000;
+
+export const PLATFORM_FEE_PERCENT = 20;
