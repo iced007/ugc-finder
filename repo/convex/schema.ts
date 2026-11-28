@@ -55,4 +55,66 @@ export default defineSchema({
     .index("by_creator", ["creatorId"])
     .index("by_status_and_createdAt", ["status", "createdAt"])
     .index("by_review", ["reviewStatus", "status"]),
+  briefs: defineTable({
+    brandId: v.id("users"),
+    title: v.string(),
+    product: v.string(),
+    goals: v.string(),
+    tone: v.string(),
+    requirements: v.string(),
+    referenceLinks: v.array(v.string()),
+    deadline: v.number(),
+    templateId: v.optional(v.string()),
+    productType: v.union(
+      v.literal("none"),
+      v.literal("reimbursed"),
+      v.literal("keep"),
+      v.literal("return_required"),
+    ),
+    declaredValue: v.optional(v.number()),
+  }).index("by_brand", ["brandId"]),
+  orders: defineTable({
+    briefId: v.id("briefs"),
+    brandId: v.id("users"),
+    creatorId: v.id("users"),
+    orderType: v.union(
+      v.literal("post_on_page"),
+      v.literal("deliver_to_brand"),
+      v.literal("both"),
+    ),
+    price: v.number(),
+    platformFee: v.number(),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("awaiting_payment"),
+      v.literal("paid_in_escrow"),
+      v.literal("awaiting_shipment"),
+      v.literal("shipped"),
+      v.literal("received"),
+      v.literal("in_progress"),
+      v.literal("draft_submitted"),
+      v.literal("revision_requested"),
+      v.literal("draft_approved"),
+      v.literal("posted"),
+      v.literal("live_period"),
+      v.literal("completed"),
+      v.literal("delivered"),
+      v.literal("approved"),
+      v.literal("paid_out"),
+      v.literal("declined"),
+      v.literal("cancelled"),
+      v.literal("expired"),
+      v.literal("disputed"),
+      v.literal("refunded"),
+      v.literal("removed_early"),
+    ),
+    acceptDeadline: v.optional(v.number()),
+    deliveryDeadline: v.optional(v.number()),
+    autoApproveAt: v.optional(v.number()),
+    revisionsUsed: v.number(),
+  })
+    .index("by_brand", ["brandId"])
+    .index("by_creator", ["creatorId"])
+    .index("by_status", ["status"])
+    .index("by_brief", ["briefId"]),
 });

@@ -8,7 +8,7 @@ import { CATEGORIES, PLATFORMS } from "@/convex/lib/validation";
 
 const DEBOUNCE_MS = 300;
 const FIELD_CLASS =
-  "mt-1 min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-base";
+  "mt-1 min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-base";
 const SELECTS = [
   { name: "category", label: "Category", options: CATEGORIES },
   { name: "platform", label: "Platform", options: PLATFORMS },
@@ -100,7 +100,7 @@ export function DirectoryFilters() {
       <button
         aria-controls="directory-filters"
         aria-expanded={open}
-        className="min-h-11 w-full rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium sm:hidden"
+        className="min-h-11 w-full rounded-lg border border-line bg-paper px-4 text-sm font-medium sm:hidden"
         onClick={() => setOpen(!open)}
         type="button"
       >

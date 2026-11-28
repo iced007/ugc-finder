@@ -7,7 +7,7 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-stone-50 text-stone-900">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-canvas text-ink">
       <Header />
       <main className="flex flex-1 flex-col">
         <Hero />

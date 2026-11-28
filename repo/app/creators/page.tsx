@@ -36,16 +36,16 @@ function ResultsPage({
 
   if (result === undefined) {
     return (
-      <p className="col-span-full text-sm text-stone-600">Loading creators…</p>
+      <p className="col-span-full text-sm text-ink-soft">Loading creators…</p>
     );
   }
 
   if (page === 0 && result.creators.length === 0) {
     return (
-      <div className="col-span-full rounded-xl border border-stone-200 bg-white p-6 text-center">
+      <div className="col-span-full rounded-xl border border-line bg-paper p-6 text-center">
         <p>No creators match these filters</p>
         <Link
-          className="mt-2 inline-flex min-h-11 items-center font-medium text-emerald-700 underline"
+          className="mt-2 inline-flex min-h-11 items-center font-medium text-accent-ink underline"
           href="/creators"
         >
           Reset filters
@@ -63,21 +63,21 @@ function ResultsPage({
 
         return (
           <Link
-            className="block min-w-0 rounded-xl border border-stone-200 bg-white p-4 hover:border-emerald-700"
+            className="block min-w-0 rounded-xl border border-line bg-paper p-4 hover:border-accent"
             href={`/creators/${creator.profileId}`}
             key={creator.profileId}
           >
             <h2 className="text-lg font-semibold break-words">
               {creator.displayName}
             </h2>
-            <p className="text-sm text-stone-600 capitalize">
+            <p className="text-sm text-ink-soft capitalize">
               {creator.categories.join(", ")}
             </p>
             <p className="mt-3 font-medium">
               ৳{creator.pricePerVideo.toLocaleString("en-US")} per video
             </p>
             {top ? (
-              <p className="text-sm text-stone-600">
+              <p className="text-sm text-ink-soft">
                 <span className="capitalize">{top.platform}</span>:{" "}
                 {top.followerCount.toLocaleString("en-US")} followers
               </p>
@@ -87,7 +87,7 @@ function ResultsPage({
       })}
       {result.hasMore && onLoadMore ? (
         <button
-          className="col-span-full min-h-11 justify-self-center rounded-full bg-emerald-700 px-6 text-sm font-medium text-white"
+          className="col-span-full min-h-11 justify-self-center rounded-full bg-ink px-6 text-sm font-semibold text-canvas hover:bg-ink/85"
           onClick={onLoadMore}
           type="button"
         >
@@ -134,11 +134,11 @@ function Directory() {
 
 export default function CreatorsPage() {
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
+    <div className="min-h-screen bg-canvas text-ink">
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
         <h1 className="mb-4 text-2xl font-semibold">Find creators</h1>
         <Suspense
-          fallback={<p className="text-sm text-stone-600">Loading creators…</p>}
+          fallback={<p className="text-sm text-ink-soft">Loading creators…</p>}
         >
           <Directory />
         </Suspense>

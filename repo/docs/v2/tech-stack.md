@@ -64,10 +64,14 @@ Every business number lives in one place, never inline.
 | `SAMPLE_PENDING_MAX_AGE_SECONDS` | 3600 (more than `UPLOAD_URL_TTL_SECONDS`) | Phase 2 |
 | `SAMPLE_CLEANUP_INTERVAL_MINUTES` / `SAMPLE_CLEANUP_BATCH_SIZE` | 60 / 50 | Phase 2 |
 | `DIRECTORY_PAGE_SIZE` / `DIRECTORY_SCAN_LIMIT` | 12 / 500 | Phase 2 |
+| `BRIEF_TITLE_MAX_CHARS` / `BRIEF_TEXT_MAX_CHARS` | 80 / 2000 | Phase 3 |
+| `MAX_REFERENCE_LINKS` | 5 | Phase 3 |
+| `BRIEF_MIN_LEAD_DAYS` / `BRIEF_MAX_LEAD_DAYS` | 3 / 60 | Phase 3 |
+| `DECLARED_VALUE_MAX_TAKA` | 50000 | Phase 3 |
 | `acceptWindowHours` | 48 | Phase 4 |
 | `autoApproveDays` | 7 (reminders on days 3 and 6) | Phase 5 |
 | `maxFreeRevisions` | 2 | Phase 5 |
-| `platformFeePercent` | 20 | Phase 4 |
+| `PLATFORM_FEE_PERCENT` | 20 | Phase 3 |
 | `upfrontPercent` | 50 | Phase 4 |
 | `stayUpDays` | 14 | Phase 5 |
 
@@ -83,8 +87,8 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`), `approvedByAdmin` | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
 | `brandProfiles` | `userId`, `businessName`, `facebookPageUrl`, `category` | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
-| `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?` | `by_brand` | planned, Phase 3 |
-| `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed` | `by_brand`, `by_creator`, `by_status` | planned, Phase 3 |
+| `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?` | `by_brand` | built |
+| `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed` | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
 | `shipments` | `orderId`, `courier`, `trackingNumber`, `shippedAt`, `receivedAt?` | `by_order` | planned, Phase 4 |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount`, `createdAt` | `by_order` | planned, Phase 4 |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `notes?`, `createdAt` | `by_order` | planned, Phase 5 |
@@ -139,7 +143,7 @@ In `post_on_page` orders the creator posts from their own copy, so the brand nev
 
 ## 7. Order state machine
 
-All status changes go through one module, `convex/orderMachine.ts` (planned, Phase 4). Each change checks the current status, the caller's role and the order type, and writes ledger entries in the same mutation. Timers are Convex scheduled functions. "Auto" means a scheduled function.
+All status changes go through one module, `convex/orderMachine.ts` (started in 3.2a). Each change checks the current status, the caller's role and the order type, and writes ledger entries in the same mutation. Timers are Convex scheduled functions. "Auto" means a scheduled function.
 
 ### Statuses
 
@@ -180,7 +184,7 @@ Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always s
 
 ### Money rules
 
-- `platformFee = round(price * platformFeePercent / 100)`, fixed at checkout.
+- `platformFee = round(price * PLATFORM_FEE_PERCENT / 100)`, fixed when the order is created.
 - `post_on_page` and `both`: upfront release `= floor((price - platformFee) * upfrontPercent / 100)`; the final release is the rest of `price - platformFee`. The fee is recorded in two parts in the same ratio.
 - The sum of an order's `release`, `fee` and `refund` entries never exceeds its `hold`.
 

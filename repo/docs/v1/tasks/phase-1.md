@@ -202,6 +202,11 @@ Acceptance:
 
 Out of scope: logo upload, verifying the Facebook page, any page showing brands to creators.
 
+
+- No horizontal scroll at 360px; links and buttons at least 44px tall.
+- npm run typecheck and lint pass.
+
+Out of scope: the admin page, real order, earnings or chart data, avatar or logo upload, dark mode, animations, icon libraries, a hamburger menu, changing any Convex function.
 1.6 Dashboard styling for creators and brands
 
 Goal: the creator and brand dashboards share one clean, mobile-first look and show the state of the work from 1.3 to 1.5 (profile saved or not, key profile facts), so the app feels connected.
@@ -230,7 +235,3 @@ Acceptance:
 - New creator or brand with no profile sees "Complete your profile"; after saving the profile and returning to the dashboard it shows "Profile ready" and the saved values.
 - A creator's review status reads "Waiting for review" after saving.
 - Dashboard and profile pages share the same top bar and nav; the active link is highlighted.
-- No horizontal scroll at 360px; links and buttons at least 44px tall.
-- npm run typecheck and lint pass.
-
-Out of scope: the admin page, real order, earnings or chart data, avatar or logo upload, dark mode, animations, icon libraries, a hamburger menu, changing any Convex function.

@@ -1,33 +1,53 @@
-import { placeholderCreators } from "@/lib/placeholder-creators";
+import { placeholderCreators, type PlaceholderCreator } from "@/lib/placeholder-creators";
 
 const taka = new Intl.NumberFormat("en-BD");
+
+type VideoFrameProps = {
+  creator: PlaceholderCreator;
+  className?: string;
+  stickerDelay?: number;
+};
+
+export function VideoFrame({ creator, className = "", stickerDelay = 0 }: VideoFrameProps) {
+  return (
+    <div
+      className={`relative aspect-[9/16] overflow-hidden rounded-[28px] border border-ink/15 bg-[linear-gradient(170deg,#4a5010_0%,#313607_70%)] text-canvas ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-[30%] text-center font-display text-[5.5rem] leading-none font-extrabold text-canvas/15 [font-stretch:125%]"
+      >
+        {creator.name.charAt(0)}
+      </span>
+      <span
+        className="absolute top-4 right-3 rotate-6 animate-sticker rounded-lg bg-accent px-2.5 py-1 font-display text-[1.1875rem] leading-tight font-bold text-white [font-stretch:110%]"
+        style={{ animationDelay: `${stickerDelay}ms` }}
+      >
+        ৳{taka.format(creator.price)}
+      </span>
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink to-transparent px-4 pt-10 pb-4">
+        <p className="font-display text-lg leading-tight font-bold [font-stretch:105%]">{creator.name}</p>
+        <p className="text-sm text-canvas/75">{creator.category}</p>
+      </div>
+    </div>
+  );
+}
 
 export function CreatorCards() {
   return (
     <section id="creators">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-        <p className="text-sm font-semibold tracking-[0.16em] text-emerald-700 uppercase">Creators</p>
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="max-w-xl text-3xl font-bold tracking-tight sm:text-4xl">Find a creator for your next story.</h2>
-          <p className="max-w-sm text-stone-600">Browse styles and starting rates from creators across Bangladesh.</p>
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <h2 className="max-w-xl text-3xl font-extrabold sm:text-5xl">Find a creator for your next story.</h2>
+          <p className="max-w-sm text-ink-soft">Browse styles and starting rates from creators across Bangladesh.</p>
         </div>
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
           {placeholderCreators.map((creator) => (
-            <article className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm" key={creator.name}>
-              <div className="flex items-center gap-4">
-                <span className="flex size-12 items-center justify-center rounded-full bg-stone-950 text-lg font-bold text-white" aria-hidden="true">
-                  {creator.name.charAt(0)}
-                </span>
-                <div>
-                  <h3 className="font-semibold text-stone-950">{creator.name}</h3>
-                  <p className="text-sm text-stone-600">{creator.category}</p>
-                </div>
-              </div>
-              <p className="mt-6 text-sm text-stone-600">Starting from</p>
-              <p className="mt-1 text-xl font-bold text-stone-950">৳{taka.format(creator.price)}</p>
-            </article>
+            <li key={creator.name}>
+              <VideoFrame creator={creator} />
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

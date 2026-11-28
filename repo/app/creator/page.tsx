@@ -1,4 +1,5 @@
 import { fetchQuery } from "convex/nextjs";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -20,6 +21,8 @@ export default async function CreatorPage() {
 
   const profile = await fetchQuery(api.creatorProfiles.getMine, {}, { token });
 
+  const orders = await fetchQuery(api.orders.listForCreator, {}, { token });
+
   return (
     <DashboardShell role="creator">
       <h1 className="text-2xl font-semibold">Creator dashboard</h1>
@@ -34,7 +37,9 @@ export default async function CreatorPage() {
             label="Review status"
             value={profile ? (profile.approvedByAdmin ? "Approved" : "Waiting for review") : "Save your profile first"}
           />
-          <StatCard badge={{ text: "Phase 3", tone: "empty" }} label="Orders" value="No orders yet" />
+          <Link className="grid rounded-2xl" href="/creator/orders">
+            <StatCard label="Orders" value={String(orders?.length ?? 0)} />
+          </Link>
         </div>
       </div>
     </DashboardShell>
