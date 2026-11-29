@@ -49,3 +49,26 @@ BRANDS CANNOT SET PRICE FOR THEIR BRIEFS
 **Why it was not fixed:** Convex Auth v2 does not document linking accounts across sign-in methods. Linking by email without that support could let someone take over an account.
 
 **How it can be solved:** an "Add Google to my account" action for signed-in users, once Convex Auth supports attaching a second method to one user. A.6 records what actually happens today.
+
+## L.4 Email accounts cannot sign in with their username
+
+**What:** new accounts sign in with email and password, or with Google. Their username is a unique handle: it shows in the app and pre-fills the profile name, but it can't be used to sign in. Only old username-only accounts (no `email`) sign in with a username, through the legacy form behind "Signed up with a username?". This was task A.2, dropped after A.1.
+
+**Why it is a problem:**
+- Users who remember their username but not the email they signed up with can't get in. Their only option is a password reset to the right email.
+- The sign-in page has two forms (email, and legacy username), which can confuse people about which one to use.
+
+**Why it was not fixed:**
+- The plan was a Next.js route (`app/auth/username/route.ts`) that looks up the account's email by username on the server and signs in with it, so the browser never sees the email. That needs a sign-in request built on the server and passed to `auth.convexProxyHandler`. Convex Auth v2 does not document that request's format, and the handler could not be called that way.
+- Copying the request the browser sends would depend on undocumented internals. Any `@convex-dev/auth` update could silently break sign-in.
+- Adding a second Username + Password credential to each account would give it two passwords. A reset by email would change only one of them.
+
+**How it can be solved (recommended path):**
+1. **Wait for official support.** If Convex Auth adds a documented server-side sign-in call, or lets one password credential have both an email and a username, build A.2 on that. The A.2 design in `docs/v2/tasks/auth-email-google.md` still applies: a server-only lookup guarded by `SERVER_LOOKUP_SECRET`, and the same error for an unknown username and a wrong password.
+2. **Meanwhile, cut the confusion.** The sign-in page says "Sign in with your email" and keeps "Signed up with a username?" small. A "Forgot which email?" hint points to support.
+
+**Alternative:** match the request format the browser sends to `/auth/signin` (visible in DevTools → Network). Pin `@convex-dev/auth` to the exact version, and add a test that fails if the format changes. It works, but every upgrade of the auth package then has to be checked by hand.
+
+**Not recommended:**
+- Looking up the email in the browser from a username. Anyone could then find a person's email address by typing their username.
+- A second password credential per account (see above).

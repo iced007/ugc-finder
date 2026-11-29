@@ -1,12 +1,12 @@
 # Auth: email, username and Google
 
-Goal of the phase: new users sign up with a username, email and password (or with Google), and sign in with any of the three. Every new account has a verified email the app can write to. A small badge across the site tells users with an incomplete profile to finish it.
+Goal of the phase: new users sign up with a username, email and password (or with Google), and sign in with their email or Google. Old username-only accounts keep signing in with their username. Every new account has a verified email the app can write to. A small badge across the site tells users with an incomplete profile to finish it.
 
 Decisions behind this phase (read once; each spec repeats what it needs):
 
 - **Methods.** Convex Auth v2 Email + Password and Google, both inside `@convex-dev/auth` 2.x. Docs: https://docs.convex.dev/auth/convex-auth/methods/email-password, https://docs.convex.dev/auth/convex-auth/methods/oauth, https://docs.convex.dev/auth/convex-auth/ssr-nextjs/methods.
 - **One password per account.** The only password credential for new accounts is Email + Password. The username is a unique handle on `users.username` (index `by_username`), not a second Convex Auth credential: two credentials would mean two passwords, and an email reset would leave the username password unchanged.
-- **Sign-in field "Email or username".** Input with `@` goes to email sign-in in the browser. Anything else posts to `app/auth/username/route.ts`. On the Next.js server that route looks up the account by username and signs in through `auth.convexProxyHandler` with the account's email, so the browser never sees the email. Old username-only accounts (no `email`) go through the existing username-password sign-in in the same route. The lookup query requires `SERVER_LOOKUP_SECRET`, set in both the Convex and Netlify env, so only the Next.js server can call it.
+- **Sign-in is email or Google.** The username is a unique handle (shown in the app, pre-fills the profile name), not a sign-in identifier. Old username-only accounts (no `email`) sign in through the existing username-password form behind "Signed up with a username?". Username sign-in for email accounts was dropped (see A.2): Convex Auth's Next.js sign-in proxy cannot be called with a request built on the server, and the other ways would expose emails or rely on undocumented internals.
 - **Usernames.** `USERNAME_MIN_CHARS` to `USERNAME_MAX_CHARS` long, letters, digits and `_`, stored lowercase, unique. Email sign-up checks availability live and keeps the username in `sessionStorage`; `/validate-email` saves it with `users.setUsername`, because the link has to be opened in the same browser. Google sign-ups, and anyone whose username is still missing, pick one on `/onboarding` before the role.
 - **Email sending.** Resend through the `@convex-dev/resend` component (the one new dependency). Convex env: `RESEND_API_KEY`, `SENDER_EMAIL` (on a domain verified in Resend), `SENDER_NAME`, `SITE_URL`. Only the sign-up validation link and the password reset link are sent, with Convex Auth's built-in text.
 - **Links, not codes.** Sign-in works only after the validation link is opened. Links work only in the browser that started the flow, and reset links expire after 10 minutes (built in). Pages that open from a link say this in plain words, because many people open mail in the Gmail app, which uses its own browser (limitations.md L.2).
@@ -20,7 +20,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
   The badge is a small dot with a short label on the "Profile" nav item and in the landing header, so it shows on every page. It links to `/<role>/profile` (or `/onboarding` when there is no role). It never blinks under `prefers-reduced-motion`. No modals, banners or toasts.
 - **`SITE_URL`** is the Next.js origin: `http://localhost:3000` on dev, the Netlify URL on production.
-- **Order:** A.0 to A.7, one per session. Most tasks share `convex/auth.ts`, `convex/users.ts` and `lib/serverAuth.ts`, so run them in order.
+- **Order:** A.0 to A.7 (A.2 dropped), one per session. Most tasks share `convex/auth.ts`, `convex/users.ts` and `lib/serverAuth.ts`, so run them in order.
 
 ## A.0 Docs for email, username and Google auth
 
@@ -62,33 +62,11 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 - `npx convex dev` pushes; the dashboard shows `authEmail` and `resend`. `npm test`, `npm run typecheck`, `npm run lint` pass.
 
 **STATUS line:** `A.1 Email + password backend and username handle — authEmail and resend, users.email synced, unique lowercase usernames`
-**Out of scope:** UI, username sign-in (A.2), Google.
+**Out of scope:** UI, Google.
 
-## A.2 Username sign-in route
+## A.2 Username sign-in route (dropped)
 
-**Goal:** a user signs in with username and password, whether the account is email-backed or an old username-only account, and the browser never sees the email.
-
-**Reads:** this file (decisions); lib/serverAuth.ts, app/auth/signin/route.ts, convex/users.ts, convex/auth.ts; the SSR setup and methods docs pages
-
-**Build:**
-- `convex/users.ts`: `signInTargetForUsername({ username, secret })`: throws unless `secret` equals the `SERVER_LOOKUP_SECRET` env var; returns `{ kind: "email", email }`, `{ kind: "legacy" }` or `null`.
-- `app/auth/username/route.ts`: `POST { username, password }`. It calls the query with `fetchQuery` and the secret from `process.env`, then builds the same sign-in request the client hooks send and passes it to `auth.convexProxyHandler`: `signInWithEmailPassword` for `email`, `signInWithUsernamePassword` for `legacy`. Cookies come back on the response. `null` gives the same error as a wrong password.
-- `lib/serverAuth.ts`: add `signInWithEmailPassword` to `signIn`. `proxy.ts` already skips `/auth/*`.
-- `.env.example`: `SERVER_LOOKUP_SECRET` (Convex and Netlify).
-
-**Files:** convex/users.ts, convex/users.test.ts, app/auth/username/route.ts, lib/serverAuth.ts, .env.example, docs/v2/STATUS.md
-**Data:** reads `users` by `by_username` · **Config:** none · **Allowed new dependencies:** none
-**Manual steps:** generate a long random secret; set `SERVER_LOOKUP_SECRET` with `npx convex env set`, in `.env.local`, and in Netlify
-**Stop and ask if:** `convexProxyHandler` cannot be called with a request built on the server (the request format is not documented). Do not sign in by calling Convex directly or by sending the email to the browser instead.
-
-**Acceptance:**
-- convex-test: a wrong secret throws; a known username returns the right `kind`; an unknown one returns `null`.
-- `curl -X POST /auth/username` with an unknown username and with a wrong password gives the same status and body.
-- In the browser (the user signs in): an old username account signs in through the route. Email-backed accounts are checked in A.3.
-- `npm test`, `npm run typecheck`, `npm run lint` pass.
-
-**STATUS line:** `A.2 Username sign-in route — server-side username lookup with a shared secret, signs in by email or legacy username`
-**Out of scope:** the sign-in form (A.3), rate limiting beyond Convex Auth's built-in limits.
+Dropped after A.1. `auth.convexProxyHandler` cannot be called with a request built on the server (the format is not documented), so the username-to-email route could not be built safely. New accounts sign in with email or Google; old username-only accounts keep the username form (A.3). Do not start this task. `signInWithEmailPassword` moves to A.3. Details and ways to revisit it: limitations.md L.4.
 
 ## A.3 Sign-up, sign-in and email validation pages
 
@@ -99,9 +77,9 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 **Build:**
 - `lib/validation/auth.ts`: Zod for username (config limits and charset), email (trimmed, lowercase) and password (non-empty).
 - `components/auth/AuthForm.tsx`, sign-up: username (live "available"/"taken" from `isUsernameAvailable`), email, password. Calls `useSignUpWithEmailPassword`, saves the username in `sessionStorage`, then shows "Check your inbox: we sent a link to <email>. Open it in this browser."
-- Sign-in: one "Email or username" field and a password. `@` uses `useSignInWithEmailPassword`; anything else posts to `/auth/username`, then `router.refresh()` and `/dashboard`. Errors: "Wrong email, username or password.", or "Confirm your email first: check your inbox." for an unvalidated account.
+- Sign-in: email and password with `useSignInWithEmailPassword`, then `/dashboard`. Errors: "Wrong email or password.", or "Confirm your email first: check your inbox." for an unvalidated account. Below the form, "Signed up with a username?" switches to the existing username sign-in (`useSignInWithUsernamePassword`) for old accounts.
 - `app/validate-email/page.tsx` and `components/auth/ValidateEmail.tsx`: `useCompleteSignUpWithEmailPassword(api.auth, { emailCode })`, then `setUsername` from `sessionStorage` (skip if missing), then `/dashboard`. On failure: "This link has expired or was opened in a different browser. Sign up again from this browser."
-- `lib/serverAuth.ts`: add `completeSignUpWithEmailPassword`; remove `signUpWithUsernamePassword`.
+- `lib/serverAuth.ts`: add `signInWithEmailPassword` and `completeSignUpWithEmailPassword`; remove `signUpWithUsernamePassword`; keep `signInWithUsernamePassword`.
 
 **Files:** lib/validation/auth.ts, components/auth/AuthForm.tsx, components/auth/ValidateEmail.tsx, app/validate-email/page.tsx, lib/serverAuth.ts, docs/v2/STATUS.md
 **Data:** writes `users.username` · **Config:** `USERNAME_MIN_CHARS`, `USERNAME_MAX_CHARS` · **Allowed new dependencies:** none
@@ -110,10 +88,10 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 **Acceptance:**
 - Sign up: "taken" shows for an existing username. After submit the inbox message shows and the email arrives. The link in the same browser lands on `/onboarding`, and the `users` row has `email` and `username`.
-- Sign in with that email, then with that username: both reach `/dashboard`. Before validating, sign-in shows "Confirm your email first".
+- Sign in with that email reaches `/dashboard`. Before validating, sign-in shows "Confirm your email first". An old username-only account still signs in through "Signed up with a username?".
 - Usable at 360px with no horizontal scroll; tap targets at least 44px. `npm run typecheck` and `npm run lint` pass.
 
-**STATUS line:** `A.3 Sign-up, sign-in and email validation pages — username + email sign-up, email-or-username sign-in, /validate-email`
+**STATUS line:** `A.3 Sign-up, sign-in and email validation pages — username + email sign-up, email sign-in with legacy username form, /validate-email`
 **Out of scope:** Google (A.6), reset (A.4), a resend-email button.
 
 ## A.4 Forgot password and reset
@@ -134,7 +112,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 **Acceptance:**
 - A reset email arrives; an unknown email shows the same message.
-- The link in the same browser within 10 minutes sets a new password. Email and username sign-in then work with it, and the old password fails. A late link, or one opened in another browser, shows the expiry message.
+- The link in the same browser within 10 minutes sets a new password. Email sign-in then works with it, and the old password fails. A late link, or one opened in another browser, shows the expiry message.
 - Usable at 360px; tap targets at least 44px. `npm run typecheck` and `npm run lint` pass.
 
 **STATUS line:** `A.4 Forgot password and reset — /forgot-password and /reset-password with expiry messages`
@@ -184,7 +162,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 **Acceptance:**
 - New Google user: back on `/onboarding`, asked for a username, then a role. The `users` row has `email`, `name` and `username`. A second Google sign-in reaches `/dashboard` with the same row.
 - Cancelling at Google shows "Google sign-in was cancelled."
-- Email and username sign-in still work. Usable at 360px; tap targets at least 44px. `npm run typecheck` and `npm run lint` pass.
+- Email sign-in and legacy username sign-in still work. Usable at 360px; tap targets at least 44px. `npm run typecheck` and `npm run lint` pass.
 
 **STATUS line:** `A.6 "Continue with Google" and the username step — Google button, callback on /signin, username on onboarding`
 **Out of scope:** account linking, profile picture, One Tap.
