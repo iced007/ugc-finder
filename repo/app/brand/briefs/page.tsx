@@ -21,6 +21,18 @@ const ORDER_TYPE_LABELS = {
   both: "Post and video file",
 };
 
+function orderLine(status: string, creator: string) {
+  if (status === "awaiting_payment") {
+    return `Sent to ${creator} — waiting for payment`;
+  }
+
+  if (status === "paid_in_escrow") {
+    return `Paid — waiting for ${creator} to accept`;
+  }
+
+  return `${creator} — ${status.replaceAll("_", " ")}`;
+}
+
 function NewBriefLink() {
   return (
     <Link
@@ -86,15 +98,31 @@ export default async function BriefsPage() {
               {brief.orders.length > 0 && (
                 <ul className="mt-3 space-y-2 border-t border-line pt-3">
                   {brief.orders.map((order) => (
-                    <li className="text-sm break-words" key={order._id}>
-                      <p className="font-medium text-ink">
-                        Sent to {order.displayName} — waiting for payment
-                      </p>
-                      <p className="text-ink-soft">
-                        {ORDER_TYPE_LABELS[order.orderType]}
-                        {" · ৳"}
-                        {order.price.toLocaleString("en-US")}
-                      </p>
+                    <li
+                      className="flex flex-wrap items-center justify-between gap-2 text-sm break-words"
+                      key={order._id}
+                    >
+                      <Link
+                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"
+                        href={`/brand/orders/${order._id}`}
+                      >
+                        <span className="font-medium text-ink underline-offset-2 hover:underline">
+                          {orderLine(order.status, order.displayName)}
+                        </span>
+                        <span className="text-ink-soft">
+                          {ORDER_TYPE_LABELS[order.orderType]}
+                          {" · ৳"}
+                          {order.price.toLocaleString("en-US")}
+                        </span>
+                      </Link>
+                      {order.status === "awaiting_payment" && (
+                        <Link
+                          className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas"
+                          href={`/brand/orders/${order._id}`}
+                        >
+                          Pay now
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>

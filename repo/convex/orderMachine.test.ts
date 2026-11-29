@@ -84,7 +84,7 @@ async function createOrder({
       deadline: Date.now(),
       productType,
     });
-    return await ctx.db.insert("orders", {
+    const orderId = await ctx.db.insert("orders", {
       briefId,
       brandId,
       creatorId,
@@ -94,6 +94,16 @@ async function createOrder({
       status,
       revisionsUsed,
     });
+    // Orders past checkout hold their price, as the ledger would after 4.4.
+    if (status !== "draft" && status !== "awaiting_payment") {
+      await ctx.db.insert("ledgerEntries", {
+        orderId,
+        type: "hold",
+        amount: 1000,
+        createdAt: Date.now(),
+      });
+    }
+    return orderId;
   });
 
   return {

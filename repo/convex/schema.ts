@@ -131,4 +131,16 @@ export default defineSchema({
     ),
     createdAt: v.number(),
   }).index("by_order", ["orderId"]),
+  ledgerEntries: defineTable({
+    orderId: v.id("orders"),
+    type: v.union(
+      v.literal("hold"),
+      v.literal("release"),
+      v.literal("fee"),
+      v.literal("refund"),
+    ),
+    // Whole taka.
+    amount: v.number(),
+    createdAt: v.number(),
+  }).index("by_order", ["orderId"]),
 });

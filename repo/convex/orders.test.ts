@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import { transition } from "./orderMachine";
+import { ACCEPT_WINDOW_HOURS, MIN_DELIVERY_DAYS } from "./lib/config";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -175,5 +176,222 @@ describe("orders", () => {
     await expect(
       t.run((ctx) => transition(ctx, orderId, "awaiting_payment", "creator")),
     ).rejects.toThrow("This order can't move from draft to awaiting_payment.");
+  });
+  test("the order's brand pays: escrow hold and accept deadline", async () => {
+    const { t, brand, args } = await setup();
+    const orderId = await brand.mutation(api.orders.create, args);
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    const now = Date.now();
+    try {
+      await brand.mutation(api.orders.pay, { orderId });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const { order, entries } = await t.run(async (ctx) => ({
+      order: await ctx.db.get("orders", orderId),
+      entries: await ctx.db
+        .query("ledgerEntries")
+        .withIndex("by_order", (q) => q.eq("orderId", orderId))
+        .collect(),
+    }));
+    const windowMs = ACCEPT_WINDOW_HOURS * 60 * 60 * 1000;
+
+    expect(ACCEPT_WINDOW_HOURS).toBe(48);
+    expect(order?.status).toBe("paid_in_escrow");
+    // convex-test may move its clock forward a few ms between commits.
+    expect(order?.acceptDeadline).toBeGreaterThanOrEqual(now + windowMs);
+    expect(order?.acceptDeadline).toBeLessThan(now + windowMs + 100);
+    expect(entries.map(({ type, amount }) => ({ type, amount }))).toEqual([
+      { type: "hold", amount: 1000 },
+    ]);
+  });
+
+  test("pay and cancel reject repeats, other brands and creators", async () => {
+    const { t, addUser, brand, creator, args } = await setup();
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const orderId = await brand.mutation(api.orders.create, args);
+
+    await expect(other.mutation(api.orders.pay, { orderId })).rejects.toThrow(
+      "Order not found.",
+    );
+    await expect(
+      creator.mutation(api.orders.pay, { orderId }),
+    ).rejects.toThrow("You do not have permission to do that.");
+
+    await brand.mutation(api.orders.pay, { orderId });
+    await expect(brand.mutation(api.orders.pay, { orderId })).rejects.toThrow(
+      "This order can't move from paid_in_escrow to paid_in_escrow.",
+    );
+    await expect(
+      brand.mutation(api.orders.cancel, { orderId }),
+    ).rejects.toThrow("This order can't move from paid_in_escrow to cancelled.");
+
+    const holds = await t.run((ctx) =>
+      ctx.db
+        .query("ledgerEntries")
+        .withIndex("by_order", (q) => q.eq("orderId", orderId))
+        .collect(),
+    );
+    expect(holds).toHaveLength(1);
+  });
+
+  test("the brand cancels an unpaid order", async () => {
+    const { t, addUser, brand, args } = await setup();
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const orderId = await brand.mutation(api.orders.create, args);
+
+    await expect(
+      other.mutation(api.orders.cancel, { orderId }),
+    ).rejects.toThrow("Order not found.");
+    await brand.mutation(api.orders.cancel, { orderId });
+
+    const order = await t.run((ctx) => ctx.db.get("orders", orderId));
+    expect(order?.status).toBe("cancelled");
+  });
+
+  test("getMine shows the order to its brand and creator only", async () => {
+    const { t, addUser, brand, creator, args } = await setup();
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const orderId = await brand.mutation(api.orders.create, args);
+
+    const forBrand = await brand.query(api.orders.getMine, { orderId });
+    expect(forBrand).toMatchObject({
+      viewer: "brand",
+      _id: orderId,
+      price: 1000,
+      platformFee: 200,
+      status: "awaiting_payment",
+      title: "Face wash review",
+      displayName: "Rima",
+      businessName: "",
+    });
+    expect(forBrand).not.toHaveProperty("brandId");
+    expect(forBrand).not.toHaveProperty("creatorId");
+    expect(await creator.query(api.orders.getMine, { orderId })).toMatchObject(
+      { viewer: "creator", _id: orderId },
+    );
+
+    for (const caller of [t, other]) {
+      expect(await caller.query(api.orders.getMine, { orderId })).toBeNull();
+    }
+    expect(
+      await brand.query(api.orders.getMine, { orderId: "bad-id" }),
+    ).toBeNull();
+  });
+  test("accepting a none order starts work with a delivery deadline", async () => {
+    const { t, brand, creator, args } = await setup();
+    const orderId = await brand.mutation(api.orders.create, args);
+    await brand.mutation(api.orders.pay, { orderId });
+
+    await creator.mutation(api.orders.accept, { orderId });
+
+    const { order, brief } = await t.run(async (ctx) => ({
+      order: await ctx.db.get("orders", orderId),
+      brief: await ctx.db.get("briefs", args.briefId),
+    }));
+    expect(order?.status).toBe("in_progress");
+    // The brief is due in 10 days, later than now + MIN_DELIVERY_DAYS.
+    expect(order?.deliveryDeadline).toBe(brief!.deadline);
+  });
+
+  test("a near brief deadline still gives MIN_DELIVERY_DAYS", async () => {
+    const { t, brand, creator, args } = await setup();
+    await t.run((ctx) =>
+      ctx.db.patch("briefs", args.briefId, {
+        deadline: Date.now() + 24 * 60 * 60 * 1000,
+      }),
+    );
+    const orderId = await brand.mutation(api.orders.create, args);
+    await brand.mutation(api.orders.pay, { orderId });
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    try {
+      const now = Date.now();
+      await creator.mutation(api.orders.accept, { orderId });
+
+      const order = await t.run((ctx) => ctx.db.get("orders", orderId));
+      expect(MIN_DELIVERY_DAYS).toBe(3);
+      // convex-test may move its clock forward a few ms between commits.
+      const expected = now + MIN_DELIVERY_DAYS * 24 * 60 * 60 * 1000;
+      expect(order?.deliveryDeadline).toBeGreaterThanOrEqual(expected);
+      expect(order?.deliveryDeadline).toBeLessThan(expected + 100);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("accepting a keep order waits for shipment", async () => {
+    const { t, brand, creator, args } = await setup();
+    await t.run((ctx) =>
+      ctx.db.patch("briefs", args.briefId, {
+        productType: "keep",
+        declaredValue: 800,
+      }),
+    );
+    const orderId = await brand.mutation(api.orders.create, args);
+    await brand.mutation(api.orders.pay, { orderId });
+
+    await creator.mutation(api.orders.accept, { orderId });
+
+    const order = await t.run((ctx) => ctx.db.get("orders", orderId));
+    expect(order?.status).toBe("awaiting_shipment");
+    expect(order?.deliveryDeadline).toBeUndefined();
+  });
+
+  test("declining refunds the brand in full", async () => {
+    const { t, brand, creator, args } = await setup();
+    const orderId = await brand.mutation(api.orders.create, args);
+    await brand.mutation(api.orders.pay, { orderId });
+
+    await creator.mutation(api.orders.decline, { orderId });
+
+    const { order, entries } = await t.run(async (ctx) => ({
+      order: await ctx.db.get("orders", orderId),
+      entries: await ctx.db
+        .query("ledgerEntries")
+        .withIndex("by_order", (q) => q.eq("orderId", orderId))
+        .collect(),
+    }));
+    expect(order?.status).toBe("declined");
+    expect(entries.map(({ type, amount }) => ({ type, amount }))).toEqual([
+      { type: "hold", amount: 1000 },
+      { type: "refund", amount: 1000 },
+    ]);
+  });
+
+  test("accept and decline reject other callers, unpaid and late orders", async () => {
+    const { t, addUser, brand, creator, args } = await setup();
+    const other = t.withIdentity({ subject: await addUser("creator") });
+    const orderId = await brand.mutation(api.orders.create, args);
+
+    for (const fn of [api.orders.accept, api.orders.decline]) {
+      await expect(creator.mutation(fn, { orderId })).rejects.toThrow(
+        "This order is not waiting for you to accept.",
+      );
+    }
+
+    await brand.mutation(api.orders.pay, { orderId });
+    for (const fn of [api.orders.accept, api.orders.decline]) {
+      await expect(other.mutation(fn, { orderId })).rejects.toThrow(
+        "Order not found.",
+      );
+      await expect(brand.mutation(fn, { orderId })).rejects.toThrow(
+        "You do not have permission to do that.",
+      );
+    }
+
+    await t.run((ctx) =>
+      ctx.db.patch("orders", orderId, { acceptDeadline: Date.now() - 1 }),
+    );
+    for (const fn of [api.orders.accept, api.orders.decline]) {
+      await expect(creator.mutation(fn, { orderId })).rejects.toThrow(
+        "The accept window has closed.",
+      );
+    }
+
+    const order = await t.run((ctx) => ctx.db.get("orders", orderId));
+    expect(order?.status).toBe("paid_in_escrow");
   });
 });

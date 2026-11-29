@@ -93,7 +93,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed` | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
 | `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order` | built |
 | `shipments` | `orderId`, `courier`, `trackingNumber`, `shippedAt`, `receivedAt?` | `by_order` | planned, Phase 4 |
-| `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount`, `createdAt` | `by_order` | planned, Phase 4 |
+| `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order` | built |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `notes?`, `createdAt` | `by_order` | planned, Phase 5 |
 | `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned, Phase 5 |
 | `posts` | `orderId`, `platform`, `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?` | `by_order` | planned, Phase 5 |
@@ -192,7 +192,9 @@ Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always s
 ### Money rules
 
 - `platformFee = round(price * PLATFORM_FEE_PERCENT / 100)`, fixed when the order is created.
-- `post_on_page` and `both`: upfront release `= floor((price - platformFee) * upfrontPercent / 100)`; the final release is the rest of `price - platformFee`. The fee is recorded in two parts in the same ratio.
+- `post_on_page` and `both` (`splitPayout` in `convex/lib/orderRules.ts`): `upfrontRelease = floor((price - platformFee) * UPFRONT_PERCENT / 100)` and `upfrontFee = floor(platformFee * UPFRONT_PERCENT / 100)`, paid at `posted` to `live_period`; `finalRelease = price - platformFee - upfrontRelease` and `finalFee = platformFee - upfrontFee`, paid at `live_period` to `completed`. At ৳999 (fee 200): 399 + 100, then 400 + 100.
+- `deliver_to_brand`: `approved` to `paid_out` releases `price - platformFee` and records `fee` = `platformFee`.
+- `declined`, `expired`, `cancelled` and `removed_early` refund whatever is still held (no entry when nothing is). Entries are written by `convex/orderMachine.ts` through `addEntry` in `convex/lib/ledger.ts`, which skips zero amounts, allows one `hold` per order and rejects any entry larger than what remains.
 - The sum of an order's `release`, `fee` and `refund` entries never exceeds its `hold`.
 
 ## 8. Payments
