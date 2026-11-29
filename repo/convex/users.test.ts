@@ -1,0 +1,100 @@
+/// <reference types="vite/client" />
+import { convexTest } from "convex-test";
+import { describe, expect, test, vi } from "vitest";
+
+import { api, internal } from "./_generated/api";
+import schema from "./schema";
+
+// Convex Auth runs as a component that convex-test does not load, so the user
+// lookup is mocked: the identity's subject (set by withIdentity) is the user ID.
+vi.mock("@convex-dev/auth/server", () => ({
+  getAuthUserId: async (ctx: {
+    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
+  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
+}));
+
+// Includes _generated (convex-test uses it to find the functions root).
+const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
+
+async function setup() {
+  const t = convexTest(schema, modules);
+  const userId = await t.run((ctx) => ctx.db.insert("users", {}));
+  const asUser = t.withIdentity({ subject: userId });
+  const getUser = () => t.run((ctx) => ctx.db.get("users", userId));
+
+  return { t, userId, asUser, getUser };
+}
+
+describe("usernames", () => {
+  test("setUsername saves lowercase", async () => {
+    const { asUser, getUser } = await setup();
+
+    await asUser.mutation(api.users.setUsername, { username: "Rahim_01" });
+
+    expect((await getUser())?.username).toBe("rahim_01");
+  });
+
+  test("setUsername rejects a taken name in any case", async () => {
+    const { t, asUser, getUser } = await setup();
+    await t.run((ctx) => ctx.db.insert("users", { username: "rahim" }));
+
+    await expect(
+      asUser.mutation(api.users.setUsername, { username: "RaHiM" }),
+    ).rejects.toThrow("That username is taken.");
+    expect((await getUser())?.username).toBeUndefined();
+  });
+
+  test.each(["ab", "a".repeat(31), "has space", "dash-ed"])(
+    "setUsername rejects %j",
+    async (username) => {
+      const { asUser } = await setup();
+
+      await expect(
+        asUser.mutation(api.users.setUsername, { username }),
+      ).rejects.toThrow("Use 3 to 30 letters, digits or _.");
+    },
+  );
+
+  test("setUsername rejects a second call", async () => {
+    const { asUser, getUser } = await setup();
+    await asUser.mutation(api.users.setUsername, { username: "first" });
+
+    await expect(
+      asUser.mutation(api.users.setUsername, { username: "second" }),
+    ).rejects.toThrow("Your username has already been set.");
+    expect((await getUser())?.username).toBe("first");
+  });
+
+  test("setUsername rejects a signed-out caller", async () => {
+    const { t } = await setup();
+
+    await expect(
+      t.mutation(api.users.setUsername, { username: "rahim" }),
+    ).rejects.toThrow("You must be signed in to do that.");
+  });
+
+  test("isUsernameAvailable is false for a taken name", async () => {
+    const { t } = await setup();
+    await t.run((ctx) => ctx.db.insert("users", { username: "rahim" }));
+    const check = (username: string) =>
+      t.query(api.users.isUsernameAvailable, { username });
+
+    expect(await check("rahim")).toBe(false);
+    expect(await check("RAHIM")).toBe(false);
+    expect(await check("ab")).toBe(false);
+    expect(await check("karim")).toBe(true);
+  });
+});
+
+describe("email sync", () => {
+  test("syncEmail leaves a set email unchanged", async () => {
+    const { t, userId, getUser } = await setup();
+    await t.run((ctx) =>
+      ctx.db.patch("users", userId, { email: "set@example.com" }),
+    );
+
+    await t.mutation(internal.users.syncEmail, { userId });
+
+    expect((await getUser())?.email).toBe("set@example.com");
+  });
+});

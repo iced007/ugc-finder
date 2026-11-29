@@ -3,7 +3,12 @@ import { v } from "convex/values";
 
 import { components, internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { USERNAME_MAX_CHARS, USERNAME_MIN_CHARS } from "./lib/config";
 import { requireUser } from "./lib/roles";
+
+const USERNAME_PATTERN = new RegExp(
+  `^[A-Za-z0-9_]{${USERNAME_MIN_CHARS},${USERNAME_MAX_CHARS}}$`,
+);
 
 /** Creates the application user row for a new username-password account. */
 export const createUser = internalMutation({
@@ -42,6 +47,117 @@ export const syncUsername = internalMutation({
       await ctx.db.patch("users", userId, { username });
     }
 
+    return null;
+  },
+});
+
+/** Creates the application user row for a new email-password account. */
+export const createUserEmail = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal("emailPassword"),
+      profile: v.object({}),
+    }),
+  },
+  returns: v.id("users"),
+  handler: async (ctx) => {
+    const userId = await ctx.db.insert("users", {});
+    // The address is not verified yet, so onEmailSignIn syncs it again.
+    await ctx.scheduler.runAfter(0, internal.users.syncEmail, { userId });
+    return userId;
+  },
+});
+
+/** Runs on each email sign-in. The first one follows email validation. */
+export const onEmailSignIn = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal("emailPassword"),
+      profile: v.object({}),
+    }),
+    userId: v.id("users"),
+  },
+  returns: v.null(),
+  handler: async (ctx, { userId }): Promise<null> => {
+    // Scheduled so a failed copy cannot reject the sign-in.
+    await ctx.scheduler.runAfter(0, internal.users.syncEmail, { userId });
+    return null;
+  },
+});
+
+/** Copies the verified email from the email component onto the user row. */
+export const syncEmail = internalMutation({
+  args: { userId: v.id("users") },
+  returns: v.null(),
+  handler: async (ctx, { userId }): Promise<null> => {
+    const user = await ctx.db.get("users", userId);
+
+    if (user === null || user.email !== undefined) {
+      return null;
+    }
+
+    const email = await ctx.runQuery(
+      components.authEmail.verifiedEmails.getPrimaryEmail,
+      { userId },
+    );
+
+    if (email !== null) {
+      await ctx.db.patch("users", userId, { email });
+    }
+
+    return null;
+  },
+});
+
+/** Public: says only whether a username is valid and not taken. */
+export const isUsernameAvailable = query({
+  args: { username: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { username }) => {
+    if (!USERNAME_PATTERN.test(username)) {
+      return false;
+    }
+
+    // first(), not unique(): legacy sign-up does not check this column.
+    const owner = await ctx.db
+      .query("users")
+      .withIndex("by_username", (q) =>
+        q.eq("username", username.toLowerCase()),
+      )
+      .first();
+
+    return owner === null;
+  },
+});
+
+/** Sets the signed-in user's handle, once. */
+export const setUsername = mutation({
+  args: { username: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { username }) => {
+    const user = await requireUser(ctx);
+
+    if (user.username !== undefined) {
+      throw new Error("Your username has already been set.");
+    }
+
+    if (!USERNAME_PATTERN.test(username)) {
+      throw new Error(
+        `Use ${USERNAME_MIN_CHARS} to ${USERNAME_MAX_CHARS} letters, digits or _.`,
+      );
+    }
+
+    const handle = username.toLowerCase();
+    const owner = await ctx.db
+      .query("users")
+      .withIndex("by_username", (q) => q.eq("username", handle))
+      .first();
+
+    if (owner !== null) {
+      throw new Error("That username is taken.");
+    }
+
+    await ctx.db.patch("users", user._id, { username: handle });
     return null;
   },
 });

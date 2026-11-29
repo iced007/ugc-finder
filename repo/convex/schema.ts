@@ -38,9 +38,12 @@ export default defineSchema({
     role: v.optional(
       v.union(v.literal("creator"), v.literal("brand"), v.literal("admin")),
     ),
-    // Copy of the sign-in username, which the auth component owns.
+    // Unique handle. Legacy accounts copy it from the username component.
     username: v.optional(v.string()),
-  }),
+    // Verified address, copied from the auth email component.
+    email: v.optional(v.string()),
+    name: v.optional(v.string()),
+  }).index("by_username", ["username"]),
   creatorProfiles: defineTable({
     userId: v.id("users"),
     displayName: v.string(),
