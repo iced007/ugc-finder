@@ -1,0 +1,249 @@
+/// <reference types="vite/client" />
+import { convexTest } from "convex-test";
+import { describe, expect, test } from "vitest";
+
+import type { Doc } from "./_generated/dataModel";
+import { MAX_FREE_REVISIONS } from "./lib/config";
+import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
+import schema from "./schema";
+
+const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
+
+const ACTORS: OrderActor[] = ["brand", "creator", "admin", "system"];
+const STATUSES = schema.tables.orders.validator.fields.status.members.map(
+  (member) => member.value,
+);
+
+type OrderType = Doc<"orders">["orderType"];
+type ProductType = Doc<"briefs">["productType"];
+type Setup = {
+  status: OrderStatus;
+  orderType?: OrderType;
+  productType?: ProductType;
+  revisionsUsed?: number;
+};
+
+// Written out from tech-stack.md section 7, not imported, so a wrong or missing
+// row in the module fails here. The last two columns are a valid order type and
+// product type for the row.
+// prettier-ignore
+const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][] = [
+  ["draft", "awaiting_payment", ["brand"]],
+  ["draft", "cancelled", ["brand"]],
+  ["awaiting_payment", "cancelled", ["brand"]],
+  ["awaiting_payment", "paid_in_escrow", ["brand"]],
+  ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "none"],
+  ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "reimbursed"],
+  ["paid_in_escrow", "awaiting_shipment", ["creator"], "post_on_page", "keep"],
+  ["paid_in_escrow", "awaiting_shipment", ["creator"], "post_on_page", "return_required"],
+  ["paid_in_escrow", "declined", ["creator"]],
+  ["paid_in_escrow", "expired", ["system"]],
+  ["awaiting_shipment", "shipped", ["brand"]],
+  ["awaiting_shipment", "cancelled", ["brand"]],
+  ["shipped", "received", ["creator"]],
+  ["received", "in_progress", ["system"]],
+  ["in_progress", "expired", ["system"]],
+  ["in_progress", "draft_submitted", ["creator"], "post_on_page"],
+  ["in_progress", "draft_submitted", ["creator"], "both"],
+  ["in_progress", "delivered", ["creator"], "deliver_to_brand"],
+  ["draft_submitted", "revision_requested", ["brand"]],
+  ["delivered", "revision_requested", ["brand"], "deliver_to_brand"],
+  ["revision_requested", "draft_submitted", ["creator"], "post_on_page"],
+  ["revision_requested", "draft_submitted", ["creator"], "both"],
+  ["revision_requested", "delivered", ["creator"], "deliver_to_brand"],
+  ["draft_submitted", "disputed", ["brand"]],
+  ["delivered", "disputed", ["brand"], "deliver_to_brand"],
+  ["revision_requested", "disputed", ["brand"]],
+  ["draft_submitted", "draft_approved", ["brand", "system"]],
+  ["draft_approved", "posted", ["creator"]],
+  ["posted", "live_period", ["brand", "system"]],
+  ["live_period", "completed", ["brand", "system"]],
+  ["live_period", "removed_early", ["brand"]],
+  ["delivered", "approved", ["brand", "system"], "deliver_to_brand"],
+  ["approved", "paid_out", ["system"], "deliver_to_brand"],
+];
+
+async function createOrder({
+  status,
+  orderType = "post_on_page",
+  productType = "none",
+  revisionsUsed = 0,
+}: Setup) {
+  const t = convexTest(schema, modules);
+  const orderId = await t.run(async (ctx) => {
+    const brandId = await ctx.db.insert("users", { role: "brand" });
+    const creatorId = await ctx.db.insert("users", { role: "creator" });
+    const briefId = await ctx.db.insert("briefs", {
+      brandId,
+      title: "Face wash review",
+      product: "Face wash",
+      goals: "Show daily use.",
+      tone: "Friendly",
+      requirements: "Show the bottle.",
+      referenceLinks: [],
+      deadline: Date.now(),
+      productType,
+    });
+    return await ctx.db.insert("orders", {
+      briefId,
+      brandId,
+      creatorId,
+      orderType,
+      price: 1000,
+      platformFee: 200,
+      status,
+      revisionsUsed,
+    });
+  });
+
+  return {
+    move: (
+      to: OrderStatus,
+      actor: OrderActor,
+      fields?: Parameters<typeof transition>[4],
+    ) => t.run((ctx) => transition(ctx, orderId, to, actor, fields)),
+    order: () => t.run((ctx) => ctx.db.get("orders", orderId)),
+    events: () =>
+      t.run((ctx) =>
+        ctx.db
+          .query("orderEvents")
+          .withIndex("by_order", (q) => q.eq("orderId", orderId))
+          .collect(),
+      ),
+  };
+}
+
+async function expectRejected(
+  setup: Setup,
+  to: OrderStatus,
+  actor: OrderActor,
+) {
+  const { move, order, events } = await createOrder(setup);
+
+  await expect(move(to, actor)).rejects.toThrow(
+    `This order can't move from ${setup.status} to ${to}.`,
+  );
+  expect((await order())?.status).toBe(setup.status);
+  expect(await events()).toEqual([]);
+}
+
+describe("order state machine", () => {
+  test.each(ROWS)(
+    "%s to %s allows only %j (%s, %s)",
+    async (from, to, allowed, orderType, productType) => {
+      const setup = { status: from, orderType, productType };
+
+      for (const actor of ACTORS) {
+        if (!allowed.includes(actor)) {
+          await expectRejected(setup, to, actor);
+          continue;
+        }
+
+        const { move, order, events } = await createOrder(setup);
+        await move(to, actor);
+
+        expect((await order())?.status).toBe(to);
+        expect(await events()).toMatchObject([{ from, to, actor }]);
+      }
+    },
+  );
+
+  test("rejects every status pair that is not in the table", async () => {
+    const listed = new Set(ROWS.map(([from, to]) => `${from} ${to}`));
+
+    for (const from of STATUSES) {
+      const { move, events } = await createOrder({ status: from });
+
+      for (const to of STATUSES.filter((to) => !listed.has(`${from} ${to}`))) {
+        for (const actor of ACTORS) {
+          await expect(move(to, actor)).rejects.toThrow(
+            `This order can't move from ${from} to ${to}.`,
+          );
+        }
+      }
+      expect(await events()).toEqual([]);
+    }
+  });
+
+  test.each<[Setup, OrderStatus]>([
+    [{ status: "in_progress", orderType: "post_on_page" }, "delivered"],
+    [
+      { status: "in_progress", orderType: "deliver_to_brand" },
+      "draft_submitted",
+    ],
+    [{ status: "revision_requested", orderType: "post_on_page" }, "delivered"],
+    [
+      { status: "revision_requested", orderType: "deliver_to_brand" },
+      "draft_submitted",
+    ],
+  ])("%j cannot move to %s", async (setup, to) => {
+    await expectRejected(setup, to, "creator");
+  });
+
+  test.each<[ProductType, OrderStatus]>([
+    ["keep", "in_progress"],
+    ["return_required", "in_progress"],
+    ["none", "awaiting_shipment"],
+    ["reimbursed", "awaiting_shipment"],
+  ])("a %s brief cannot move to %s", async (productType, to) => {
+    await expectRejected(
+      { status: "paid_in_escrow", productType },
+      to,
+      "creator",
+    );
+  });
+
+  test.each<[OrderStatus, OrderType]>([
+    ["draft_submitted", "post_on_page"],
+    ["delivered", "deliver_to_brand"],
+  ])("no revision from %s past the free limit", async (status, orderType) => {
+    await expectRejected(
+      { status, orderType, revisionsUsed: MAX_FREE_REVISIONS },
+      "revision_requested",
+      "brand",
+    );
+
+    const { move, order } = await createOrder({
+      status,
+      orderType,
+      revisionsUsed: MAX_FREE_REVISIONS - 1,
+    });
+    await move("revision_requested", "brand", {
+      revisionsUsed: MAX_FREE_REVISIONS,
+    });
+    expect((await order())?.revisionsUsed).toBe(MAX_FREE_REVISIONS);
+  });
+
+  test.each(["post_on_page", "deliver_to_brand", "both"] as const)(
+    "nothing moves a %s order out of disputed",
+    async (orderType) => {
+      const { move, events } = await createOrder({
+        status: "disputed",
+        orderType,
+      });
+
+      for (const to of STATUSES) {
+        for (const actor of ACTORS) {
+          await expect(move(to, actor)).rejects.toThrow(
+            `This order can't move from disputed to ${to}.`,
+          );
+        }
+      }
+      expect(await events()).toEqual([]);
+    },
+  );
+
+  test("saves fields with the new status", async () => {
+    const { move, order } = await createOrder({ status: "paid_in_escrow" });
+    const fields = {
+      acceptDeadline: 1,
+      deliveryDeadline: 2,
+      autoApproveAt: 3,
+      revisionsUsed: 1,
+    };
+
+    await move("in_progress", "creator", fields);
+
+    expect(await order()).toMatchObject({ status: "in_progress", ...fields });
+  });
+});
