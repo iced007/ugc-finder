@@ -42,6 +42,6 @@ yarn-error.log*
 next-env.d.ts
 
 #folders
-docs/v2/
+docs/v1/
 CODEX-WORKFLOW.md
 docs/v2/tasks/bugfix-01.md
