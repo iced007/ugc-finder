@@ -27,3 +27,25 @@ Known gaps that are deliberate for now, with the reason and a way to close each 
 **Alternative:** the platform books parcels through its own merchant account with each courier, and the brand pays shipping through the platform. Every tracking number then belongs to the platform, so one set of platform keys covers status checks and no brand secrets are stored. It is a bigger product change, because shipping booking moves into the app.
 
 **Not recommended:** scraping public tracking pages or using unofficial endpoints (see above).
+
+
+BRANDS CANNOT SET PRICE FOR THEIR BRIEFS
+## L.2 Email links work only in the browser that started the flow
+
+**What:** Convex Auth v2 sends a link (not a code) to validate an email and to reset a password. The link works only in the browser where the user started sign-up or reset, and a reset link expires after 10 minutes. Neither can be configured.
+
+**Why it is a problem:** many users read mail in the Gmail app, which opens links in its own browser. The link then fails, and the user has to start again.
+
+**Why it was not fixed:** Convex Auth v2 has no email code (OTP) method, and the one-browser rule is part of its security model.
+
+**How it can be solved:** for now, `/validate-email` and `/reset-password` explain the rule in plain words and link back to start again. Later, switch to a code-based flow if Convex Auth adds one.
+
+## L.3 Google and email accounts are not linked
+
+**What:** a person who signs up with email and password and later uses "Continue with Google" with the same address gets a second, separate user.
+
+**Why it is a problem:** that person sees an empty account, a second username and a second role choice.
+
+**Why it was not fixed:** Convex Auth v2 does not document linking accounts across sign-in methods. Linking by email without that support could let someone take over an account.
+
+**How it can be solved:** an "Add Google to my account" action for signed-in users, once Convex Auth supports attaching a second method to one user. A.6 records what actually happens today.
