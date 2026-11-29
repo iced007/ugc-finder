@@ -38,6 +38,8 @@ export default defineSchema({
     role: v.optional(
       v.union(v.literal("creator"), v.literal("brand"), v.literal("admin")),
     ),
+    // Copy of the sign-in username, which the auth component owns.
+    username: v.optional(v.string()),
   }),
   creatorProfiles: defineTable({
     userId: v.id("users"),

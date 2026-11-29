@@ -86,7 +86,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 
 | Table | Fields | Indexes | Status |
 | --- | --- | --- | --- |
-| `users` | `role?` (`creator`, `brand`, `admin`) | | built. Username + Password gives no name, email or avatar |
+| `users` | `role?` (`creator`, `brand`, `admin`), `username?` | | built. `username` is a copy of the sign-in username, filled right after sign-up. Username + Password gives no name, email or avatar |
 | `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`), `approvedByAdmin` | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
 | `brandProfiles` | `userId`, `businessName`, `facebookPageUrl`, `category` | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
