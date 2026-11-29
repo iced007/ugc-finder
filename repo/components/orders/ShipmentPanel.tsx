@@ -1,0 +1,506 @@
+"use client";
+
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { FormEvent, useLayoutEffect, useState } from "react";
+import { z } from "zod";
+
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { SHIPMENT_TEXT_MAX_CHARS } from "@/convex/lib/config";
+import {
+  COURIER_IDS,
+  COURIERS,
+  type CourierId,
+  isSteadfastLink,
+  isTrackingNumber,
+  normalizeBdPhone,
+  stageIndex,
+  TRACKING_STAGES,
+} from "@/convex/lib/couriers";
+
+type Shipment = NonNullable<
+  FunctionReturnType<typeof api.shipments.getForOrder>
+>;
+
+type Props = {
+  orderId: Id<"orders">;
+  status: string;
+  viewer: "brand" | "creator";
+};
+
+// Bangladesh-first: the viewer's own time zone must not shift the time.
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Dhaka",
+});
+
+const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
+const primaryButton =
+  "min-h-11 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas disabled:opacity-50 sm:w-auto";
+const secondaryButton =
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink disabled:opacity-50 sm:w-auto";
+const inputClass =
+  "mt-1 block min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm";
+const labelClass = "block text-sm font-semibold text-ink";
+
+const shipSchema = z
+  .object({
+    courier: z.enum(["pathao", "steadfast", "redx"]),
+    trackingNumber: z
+      .string()
+      .trim()
+      .refine((value) => isTrackingNumber(value, SHIPMENT_TEXT_MAX_CHARS), {
+        message: `Up to ${SHIPMENT_TEXT_MAX_CHARS} letters, digits or hyphens.`,
+      }),
+    recipientPhone: z.string().trim(),
+    trackingLink: z.string().trim(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      value.courier === "pathao" &&
+      normalizeBdPhone(value.recipientPhone) === null
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["recipientPhone"],
+        message: "Enter the phone as 01XXXXXXXXX.",
+      });
+    }
+
+    if (
+      value.courier === "steadfast" &&
+      value.trackingLink !== "" &&
+      !isSteadfastLink(value.trackingLink)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["trackingLink"],
+        message: "Use an https steadfast.com.bd link.",
+      });
+    }
+  });
+
+type FieldErrors = Partial<
+  Record<"trackingNumber" | "recipientPhone" | "trackingLink", string>
+>;
+
+/** The thrown message without the Convex request details around it. */
+function errorMessage(error: unknown) {
+  const match =
+    error instanceof Error
+      ? error.message.match(/Uncaught Error: (.+?)(?:\n|\s+at |$)/)
+      : null;
+
+  return match?.[1] ?? "Something went wrong. Please try again.";
+}
+
+/** One pending key at a time, and the last server error. */
+function useRunner() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Next.js keeps hidden pages mounted, so don't come back to a pending button.
+  useLayoutEffect(() => () => setBusy(null), []);
+
+  async function run(key: string, task: () => Promise<unknown>) {
+    setError(null);
+    setBusy(key);
+    try {
+      await task();
+      return true;
+    } catch (caught) {
+      setError(errorMessage(caught));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return { busy, error, run };
+}
+
+function ErrorLine({ text }: { text: string | null }) {
+  return text ? (
+    <p className="text-danger max-w-full text-sm break-words" role="alert">
+      {text}
+    </p>
+  ) : null;
+}
+
+function ShipForm({ orderId }: { orderId: Id<"orders"> }) {
+  const markShipped = useMutation(api.shipments.markShipped);
+  const cancel = useMutation(api.shipments.cancelBeforeShipping);
+  const { busy, error, run } = useRunner();
+
+  const [courier, setCourier] = useState<CourierId>("pathao");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  const [trackingLink, setTrackingLink] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [confirming, setConfirming] = useState(false);
+
+  const info = COURIERS[courier];
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const result = shipSchema.safeParse({
+      courier,
+      trackingNumber,
+      recipientPhone,
+      trackingLink,
+    });
+
+    if (!result.success) {
+      const next: FieldErrors = {};
+      for (const issue of result.error.issues) {
+        const key = issue.path[0] as keyof FieldErrors;
+        next[key] ??= issue.message;
+      }
+      setFieldErrors(next);
+      return;
+    }
+
+    setFieldErrors({});
+    const data = result.data;
+    await run("ship", () =>
+      markShipped({
+        orderId,
+        courier: data.courier,
+        trackingNumber: data.trackingNumber,
+        ...(info.needsPhone && { recipientPhone: data.recipientPhone }),
+        ...(info.allowsLink &&
+          data.trackingLink !== "" && { trackingLink: data.trackingLink }),
+      }),
+    );
+  }
+
+  return (
+    <section className={`${cardClass} space-y-5`}>
+      <h2 className="text-ink text-sm font-semibold">Ship the product</h2>
+      <form className="space-y-4" noValidate onSubmit={handleSubmit}>
+        <fieldset>
+          <legend className={labelClass}>Courier</legend>
+          <div className="mt-2 space-y-1">
+            {COURIER_IDS.map((id) => (
+              <label
+                className="flex min-h-11 cursor-pointer items-center gap-3"
+                key={id}
+              >
+                <input
+                  checked={courier === id}
+                  className="accent-accent size-4 shrink-0"
+                  name="courier"
+                  onChange={() => {
+                    setCourier(id);
+                    setFieldErrors({});
+                  }}
+                  type="radio"
+                />
+                <span className="text-sm">{COURIERS[id].label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div>
+          <label className={labelClass} htmlFor="trackingNumber">
+            {info.numberLabel}
+          </label>
+          <input
+            aria-invalid={fieldErrors.trackingNumber !== undefined}
+            autoComplete="off"
+            className={inputClass}
+            id="trackingNumber"
+            maxLength={SHIPMENT_TEXT_MAX_CHARS}
+            onChange={(event) => setTrackingNumber(event.target.value)}
+            value={trackingNumber}
+          />
+          <ErrorLine text={fieldErrors.trackingNumber ?? null} />
+        </div>
+        {info.needsPhone && (
+          <div>
+            <label className={labelClass} htmlFor="recipientPhone">
+              Recipient&apos;s phone
+            </label>
+            <input
+              aria-invalid={fieldErrors.recipientPhone !== undefined}
+              autoComplete="off"
+              className={inputClass}
+              id="recipientPhone"
+              inputMode="tel"
+              onChange={(event) => setRecipientPhone(event.target.value)}
+              placeholder="01XXXXXXXXX"
+              type="tel"
+              value={recipientPhone}
+            />
+            <ErrorLine text={fieldErrors.recipientPhone ?? null} />
+          </div>
+        )}
+        {info.allowsLink && (
+          <div>
+            <label className={labelClass} htmlFor="trackingLink">
+              Tracking link (optional)
+            </label>
+            <input
+              aria-invalid={fieldErrors.trackingLink !== undefined}
+              autoComplete="off"
+              className={inputClass}
+              id="trackingLink"
+              inputMode="url"
+              onChange={(event) => setTrackingLink(event.target.value)}
+              placeholder="https://steadfast.com.bd/…"
+              type="url"
+              value={trackingLink}
+            />
+            <ErrorLine text={fieldErrors.trackingLink ?? null} />
+          </div>
+        )}
+        <button
+          className={primaryButton}
+          disabled={busy !== null}
+          type="submit"
+        >
+          {busy === "ship" ? "Saving…" : "Mark as shipped"}
+        </button>
+      </form>
+
+      <div className="border-line flex flex-col items-start gap-3 border-t pt-4">
+        {confirming ? (
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+            <p className="text-ink text-sm">Are you sure?</p>
+            <button
+              className={secondaryButton}
+              disabled={busy !== null}
+              onClick={async () => {
+                await run("cancel", () => cancel({ orderId }));
+                setConfirming(false);
+              }}
+              type="button"
+            >
+              {busy === "cancel" ? "Cancelling…" : "Yes, cancel order"}
+            </button>
+            <button
+              className={secondaryButton}
+              disabled={busy !== null}
+              onClick={() => setConfirming(false)}
+              type="button"
+            >
+              Keep order
+            </button>
+          </div>
+        ) : (
+          <button
+            className={secondaryButton}
+            disabled={busy !== null}
+            onClick={() => setConfirming(true)}
+            type="button"
+          >
+            Cancel order (full refund)
+          </button>
+        )}
+        <ErrorLine text={error} />
+      </div>
+    </section>
+  );
+}
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0">
+        <p className="text-ink-soft">{label}</p>
+        <p className="text-ink font-medium break-all">{value}</p>
+      </div>
+      <button
+        className="border-line min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold"
+        onClick={copy}
+        type="button"
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
+function Tracking({
+  orderId,
+  shipment,
+  status,
+  viewer,
+}: Props & { shipment: Shipment }) {
+  const updateStage = useMutation(api.shipments.updateStage);
+  const confirmReceived = useMutation(api.shipments.confirmReceived);
+  const reportNotReceived = useMutation(api.shipments.reportNotReceived);
+  const { busy, error, run } = useRunner();
+
+  const info = COURIERS[shipment.courier];
+  const reached = new Map(shipment.stages.map((s) => [s.stage, s.at]));
+  const current = stageIndex(shipment.stage);
+  const onTheWay = status === "shipped";
+  const delivered = shipment.stage === "delivered";
+
+  return (
+    <section className={`${cardClass} space-y-4 text-sm`}>
+      <h2 className="text-ink font-semibold">Shipment · {info.label}</h2>
+      <div className="space-y-3">
+        <CopyRow label={info.numberLabel} value={shipment.trackingNumber} />
+        {shipment.recipientPhone !== undefined && (
+          <CopyRow label="Recipient's phone" value={shipment.recipientPhone} />
+        )}
+        {shipment.trackingLink !== undefined && (
+          <CopyRow label="Tracking link" value={shipment.trackingLink} />
+        )}
+      </div>
+      <a
+        className={secondaryButton}
+        href={shipment.trackingLink ?? info.portal}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        Track on {info.label}
+      </a>
+
+      <div>
+        <ol className="space-y-1">
+          {TRACKING_STAGES.map((stage) => {
+            const at = reached.get(stage.id);
+
+            return (
+              <li
+                className="flex flex-wrap justify-between gap-x-3"
+                key={stage.id}
+              >
+                <span className={at ? "text-ink font-medium" : "text-ink-soft"}>
+                  {stage.label}
+                </span>
+                <span className="text-ink-soft">
+                  {at ? dateTimeFormat.format(at) : "—"}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="text-ink-soft mt-2">
+          Progress is updated by hand by the brand, not read from the courier.
+        </p>
+      </div>
+
+      {shipment.receivedAt !== undefined && (
+        <p className="text-ink font-medium">
+          Received {dateTimeFormat.format(shipment.receivedAt)}
+        </p>
+      )}
+
+      {onTheWay && shipment.problemReportedAt !== undefined && (
+        <p className="bg-pending-soft text-pending rounded-xl p-3">
+          {viewer === "brand"
+            ? `The creator says it hasn't arrived. Check with ${info.label}.`
+            : "You reported that it hasn't arrived. The brand is checking with the courier."}
+        </p>
+      )}
+
+      {onTheWay &&
+        viewer === "brand" &&
+        current < TRACKING_STAGES.length - 1 && (
+          <div className="border-line space-y-2 border-t pt-4">
+            <h3 className="text-ink font-semibold">Update progress</h3>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {TRACKING_STAGES.slice(current + 1).map((stage) => (
+                <button
+                  className={secondaryButton}
+                  disabled={busy !== null}
+                  key={stage.id}
+                  onClick={() =>
+                    run(stage.id, () =>
+                      updateStage({ orderId, stage: stage.id }),
+                    )
+                  }
+                  type="button"
+                >
+                  {busy === stage.id ? "Saving…" : stage.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+      {onTheWay && viewer === "creator" && (
+        <div className="border-line space-y-2 border-t pt-4">
+          {delivered && shipment.autoReceiveAt !== undefined && (
+            <p className="text-ink">
+              Confirms automatically on{" "}
+              {dateTimeFormat.format(shipment.autoReceiveAt)}
+            </p>
+          )}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              className={primaryButton}
+              disabled={busy !== null}
+              onClick={() =>
+                run("received", () => confirmReceived({ orderId }))
+              }
+              type="button"
+            >
+              {busy === "received" ? "Saving…" : "I received the product"}
+            </button>
+            {delivered && shipment.problemReportedAt === undefined && (
+              <button
+                className={secondaryButton}
+                disabled={busy !== null}
+                onClick={() =>
+                  run("report", () => reportNotReceived({ orderId }))
+                }
+                type="button"
+              >
+                {busy === "report" ? "Saving…" : "Not received yet"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ErrorLine text={error} />
+    </section>
+  );
+}
+
+/** Courier details, progress and receipt for orders with a physical product. */
+export function ShipmentPanel({ orderId, status, viewer }: Props) {
+  const shipment = useQuery(api.shipments.getForOrder, { orderId });
+
+  if (status === "awaiting_shipment") {
+    // The creator's order view already says it is waiting for the brand.
+    return viewer === "brand" ? <ShipForm orderId={orderId} /> : null;
+  }
+
+  if (shipment === undefined) {
+    return <p className="text-ink-soft text-sm">Loading shipment…</p>;
+  }
+
+  if (shipment === null) {
+    return null;
+  }
+
+  return (
+    <Tracking
+      orderId={orderId}
+      shipment={shipment}
+      status={status}
+      viewer={viewer}
+    />
+  );
+}

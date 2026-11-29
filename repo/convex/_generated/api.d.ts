@@ -17,6 +17,7 @@ import type * as creators from "../creators.js";
 import type * as crons from "../crons.js";
 import type * as lib_briefTemplates from "../lib/briefTemplates.js";
 import type * as lib_config from "../lib/config.js";
+import type * as lib_couriers from "../lib/couriers.js";
 import type * as lib_ledger from "../lib/ledger.js";
 import type * as lib_orderRules from "../lib/orderRules.js";
 import type * as lib_r2 from "../lib/r2.js";
@@ -27,6 +28,7 @@ import type * as orders from "../orders.js";
 import type * as r2Check from "../r2Check.js";
 import type * as sampleActions from "../sampleActions.js";
 import type * as samples from "../samples.js";
+import type * as shipments from "../shipments.js";
 import type * as users from "../users.js";
 
 import type {
@@ -45,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   "lib/briefTemplates": typeof lib_briefTemplates;
   "lib/config": typeof lib_config;
+  "lib/couriers": typeof lib_couriers;
   "lib/ledger": typeof lib_ledger;
   "lib/orderRules": typeof lib_orderRules;
   "lib/r2": typeof lib_r2;
@@ -55,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   r2Check: typeof r2Check;
   sampleActions: typeof sampleActions;
   samples: typeof samples;
+  shipments: typeof shipments;
   users: typeof users;
 }>;
 

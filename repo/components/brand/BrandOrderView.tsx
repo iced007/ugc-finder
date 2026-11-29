@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 
+import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -26,6 +27,14 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "Asia/Dhaka",
 });
+
+// Orders with a physical product get a shipment once the creator accepts.
+const SHIPPED_PRODUCTS: string[] = ["keep", "return_required"];
+const BEFORE_SHIPMENT: string[] = [
+  "draft",
+  "awaiting_payment",
+  "paid_in_escrow",
+];
 
 const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
 const primaryButton =
@@ -178,6 +187,15 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
           </p>
         </section>
       )}
+
+      {SHIPPED_PRODUCTS.includes(order.productType) &&
+        !BEFORE_SHIPMENT.includes(order.status) && (
+          <ShipmentPanel
+            orderId={id}
+            status={order.status}
+            viewer="brand"
+          />
+        )}
     </div>
   );
 }

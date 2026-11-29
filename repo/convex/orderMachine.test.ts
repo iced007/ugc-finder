@@ -40,7 +40,7 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["paid_in_escrow", "expired", ["system"]],
   ["awaiting_shipment", "shipped", ["brand"]],
   ["awaiting_shipment", "cancelled", ["brand"]],
-  ["shipped", "received", ["creator"]],
+  ["shipped", "received", ["creator", "system"]],
   ["received", "in_progress", ["system"]],
   ["in_progress", "expired", ["system"]],
   ["in_progress", "draft_submitted", ["creator"], "post_on_page"],

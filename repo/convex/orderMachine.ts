@@ -33,7 +33,7 @@ const TRANSITIONS: readonly Transition[] = [
   { from: "paid_in_escrow", to: "expired", actors: ["system"] },
   { from: "awaiting_shipment", to: "shipped", actors: ["brand"] },
   { from: "awaiting_shipment", to: "cancelled", actors: ["brand"] },
-  { from: "shipped", to: "received", actors: ["creator"] },
+  { from: "shipped", to: "received", actors: ["creator", "system"] },
   { from: "received", to: "in_progress", actors: ["system"] },
   { from: "in_progress", to: "expired", actors: ["system"] },
   { from: "in_progress", to: "draft_submitted", actors: ["creator"], orderTypes: POSTED_TYPES },
