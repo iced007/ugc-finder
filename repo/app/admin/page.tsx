@@ -6,6 +6,8 @@ import { CreatorReviewList } from "@/components/admin/CreatorReviewList";
 import { api } from "@/convex/_generated/api";
 import { convexAuthNextjsAccessToken } from "@/lib/convexAuth";
 
+export const instant = false;
+
 export default async function AdminPage() {
   const accessToken = await convexAuthNextjsAccessToken();
   const user = await fetchQuery(api.users.me, {}, { token: accessToken ?? undefined });
