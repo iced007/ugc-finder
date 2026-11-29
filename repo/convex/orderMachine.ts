@@ -1,6 +1,8 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { MAX_FREE_REVISIONS } from "./lib/config";
+import { addEntry, ledgerTotals } from "./lib/ledger";
+import { splitPayout } from "./lib/orderRules";
 import type { Role } from "./lib/roles";
 
 export type OrderStatus = Doc<"orders">["status"];
@@ -52,6 +54,40 @@ const TRANSITIONS: readonly Transition[] = [
   { from: "approved", to: "paid_out", actors: ["system"] },
 ];
 
+const REFUND_STATUSES: readonly OrderStatus[] = [
+  "declined",
+  "expired",
+  "cancelled",
+  "removed_early",
+];
+
+// Ledger effect of a move (tech-stack.md section 7, "Money rules").
+async function applyLedgerEffect(
+  ctx: MutationCtx,
+  order: Doc<"orders">,
+  to: OrderStatus,
+) {
+  const { _id: orderId, price, platformFee } = order;
+  const from = order.status;
+  const split = splitPayout(price, platformFee);
+
+  if (to === "paid_in_escrow") {
+    await addEntry(ctx, orderId, "hold", price);
+  } else if (REFUND_STATUSES.includes(to)) {
+    const { remaining } = await ledgerTotals(ctx, orderId);
+    await addEntry(ctx, orderId, "refund", remaining);
+  } else if (from === "posted" && to === "live_period") {
+    await addEntry(ctx, orderId, "release", split.upfrontRelease);
+    await addEntry(ctx, orderId, "fee", split.upfrontFee);
+  } else if (from === "live_period" && to === "completed") {
+    await addEntry(ctx, orderId, "release", split.finalRelease);
+    await addEntry(ctx, orderId, "fee", split.finalFee);
+  } else if (from === "approved" && to === "paid_out") {
+    await addEntry(ctx, orderId, "release", price - platformFee);
+    await addEntry(ctx, orderId, "fee", platformFee);
+  }
+}
+
 const CLOSED_STATUSES: readonly OrderStatus[] = [
   "cancelled",
   "declined",
@@ -69,9 +105,9 @@ export function isOpenStatus(status: OrderStatus) {
 /**
  * The only way to change an order's status. Checks the current status, actor,
  * order type, product type and revision count, saves `fields` with the new
- * status and logs the move in `orderEvents`. Callers check that the user may
- * act on this order. Task 4.3 adds ledger effects; 6.3 adds moves out of
- * `disputed`.
+ * status, writes the move's ledger entries and logs it in `orderEvents`, all in
+ * the caller's mutation. Callers check that the user may act on this order.
+ * Task 6.3 adds moves out of `disputed`.
  */
 export async function transition(
   ctx: MutationCtx,
@@ -113,6 +149,7 @@ export async function transition(
   }
 
   await ctx.db.patch("orders", orderId, { ...fields, status: to });
+  await applyLedgerEffect(ctx, order, to);
   await ctx.db.insert("orderEvents", {
     orderId,
     from,

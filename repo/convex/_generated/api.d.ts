@@ -17,6 +17,8 @@ import type * as creators from "../creators.js";
 import type * as crons from "../crons.js";
 import type * as lib_briefTemplates from "../lib/briefTemplates.js";
 import type * as lib_config from "../lib/config.js";
+import type * as lib_ledger from "../lib/ledger.js";
+import type * as lib_orderRules from "../lib/orderRules.js";
 import type * as lib_r2 from "../lib/r2.js";
 import type * as lib_roles from "../lib/roles.js";
 import type * as lib_validation from "../lib/validation.js";
@@ -43,6 +45,8 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   "lib/briefTemplates": typeof lib_briefTemplates;
   "lib/config": typeof lib_config;
+  "lib/ledger": typeof lib_ledger;
+  "lib/orderRules": typeof lib_orderRules;
   "lib/r2": typeof lib_r2;
   "lib/roles": typeof lib_roles;
   "lib/validation": typeof lib_validation;

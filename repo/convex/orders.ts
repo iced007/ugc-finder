@@ -1,8 +1,11 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
+import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
-import { PLATFORM_FEE_PERCENT } from "./lib/config";
+import type { MutationCtx } from "./_generated/server";
+import { ACCEPT_WINDOW_HOURS } from "./lib/config";
+import { deliveryDeadlineFrom, platformFeeFor } from "./lib/orderRules";
 import { requireRole } from "./lib/roles";
 import { isOpenStatus, transition } from "./orderMachine";
 import schema from "./schema";
@@ -48,7 +51,7 @@ export const create = mutation({
       creatorId: profile.userId,
       orderType,
       price,
-      platformFee: Math.round((price * PLATFORM_FEE_PERCENT) / 100),
+      platformFee: platformFeeFor(price),
       status: "draft",
       revisionsUsed: 0,
     });
@@ -143,6 +146,7 @@ export const listForCreator = query({
             orderType: order.orderType,
             price: order.price,
             status: order.status,
+            acceptDeadline: order.acceptDeadline,
             title: brief.title,
             product: brief.product,
             goals: brief.goals,
@@ -158,5 +162,158 @@ export const listForCreator = query({
     );
 
     return items.filter((item) => item !== null);
+  },
+});
+
+/**
+ * One order for the signed-in brand or creator on it, or null for anyone else
+ * or a malformed ID. `viewer` says which side the caller is on.
+ */
+export const getMine = query({
+  args: { orderId: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId<"users">(ctx);
+    const orderId = ctx.db.normalizeId("orders", args.orderId);
+
+    if (userId === null || orderId === null) {
+      return null;
+    }
+
+    const order = await ctx.db.get("orders", orderId);
+    const viewer =
+      order?.brandId === userId
+        ? ("brand" as const)
+        : order?.creatorId === userId
+          ? ("creator" as const)
+          : null;
+
+    if (order === null || viewer === null) {
+      return null;
+    }
+
+    const brief = await ctx.db.get("briefs", order.briefId);
+
+    if (brief === null) {
+      return null;
+    }
+
+    const creator = await ctx.db
+      .query("creatorProfiles")
+      .withIndex("by_user", (q) => q.eq("userId", order.creatorId))
+      .unique();
+    const brand = await ctx.db
+      .query("brandProfiles")
+      .withIndex("by_user", (q) => q.eq("userId", order.brandId))
+      .unique();
+
+    return {
+      viewer,
+      _id: order._id,
+      orderType: order.orderType,
+      price: order.price,
+      platformFee: order.platformFee,
+      status: order.status,
+      acceptDeadline: order.acceptDeadline,
+      deliveryDeadline: order.deliveryDeadline,
+      title: brief.title,
+      product: brief.product,
+      goals: brief.goals,
+      tone: brief.tone,
+      requirements: brief.requirements,
+      referenceLinks: brief.referenceLinks,
+      deadline: brief.deadline,
+      productType: brief.productType,
+      declaredValue: brief.declaredValue,
+      displayName: creator?.displayName ?? "",
+      businessName: brand?.businessName ?? "",
+    };
+  },
+});
+
+/** The signed-in brand's own order; throws for anyone else. */
+async function requireBrandOrder(ctx: MutationCtx, orderId: Id<"orders">) {
+  const user = await requireRole(ctx, ["brand"]);
+  const order = await ctx.db.get("orders", orderId);
+
+  if (order?.brandId !== user._id) {
+    throw new Error("Order not found.");
+  }
+
+  return order;
+}
+
+/** Simulated checkout: holds the full price and starts the accept window. */
+export const pay = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    await requireBrandOrder(ctx, orderId);
+    await transition(ctx, orderId, "paid_in_escrow", "brand", {
+      acceptDeadline: Date.now() + ACCEPT_WINDOW_HOURS * 60 * 60 * 1000,
+    });
+  },
+});
+
+/** Cancels an order before payment. */
+export const cancel = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    await requireBrandOrder(ctx, orderId);
+    await transition(ctx, orderId, "cancelled", "brand");
+  },
+});
+
+/**
+ * The paid order sent to the signed-in creator, still inside its accept
+ * window; throws otherwise.
+ */
+async function requireAcceptableOrder(
+  ctx: MutationCtx,
+  orderId: Id<"orders">,
+) {
+  const user = await requireRole(ctx, ["creator"]);
+  const order = await ctx.db.get("orders", orderId);
+
+  if (order?.creatorId !== user._id) {
+    throw new Error("Order not found.");
+  }
+
+  if (order.status !== "paid_in_escrow") {
+    throw new Error("This order is not waiting for you to accept.");
+  }
+
+  if (order.acceptDeadline !== undefined && Date.now() > order.acceptDeadline) {
+    throw new Error("The accept window has closed.");
+  }
+
+  return order;
+}
+
+/** The creator accepts a paid order; shipped products wait for the brand. */
+export const accept = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await requireAcceptableOrder(ctx, orderId);
+    const brief = await ctx.db.get("briefs", order.briefId);
+
+    if (brief === null) {
+      throw new Error("Order not found.");
+    }
+
+    if (brief.productType === "none" || brief.productType === "reimbursed") {
+      await transition(ctx, orderId, "in_progress", "creator", {
+        deliveryDeadline: deliveryDeadlineFrom(brief.deadline, Date.now()),
+      });
+    } else {
+      await transition(ctx, orderId, "awaiting_shipment", "creator");
+    }
+  },
+});
+
+/** The creator declines a paid order; the machine refunds the full hold. */
+export const decline = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    await requireAcceptableOrder(ctx, orderId);
+    await transition(ctx, orderId, "declined", "creator");
   },
 });

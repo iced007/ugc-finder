@@ -24,6 +24,24 @@ const PRODUCT_TYPE_LABELS: Record<Order["productType"], string> = {
   return_required: "Return required",
 };
 
+// Bangladesh-first: the viewer's own time zone must not shift the date.
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeZone: "Asia/Dhaka",
+});
+
+function statusLabel(order: Order) {
+  if (order.status === "awaiting_payment") {
+    return "Waiting for brand payment";
+  }
+
+  if (order.status === "paid_in_escrow" && order.acceptDeadline !== undefined) {
+    return `Paid — accept by ${dateFormat.format(order.acceptDeadline)}`;
+  }
+
+  return order.status.replaceAll("_", " ");
+}
+
 function taka(amount: number) {
   return `৳${amount.toLocaleString("en-US")}`;
 }
@@ -35,12 +53,22 @@ function OrderCard({ order }: { order: Order }) {
   return (
     <li className="min-w-0 rounded-2xl border border-line bg-paper p-4 [overflow-wrap:anywhere]">
       <p className="text-sm text-ink-soft">{order.businessName}</p>
-      <h2 className="text-lg font-semibold">{order.title}</h2>
-      <span className="mt-2 inline-block rounded-full bg-pending-soft px-3 py-1 text-xs font-semibold text-pending">
-        {order.status === "awaiting_payment"
-          ? "Waiting for brand payment"
-          : order.status}
+      <h2 className="text-lg font-semibold">
+        <Link
+          className="flex min-h-11 items-center underline-offset-2 hover:underline"
+          href={`/creator/orders/${order._id}`}
+        >
+          {order.title}
+        </Link>
+      </h2>
+      <span className="mt-1 inline-block rounded-full bg-pending-soft px-3 py-1 text-xs font-semibold text-pending">
+        {statusLabel(order)}
       </span>
+      {order.status === "awaiting_payment" && (
+        <p className="mt-2 text-sm text-ink-soft">
+          You can accept or decline once the brand has paid.
+        </p>
+      )}
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-ink-soft">Order type</dt>
         <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
@@ -55,6 +83,12 @@ function OrderCard({ order }: { order: Order }) {
             ` (declared value ${taka(order.declaredValue)})`}
         </dd>
       </dl>
+      <Link
+        className="mt-3 flex min-h-11 w-full items-center justify-center rounded-full bg-ink px-4 text-sm font-semibold text-canvas"
+        href={`/creator/orders/${order._id}`}
+      >
+        Open order
+      </Link>
       <button
         aria-controls={briefId}
         aria-expanded={open}
@@ -134,15 +168,10 @@ export function IncomingOrderList() {
   }
 
   return (
-    <div className="mt-6 space-y-4">
-      <p className="text-sm text-ink-soft">
-        You can accept or decline once the brand has paid.
-      </p>
-      <ul className="grid items-start gap-4 sm:grid-cols-2">
-        {orders.map((order) => (
-          <OrderCard key={order._id} order={order} />
-        ))}
-      </ul>
-    </div>
+    <ul className="mt-6 grid items-start gap-4 sm:grid-cols-2">
+      {orders.map((order) => (
+        <OrderCard key={order._id} order={order} />
+      ))}
+    </ul>
   );
 }
