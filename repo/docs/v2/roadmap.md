@@ -35,6 +35,7 @@ Effort: S = a few days, M = about a week, L = one to two weeks. What is done is 
 **Goal:** people can sign up as a creator or a brand.
 
 - Username + Password sign up, sign in and sign out (Convex Auth v2).
+- Later (auth phase A, `docs/v2/tasks/auth-email-google.md`): sign-up with username, email and password or Google; sign-in with any of them; a profile-completion badge.
 - One-time role choice after first sign-in; `admin` set by hand.
 - Route protection in `proxy.ts` and role checks inside Convex functions.
 - Creator profile: display name, bio, categories, price, social accounts.

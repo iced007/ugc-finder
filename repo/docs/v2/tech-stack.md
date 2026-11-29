@@ -13,7 +13,8 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Language | TypeScript, strict | ^5 | |
 | Styling | Tailwind CSS | 4.3.3 | No theme file. Neutral `stone` grays, `emerald-700` accent |
 | Backend and DB | Convex | ^1.50.0 | Database, server functions, scheduled functions, realtime |
-| Auth | Convex Auth v2, Username + Password | ^2.1.0 | Docs: https://docs.convex.dev/auth/convex-auth (v2 only) |
+| Auth | Convex Auth v2: Email + Password and Google; legacy Username + Password sign-in kept | ^2.1.0 | Docs: https://docs.convex.dev/auth/convex-auth (v2 only). Email and Google are planned (auth phase A) |
+| Email | Resend via `@convex-dev/resend` | planned (A.1) | Auth emails only: sign-up validation link and password reset. Keys in Convex env vars |
 | Form validation | Zod | ^4.6.7 | Forms only; Convex functions use Convex validators |
 | Tests | Vitest + convex-test | ^4.1.12 / ^0.0.75 | `npm test`; `edge-runtime` environment (`@edge-runtime/vm`). Vitest 5 needs `@types/node` 22+ |
 | Video storage | Cloudflare R2 | planned (Phase 2) | Private bucket, presigned URLs via `aws4fetch` |
@@ -33,7 +34,13 @@ Not included on purpose: a separate backend (Convex covers it), native apps (a P
 
 ## 3. Auth and roles
 
-- **built** Username + Password sign-up and sign-in. No email, so no password reset.
+- **built** Username + Password sign-up and sign-in. **planned (A.3)** username sign-up is removed; existing username-only accounts keep signing in.
+- **planned (auth phase A, `docs/v2/tasks/auth-email-google.md`)** New accounts sign up with a username, an email and a password, or with Google. Email + Password is the only password credential for new accounts. The username is a unique lowercase handle on `users.username`, not a second credential.
+- **planned** Sign-in takes an email, a username or Google. A username is turned into the account's email on the Next.js server (`app/auth/username/route.ts`, guarded by `SERVER_LOOKUP_SECRET`), so the browser never sees the email.
+- **planned** The email has to be validated by link before the first sign-in, and passwords are reset by link (10 minutes). Links work only in the browser that started the flow (limitations L.2). Emails are sent through Resend.
+- **planned** No account linking: a Google user and an email user with the same address are separate users (limitations L.3).
+- **planned (A.6)** Anyone without a username (Google sign-ups) picks one on `/onboarding` before the role.
+- **planned (A.7)** `users.profileStatus` (`incomplete`, `pending_review`, `complete`) drives a small site-wide badge: blinking "Complete your profile", or steady "Please wait to be verified" while a creator waits for admin approval.
 - **built** `users.role` is `creator`, `brand` or `admin`. The user picks `creator` or `brand` once on `/onboarding` after first sign-in. `admin` is set by hand in the Convex dashboard.
 - **built** `proxy.ts` sends signed-out users away from `/dashboard`, `/onboarding`, `/brand`, `/creator`, `/admin` (and sub-paths) and sends signed-in users away from `/signin` and `/signup`. It only controls which pages people see.
 - **built** The real protection is inside Convex, using `convex/lib/roles.ts`:
@@ -77,6 +84,7 @@ Every business number lives in one place, never inline.
 | `MIN_DELIVERY_DAYS` | 3 | Phase 4 |
 | `SHIPMENT_TEXT_MAX_CHARS` | 60 | Phase 4 |
 | `RECEIPT_GRACE_HOURS` | 24 | Phase 4 |
+| `USERNAME_MIN_CHARS` / `USERNAME_MAX_CHARS` | 3 / 30 (letters, digits, `_`; stored lowercase) | Auth phase A |
 
 Values are starting guesses. Fee, upfront percent and stay-up days need testing with real users.
 
@@ -86,7 +94,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 
 | Table | Fields | Indexes | Status |
 | --- | --- | --- | --- |
-| `users` | `role?` (`creator`, `brand`, `admin`), `username?` | | built. `username` is a copy of the sign-in username, filled right after sign-up. Username + Password gives no name, email or avatar |
+| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?` | `by_username` | `role?` and `username?` built. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only |
 | `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`), `approvedByAdmin` | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
 | `brandProfiles` | `userId`, `businessName`, `facebookPageUrl`, `category` | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
