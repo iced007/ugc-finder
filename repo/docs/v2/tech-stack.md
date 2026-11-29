@@ -68,12 +68,14 @@ Every business number lives in one place, never inline.
 | `MAX_REFERENCE_LINKS` | 5 | Phase 3 |
 | `BRIEF_MIN_LEAD_DAYS` / `BRIEF_MAX_LEAD_DAYS` | 3 / 60 | Phase 3 |
 | `DECLARED_VALUE_MAX_TAKA` | 50000 | Phase 3 |
-| `acceptWindowHours` | 48 | Phase 4 |
-| `autoApproveDays` | 7 (reminders on days 3 and 6) | Phase 5 |
-| `maxFreeRevisions` | 2 | Phase 5 |
+| `ACCEPT_WINDOW_HOURS` | 48 | Phase 4 |
+| `AUTO_APPROVE_DAYS` | 7 (reminders on days 3 and 6) | Phase 5 |
+| `MAX_FREE_REVISIONS` | 2 | Phase 5 |
 | `PLATFORM_FEE_PERCENT` | 20 | Phase 3 |
-| `upfrontPercent` | 50 | Phase 4 |
-| `stayUpDays` | 14 | Phase 5 |
+| `UPFRONT_PERCENT` | 50 | Phase 4 |
+| `STAY_UP_DAYS` | 14 | Phase 5 |
+| `MIN_DELIVERY_DAYS` | 3 | Phase 4 |
+| `SHIPMENT_TEXT_MAX_CHARS` | 60 | Phase 4 |
 
 Values are starting guesses. Fee, upfront percent and stay-up days need testing with real users.
 
@@ -89,6 +91,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
 | `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?` | `by_brand` | built |
 | `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed` | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
+| `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order` | built |
 | `shipments` | `orderId`, `courier`, `trackingNumber`, `shippedAt`, `receivedAt?` | `by_order` | planned, Phase 4 |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount`, `createdAt` | `by_order` | planned, Phase 4 |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `notes?`, `createdAt` | `by_order` | planned, Phase 5 |
@@ -144,6 +147,10 @@ In `post_on_page` orders the creator posts from their own copy, so the brand nev
 ## 7. Order state machine
 
 All status changes go through one module, `convex/orderMachine.ts` (started in 3.2a). Each change checks the current status, the caller's role and the order type, and writes ledger entries in the same mutation. Timers are Convex scheduled functions. "Auto" means a scheduled function.
+
+- **Actors.** The machine takes an actor: a role (`brand`, `creator`, `admin`) or `system` for scheduled and chained moves ("auto" below). Callers still check that the user owns the order. Every transition writes an `orderEvents` row.
+- **Delivery deadline.** `deliveryDeadline` = the later of the brief's `deadline` and the start time (acceptance, or receipt for shipped products) plus `MIN_DELIVERY_DAYS`. The brand's date is kept, but the creator always gets at least that many days.
+- **Disputes.** Moves into `disputed` are in the machine now; moves out of `disputed` arrive in 6.3.
 
 ### Statuses
 

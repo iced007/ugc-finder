@@ -1,6 +1,31 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+const orderStatus = v.union(
+  v.literal("draft"),
+  v.literal("awaiting_payment"),
+  v.literal("paid_in_escrow"),
+  v.literal("awaiting_shipment"),
+  v.literal("shipped"),
+  v.literal("received"),
+  v.literal("in_progress"),
+  v.literal("draft_submitted"),
+  v.literal("revision_requested"),
+  v.literal("draft_approved"),
+  v.literal("posted"),
+  v.literal("live_period"),
+  v.literal("completed"),
+  v.literal("delivered"),
+  v.literal("approved"),
+  v.literal("paid_out"),
+  v.literal("declined"),
+  v.literal("cancelled"),
+  v.literal("expired"),
+  v.literal("disputed"),
+  v.literal("refunded"),
+  v.literal("removed_early"),
+);
+
 export default defineSchema({
   users: defineTable({
     role: v.optional(
@@ -84,30 +109,7 @@ export default defineSchema({
     ),
     price: v.number(),
     platformFee: v.number(),
-    status: v.union(
-      v.literal("draft"),
-      v.literal("awaiting_payment"),
-      v.literal("paid_in_escrow"),
-      v.literal("awaiting_shipment"),
-      v.literal("shipped"),
-      v.literal("received"),
-      v.literal("in_progress"),
-      v.literal("draft_submitted"),
-      v.literal("revision_requested"),
-      v.literal("draft_approved"),
-      v.literal("posted"),
-      v.literal("live_period"),
-      v.literal("completed"),
-      v.literal("delivered"),
-      v.literal("approved"),
-      v.literal("paid_out"),
-      v.literal("declined"),
-      v.literal("cancelled"),
-      v.literal("expired"),
-      v.literal("disputed"),
-      v.literal("refunded"),
-      v.literal("removed_early"),
-    ),
+    status: orderStatus,
     acceptDeadline: v.optional(v.number()),
     deliveryDeadline: v.optional(v.number()),
     autoApproveAt: v.optional(v.number()),
@@ -117,4 +119,16 @@ export default defineSchema({
     .index("by_creator", ["creatorId"])
     .index("by_status", ["status"])
     .index("by_brief", ["briefId"]),
+  orderEvents: defineTable({
+    orderId: v.id("orders"),
+    from: orderStatus,
+    to: orderStatus,
+    actor: v.union(
+      v.literal("brand"),
+      v.literal("creator"),
+      v.literal("admin"),
+      v.literal("system"),
+    ),
+    createdAt: v.number(),
+  }).index("by_order", ["orderId"]),
 });

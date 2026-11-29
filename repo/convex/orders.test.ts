@@ -166,7 +166,7 @@ describe("orders", () => {
     const orderId = await brand.mutation(api.orders.create, args);
 
     await expect(
-      t.run((ctx) => transition(ctx, orderId, "paid_in_escrow", "brand")),
+      t.run((ctx) => transition(ctx, orderId, "paid_in_escrow", "creator")),
     ).rejects.toThrow(
       "This order can't move from awaiting_payment to paid_in_escrow.",
     );
