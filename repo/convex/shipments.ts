@@ -1,0 +1,270 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { v } from "convex/values";
+
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, query } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { RECEIPT_GRACE_HOURS, SHIPMENT_TEXT_MAX_CHARS } from "./lib/config";
+import {
+  isSteadfastLink,
+  isTrackingNumber,
+  normalizeBdPhone,
+  stageIndex,
+} from "./lib/couriers";
+import { deliveryDeadlineFrom } from "./lib/orderRules";
+import { requireRole } from "./lib/roles";
+import { transition } from "./orderMachine";
+import schema from "./schema";
+
+const shipmentFields = schema.tables.shipments.validator.fields;
+
+async function findShipment(ctx: QueryCtx, orderId: Id<"orders">) {
+  return await ctx.db
+    .query("shipments")
+    .withIndex("by_order", (q) => q.eq("orderId", orderId))
+    .unique();
+}
+
+/** The signed-in brand's own order; throws for anyone else. */
+async function requireBrandOrder(ctx: MutationCtx, orderId: Id<"orders">) {
+  const user = await requireRole(ctx, ["brand"]);
+  const order = await ctx.db.get("orders", orderId);
+
+  if (order?.brandId !== user._id) {
+    throw new Error("Order not found.");
+  }
+
+  return order;
+}
+
+/** A shipped order sent to the signed-in creator, with its shipment. */
+async function requireCreatorParcel(ctx: MutationCtx, orderId: Id<"orders">) {
+  const user = await requireRole(ctx, ["creator"]);
+  const order = await ctx.db.get("orders", orderId);
+
+  if (order?.creatorId !== user._id) {
+    throw new Error("Order not found.");
+  }
+
+  const shipment = await findShipment(ctx, orderId);
+
+  if (order.status !== "shipped" || shipment === null) {
+    throw new Error("This order has no parcel on its way.");
+  }
+
+  return { order, shipment };
+}
+
+/**
+ * Records receipt and starts work: `shipped` to `received` as `actor`, then
+ * `received` to `in_progress` as `system`, with the delivery deadline counted
+ * from receipt. Task 4.7 calls it with `system` for auto-receipt.
+ */
+export async function receiveShipment(
+  ctx: MutationCtx,
+  order: Doc<"orders">,
+  shipment: Doc<"shipments">,
+  actor: "creator" | "system",
+) {
+  const brief = await ctx.db.get("briefs", order.briefId);
+
+  if (brief === null) {
+    throw new Error("Order not found.");
+  }
+
+  const receivedAt = Date.now();
+  await ctx.db.patch("shipments", shipment._id, {
+    receivedAt,
+    autoReceiveAt: undefined,
+  });
+  await transition(ctx, order._id, "received", actor);
+  await transition(ctx, order._id, "in_progress", "system", {
+    deliveryDeadline: deliveryDeadlineFrom(brief.deadline, receivedAt),
+  });
+}
+
+/** The brand hands the parcel to a courier and enters its tracking details. */
+export const markShipped = mutation({
+  args: {
+    orderId: v.id("orders"),
+    courier: shipmentFields.courier,
+    trackingNumber: v.string(),
+    recipientPhone: v.optional(v.string()),
+    trackingLink: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const order = await requireBrandOrder(ctx, args.orderId);
+
+    if ((await findShipment(ctx, order._id)) !== null) {
+      throw new Error("This order has already been shipped.");
+    }
+
+    if (order.status !== "awaiting_shipment") {
+      throw new Error("This order is not waiting for a shipment.");
+    }
+
+    const trackingNumber = args.trackingNumber.trim();
+    const phoneInput = args.recipientPhone?.trim() ?? "";
+    const trackingLink = args.trackingLink?.trim() ?? "";
+
+    if (!isTrackingNumber(trackingNumber, SHIPMENT_TEXT_MAX_CHARS)) {
+      throw new Error(
+        `Enter the tracking number: up to ${SHIPMENT_TEXT_MAX_CHARS} letters, digits or hyphens.`,
+      );
+    }
+
+    let recipientPhone: string | undefined;
+
+    if (args.courier === "pathao") {
+      recipientPhone = normalizeBdPhone(phoneInput) ?? undefined;
+
+      if (recipientPhone === undefined) {
+        throw new Error("Enter the recipient's phone as 01XXXXXXXXX.");
+      }
+    } else if (phoneInput !== "") {
+      throw new Error("Only Pathao needs the recipient's phone.");
+    }
+
+    if (trackingLink !== "") {
+      if (args.courier !== "steadfast") {
+        throw new Error("Only Steadfast takes a tracking link.");
+      }
+
+      if (!isSteadfastLink(trackingLink)) {
+        throw new Error(
+          "The tracking link must be an https steadfast.com.bd link.",
+        );
+      }
+    }
+
+    const now = Date.now();
+    await ctx.db.insert("shipments", {
+      orderId: order._id,
+      courier: args.courier,
+      trackingNumber,
+      recipientPhone,
+      trackingLink: trackingLink === "" ? undefined : trackingLink,
+      stage: "picked_up",
+      stages: [{ stage: "picked_up", at: now }],
+      shippedAt: now,
+    });
+    await transition(ctx, order._id, "shipped", "brand");
+  },
+});
+
+/** The brand moves the parcel's progress forward by hand. */
+export const updateStage = mutation({
+  args: { orderId: v.id("orders"), stage: shipmentFields.stage },
+  handler: async (ctx, { orderId, stage }) => {
+    const order = await requireBrandOrder(ctx, orderId);
+    const shipment = await findShipment(ctx, orderId);
+
+    if (order.status !== "shipped" || shipment === null) {
+      throw new Error("This order has no parcel on its way.");
+    }
+
+    if (stageIndex(stage) <= stageIndex(shipment.stage)) {
+      throw new Error("Progress can only move forward.");
+    }
+
+    const now = Date.now();
+    const startsGrace =
+      stage === "delivered" && shipment.problemReportedAt === undefined;
+
+    await ctx.db.patch("shipments", shipment._id, {
+      stage,
+      stages: [...shipment.stages, { stage, at: now }],
+      ...(startsGrace && {
+        autoReceiveAt: now + RECEIPT_GRACE_HOURS * 60 * 60 * 1000,
+      }),
+    });
+  },
+});
+
+/** The brand cancels before shipping; the machine refunds the full hold. */
+export const cancelBeforeShipping = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await requireBrandOrder(ctx, orderId);
+
+    if (order.status !== "awaiting_shipment") {
+      throw new Error("Only an order waiting for shipment can be cancelled.");
+    }
+
+    await transition(ctx, orderId, "cancelled", "brand");
+  },
+});
+
+/** The creator confirms the parcel arrived, at any stage. */
+export const confirmReceived = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const { order, shipment } = await requireCreatorParcel(ctx, orderId);
+    await receiveShipment(ctx, order, shipment, "creator");
+  },
+});
+
+/** The creator says a parcel marked delivered has not arrived. */
+export const reportNotReceived = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const { shipment } = await requireCreatorParcel(ctx, orderId);
+
+    if (shipment.stage !== "delivered") {
+      throw new Error(
+        "You can report this once the brand marks the parcel delivered.",
+      );
+    }
+
+    if (shipment.problemReportedAt !== undefined) {
+      throw new Error("You already reported this.");
+    }
+
+    await ctx.db.patch("shipments", shipment._id, {
+      problemReportedAt: Date.now(),
+      autoReceiveAt: undefined,
+    });
+  },
+});
+
+/**
+ * The order's shipment for its brand or creator, or null for anyone else, a
+ * malformed ID or an order with no shipment.
+ */
+export const getForOrder = query({
+  args: { orderId: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId<"users">(ctx);
+    const orderId = ctx.db.normalizeId("orders", args.orderId);
+
+    if (userId === null || orderId === null) {
+      return null;
+    }
+
+    const order = await ctx.db.get("orders", orderId);
+
+    if (order?.brandId !== userId && order?.creatorId !== userId) {
+      return null;
+    }
+
+    const shipment = await findShipment(ctx, orderId);
+
+    if (shipment === null) {
+      return null;
+    }
+
+    return {
+      _id: shipment._id,
+      courier: shipment.courier,
+      trackingNumber: shipment.trackingNumber,
+      recipientPhone: shipment.recipientPhone,
+      trackingLink: shipment.trackingLink,
+      stage: shipment.stage,
+      stages: shipment.stages,
+      shippedAt: shipment.shippedAt,
+      autoReceiveAt: shipment.autoReceiveAt,
+      problemReportedAt: shipment.problemReportedAt,
+      receivedAt: shipment.receivedAt,
+    };
+  },
+});

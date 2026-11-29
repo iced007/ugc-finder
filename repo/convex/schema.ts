@@ -26,6 +26,13 @@ const orderStatus = v.union(
   v.literal("removed_early"),
 );
 
+const trackingStage = v.union(
+  v.literal("picked_up"),
+  v.literal("in_transit"),
+  v.literal("out_for_delivery"),
+  v.literal("delivered"),
+);
+
 export default defineSchema({
   users: defineTable({
     role: v.optional(
@@ -130,6 +137,25 @@ export default defineSchema({
       v.literal("system"),
     ),
     createdAt: v.number(),
+  }).index("by_order", ["orderId"]),
+  shipments: defineTable({
+    orderId: v.id("orders"),
+    courier: v.union(
+      v.literal("pathao"),
+      v.literal("steadfast"),
+      v.literal("redx"),
+    ),
+    trackingNumber: v.string(),
+    // Pathao only, 11 digits.
+    recipientPhone: v.optional(v.string()),
+    // Steadfast only.
+    trackingLink: v.optional(v.string()),
+    stage: trackingStage,
+    stages: v.array(v.object({ stage: trackingStage, at: v.number() })),
+    shippedAt: v.number(),
+    autoReceiveAt: v.optional(v.number()),
+    problemReportedAt: v.optional(v.number()),
+    receivedAt: v.optional(v.number()),
   }).index("by_order", ["orderId"]),
   ledgerEntries: defineTable({
     orderId: v.id("orders"),

@@ -76,6 +76,7 @@ Every business number lives in one place, never inline.
 | `STAY_UP_DAYS` | 14 | Phase 5 |
 | `MIN_DELIVERY_DAYS` | 3 | Phase 4 |
 | `SHIPMENT_TEXT_MAX_CHARS` | 60 | Phase 4 |
+| `RECEIPT_GRACE_HOURS` | 24 | Phase 4 |
 
 Values are starting guesses. Fee, upfront percent and stay-up days need testing with real users.
 
@@ -92,7 +93,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?` | `by_brand` | built |
 | `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed` | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
 | `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order` | built |
-| `shipments` | `orderId`, `courier`, `trackingNumber`, `shippedAt`, `receivedAt?` | `by_order` | planned, Phase 4 |
+| `shipments` | `orderId`, `courier` (`pathao`, `steadfast`, `redx`), `trackingNumber`, `recipientPhone?` (Pathao only), `trackingLink?` (Steadfast only), `stage` (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`), `stages[]` (`stage`, `at`), `shippedAt`, `autoReceiveAt?`, `problemReportedAt?`, `receivedAt?` | `by_order` | built |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order` | built |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `notes?`, `createdAt` | `by_order` | planned, Phase 5 |
 | `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned, Phase 5 |
@@ -170,7 +171,7 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 | `paid_in_escrow` | `expired` | auto | `acceptWindowHours` passed. Full refund |
 | `awaiting_shipment` | `shipped` | brand | Adds courier and tracking number |
 | `awaiting_shipment` | `cancelled` | brand | Before shipping. Full refund |
-| `shipped` | `received` | creator | Confirms receipt |
+| `shipped` | `received` | creator or auto | Creator confirms receipt. Auto `RECEIPT_GRACE_HOURS` after the brand marks the parcel delivered, unless the creator reports it not received |
 | `received` | `in_progress` | auto | Immediately. Sets `deliveryDeadline` from receipt |
 | `in_progress` | `expired` | auto | `deliveryDeadline` passed. Full refund |
 | `in_progress` | `draft_submitted` | creator | `post_on_page`, `both`. Uploads draft |
@@ -219,6 +220,7 @@ Physical products (`productType` on the brief):
 - `keep`: the item is part of the creator's payment and is never returned.
 - `return_required`: higher-value items only. Returned only if the order is cancelled or the creator misses the deadline.
 - Shipping happens only after payment and creator acceptance. The terms say the platform is not liable for lost items (needs a lawyer's check).
+- Tracking is manual: official courier links plus brand-updated progress; no courier APIs.
 
 Proof of posting is manual: post link and screenshot at `posted`, an insights screenshot at the end of the live period, brand confirmation for each, admin spot-checks. No scraping, no Meta API. Creators get a reminder about each platform's paid-partnership labeling rules.
 

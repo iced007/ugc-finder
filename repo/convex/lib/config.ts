@@ -35,3 +35,4 @@ export const ACCEPT_WINDOW_HOURS = 48;
 export const MIN_DELIVERY_DAYS = 3;
 export const MAX_FREE_REVISIONS = 2;
 export const SHIPMENT_TEXT_MAX_CHARS = 60;
+export const RECEIPT_GRACE_HOURS = 24;
