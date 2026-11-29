@@ -7,7 +7,8 @@ export const auth = setupConvexAuthServer({
   refreshSession: api.auth.refreshSession,
   signOut: api.auth.signOut,
   signIn: [
-    api.auth.signUpWithUsernamePassword,
+    api.auth.signInWithEmailPassword,
+    api.auth.completeSignUpWithEmailPassword,
     api.auth.signInWithUsernamePassword,
   ],
   cookieOptions: { secure: process.env.NODE_ENV === "production" },
