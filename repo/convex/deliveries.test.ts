@@ -8,6 +8,7 @@ import { deliveryAccess } from "./deliveries";
 import {
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
+  MAX_FREE_REVISIONS,
   ORDER_TEXT_MAX_CHARS,
   UPLOAD_URL_TTL_SECONDS,
 } from "./lib/config";
@@ -237,7 +238,7 @@ describe("deliveries", () => {
     const { insertPending, submit } = internal.deliveries;
     const list = api.deliveries.listForOrder;
     const send = async (notes: string) => {
-      // Back to in_progress by hand: revisions arrive in 5.3.
+      // Back to in_progress by hand, skipping the review.
       await t.run((ctx) =>
         ctx.db.patch("orders", orderId, { status: "in_progress" }),
       );
@@ -258,9 +259,12 @@ describe("deliveries", () => {
       sizeBytes: file.sizeBytes,
       durationSeconds: file.durationSeconds,
       createdAt: expect.any(Number),
+      feedback: null,
     });
     for (const caller of [brand, creator]) {
       expect(await caller.query(list, { orderId })).toStrictEqual({
+        revisionsUsed: 0,
+        maxFreeRevisions: MAX_FREE_REVISIONS,
         versions: [version(2, "Second cut"), version(1, "First cut")],
       });
     }
@@ -430,5 +434,110 @@ describe("reviews", () => {
       ctx.db.patch("orders", orderId, { status: "cancelled" }),
     );
     await play(brand);
+  });
+});
+
+describe("revisions", () => {
+  test.each([
+    ["post_on_page", "draft_submitted"],
+    ["deliver_to_brand", "delivered"],
+  ] as const)(
+    "a %s order goes from %s to a second version and back",
+    async (orderType, sent) => {
+      const { t, addOrder, brand, creator, file } = await setup();
+      const orderId = await addOrder({ orderType });
+      const order = () => t.run((ctx) => ctx.db.get("orders", orderId));
+      const send = async () => {
+        const { deliveryId } = await creator.mutation(
+          internal.deliveries.insertPending,
+          { ...file, orderId },
+        );
+        await creator.mutation(internal.deliveries.submit, { deliveryId });
+        return deliveryId;
+      };
+      const first = await send();
+
+      await brand.mutation(api.deliveries.requestChanges, {
+        orderId,
+        feedback: " Show the bottle ",
+      });
+
+      expect(await order()).toMatchObject({
+        status: "revision_requested",
+        revisionsUsed: 1,
+      });
+      expect(
+        await t.run((ctx) => ctx.db.query("revisions").collect()),
+      ).toMatchObject([
+        { orderId, deliveryId: first, feedback: "Show the bottle" },
+      ]);
+
+      await send();
+
+      expect((await order())?.status).toBe(sent);
+      expect(
+        await creator.query(api.deliveries.listForOrder, { orderId }),
+      ).toMatchObject({
+        revisionsUsed: 1,
+        versions: [
+          { version: 2, feedback: null },
+          { version: 1, feedback: "Show the bottle" },
+        ],
+      });
+    },
+  );
+
+  test("requestChanges stops at the free limit with a helpful message", async () => {
+    const { t, addOrder, brand } = await setup();
+    const orderId = await addOrder({
+      status: "draft_submitted",
+      revisionsUsed: MAX_FREE_REVISIONS,
+    });
+
+    await expect(
+      brand.mutation(api.deliveries.requestChanges, {
+        orderId,
+        feedback: "Again",
+      }),
+    ).rejects.toThrow(
+      "You've used all free revisions. Approve the video, or open a dispute if it doesn't follow the brief.",
+    );
+
+    expect(await t.run((ctx) => ctx.db.get("orders", orderId))).toMatchObject({
+      status: "draft_submitted",
+      revisionsUsed: MAX_FREE_REVISIONS,
+    });
+    expect(await t.run((ctx) => ctx.db.query("revisions").collect())).toEqual(
+      [],
+    );
+  });
+
+  test("requestChanges rejects bad feedback, callers and statuses", async () => {
+    const { t, addUser, addOrder, brand, creator } = await setup();
+    const orderId = await addOrder({ status: "draft_submitted" });
+    const approved = await addOrder({ status: "draft_approved" });
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const { requestChanges } = api.deliveries;
+    const args = { orderId, feedback: "Show the bottle" };
+
+    await expect(creator.mutation(requestChanges, args)).rejects.toThrow(
+      "You do not have permission to do that.",
+    );
+    await expect(other.mutation(requestChanges, args)).rejects.toThrow(
+      "Order not found.",
+    );
+    const rejected = [
+      [{ feedback: "  " }, "Write what should change."],
+      [{ feedback: "a".repeat(1001) }, "1000 characters or fewer"],
+      [{ orderId: approved }, "This video is not waiting for your review."],
+    ] as const;
+    for (const [change, message] of rejected) {
+      await expect(
+        brand.mutation(requestChanges, { ...args, ...change }),
+      ).rejects.toThrow(message);
+    }
+    expect(await t.run((ctx) => ctx.db.query("revisions").collect())).toEqual(
+      [],
+    );
   });
 });

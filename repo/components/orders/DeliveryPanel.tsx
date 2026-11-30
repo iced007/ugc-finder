@@ -3,7 +3,7 @@
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { SignedVideo } from "@/components/video/SignedVideo";
@@ -42,6 +42,15 @@ const reasonSchema = z
   .max(
     ORDER_TEXT_MAX_CHARS,
     `The reason must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
+  );
+
+const feedbackSchema = z
+  .string()
+  .trim()
+  .min(1, "Write what should change.")
+  .max(
+    ORDER_TEXT_MAX_CHARS,
+    `The feedback must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
   );
 
 const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
@@ -292,17 +301,102 @@ function VersionItem({ item, isNewest }: { item: Version; isNewest: boolean }) {
           Watch
         </button>
       )}
+      {item.feedback && (
+        <p className="text-ink-soft whitespace-pre-line">
+          Changes requested: {item.feedback}
+        </p>
+      )}
     </li>
   );
 }
 
-/** The brand's decision on a submitted draft, each step confirmed inline. */
-function ReviewActions({ orderId }: { orderId: Id<"orders"> }) {
+function requestChangesLabel(remaining: number, maxFree: number) {
+  return `Request changes (${remaining} of ${maxFree} free left)`;
+}
+
+/** A modal that points to the free revisions left before a dispute. */
+function DisputeReminder({
+  remaining,
+  maxFree,
+  onRequestChanges,
+  onDispute,
+  onDismiss,
+}: {
+  remaining: number;
+  maxFree: number;
+  onRequestChanges: () => void;
+  onDispute: () => void;
+  onDismiss: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  // Closed on cleanup, so a hidden page never leaves the app blocked by it.
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      aria-labelledby="dispute-reminder"
+      className="border-line bg-paper text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border backdrop:bg-black/50"
+      // A tap on the backdrop closes it, like the Escape key.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+      // Ignores the close event of an effect that has since reopened it.
+      onClose={(event) => {
+        if (!event.currentTarget.open) onDismiss();
+      }}
+      ref={ref}
+    >
+      <div className="space-y-4 p-5">
+        <p className="text-sm leading-6" id="dispute-reminder">
+          You have {remaining} remaining{" "}
+          {remaining === 1 ? "renewal" : "renewals"} for this project. Are you
+          sure to open a dispute? Disputes can take longer than renewals since
+          it involves manual steps and overseeing from the admin team.
+        </p>
+        <div className="flex flex-col gap-2">
+          <button
+            className={primaryButton}
+            onClick={onRequestChanges}
+            type="button"
+          >
+            {requestChangesLabel(remaining, maxFree)}
+          </button>
+          <button className={secondaryButton} onClick={onDispute} type="button">
+            Yes I am sure, open a dispute
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+/**
+ * The brand's decision on a sent video. Drafts can be approved or disputed,
+ * each confirmed inline; any version can get changes while free ones are left.
+ */
+function ReviewActions({
+  orderId,
+  isDraft,
+  used,
+  maxFree,
+}: {
+  orderId: Id<"orders">;
+  isDraft: boolean;
+  used: number;
+  maxFree: number;
+}) {
   const approve = useMutation(api.deliveries.approve);
   const openDispute = useMutation(api.deliveries.openDispute);
+  const requestChanges = useMutation(api.deliveries.requestChanges);
   const [step, setStep] = useState<
-    "choose" | "approve" | "reason" | "confirmDispute"
+    "choose" | "approve" | "feedback" | "remind" | "reason" | "confirmDispute"
   >("choose");
+  const [feedback, setFeedback] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -331,6 +425,12 @@ function ReviewActions({ orderId }: { orderId: Id<"orders"> }) {
     }
   }
 
+  function sendFeedback() {
+    const result = feedbackSchema.safeParse(feedback);
+    if (result.success) send(() => requestChanges({ orderId, feedback }));
+    else setError(result.error.issues[0].message);
+  }
+
   function confirmRow(question: string, label: string, onYes: () => void) {
     return (
       <div className="space-y-2">
@@ -357,25 +457,98 @@ function ReviewActions({ orderId }: { orderId: Id<"orders"> }) {
     );
   }
 
-  return (
-    <div className="border-line space-y-3 border-t pt-4">
-      {step === "choose" && (
+  /** A text box with a counter, then its main button and Cancel. */
+  function textStep(
+    label: string,
+    value: string,
+    onChange: (value: string) => void,
+    submitLabel: string,
+    onSubmit: () => void,
+  ) {
+    return (
+      <div className="space-y-2">
+        <label className="block">
+          <span className="text-ink text-sm font-semibold">{label}</span>
+          <textarea
+            className={textareaClass}
+            disabled={busy}
+            maxLength={ORDER_TEXT_MAX_CHARS}
+            onChange={(event) => onChange(event.currentTarget.value)}
+            rows={3}
+            value={value}
+          />
+        </label>
+        <p className="text-ink-soft text-right text-sm">
+          {value.length}/{ORDER_TEXT_MAX_CHARS}
+        </p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             className={primaryButton}
-            onClick={() => show("approve")}
+            disabled={busy}
+            onClick={onSubmit}
             type="button"
           >
-            Approve draft
+            {submitLabel}
           </button>
           <button
             className={secondaryButton}
-            onClick={() => show("reason")}
+            disabled={busy}
+            onClick={() => show("choose")}
             type="button"
           >
-            Open a dispute
+            Cancel
           </button>
         </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-line space-y-3 border-t pt-4">
+      {(step === "choose" || step === "remind") && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {isDraft && (
+            <button
+              className={primaryButton}
+              onClick={() => show("approve")}
+              type="button"
+            >
+              Approve draft
+            </button>
+          )}
+          {used < maxFree ? (
+            <button
+              className={secondaryButton}
+              onClick={() => show("feedback")}
+              type="button"
+            >
+              {requestChangesLabel(maxFree - used, maxFree)}
+            </button>
+          ) : (
+            <p className="text-ink w-full text-sm">
+              No free revisions left. Approve, or open a dispute if the brief
+              wasn&apos;t followed.
+            </p>
+          )}
+          {isDraft && (
+            <button
+              className={secondaryButton}
+              onClick={() => show(used < maxFree ? "remind" : "reason")}
+              type="button"
+            >
+              Open a dispute
+            </button>
+          )}
+        </div>
+      )}
+      {step === "remind" && (
+        <DisputeReminder
+          maxFree={maxFree}
+          onDismiss={() => show("choose")}
+          onDispute={() => show("reason")}
+          onRequestChanges={() => show("feedback")}
+          remaining={maxFree - used}
+        />
       )}
       {step === "approve" &&
         confirmRow(
@@ -383,41 +556,22 @@ function ReviewActions({ orderId }: { orderId: Id<"orders"> }) {
           "Yes, approve",
           () => send(() => approve({ orderId })),
         )}
-      {step === "reason" && (
-        <div className="space-y-2">
-          <label className="block">
-            <span className="text-ink text-sm font-semibold">
-              Reason for the dispute
-            </span>
-            <textarea
-              className={textareaClass}
-              maxLength={ORDER_TEXT_MAX_CHARS}
-              onChange={(event) => setReason(event.currentTarget.value)}
-              rows={3}
-              value={reason}
-            />
-          </label>
-          <p className="text-ink-soft text-right text-sm">
-            {reason.length}/{ORDER_TEXT_MAX_CHARS}
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button
-              className={primaryButton}
-              onClick={checkReason}
-              type="button"
-            >
-              Continue
-            </button>
-            <button
-              className={secondaryButton}
-              onClick={() => show("choose")}
-              type="button"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
+      {step === "feedback" &&
+        textStep(
+          "What should change?",
+          feedback,
+          setFeedback,
+          busy ? "Sending…" : "Send request",
+          sendFeedback,
+        )}
+      {step === "reason" &&
+        textStep(
+          "Reason for the dispute",
+          reason,
+          setReason,
+          "Continue",
+          checkReason,
+        )}
       {step === "confirmDispute" &&
         confirmRow(
           "Open this dispute? An admin will review it. This can't be undone.",
@@ -455,7 +609,10 @@ export function DeliveryPanel({
     status === "disputed" ? { orderId } : "skip",
   );
   const isCreator = viewer === "creator";
-  const canUpload = isCreator && status === "in_progress";
+  const isRevision = status === "revision_requested";
+  const canUpload = isCreator && (status === "in_progress" || isRevision);
+  const isReview = status === "draft_submitted" || status === "delivered";
+  const latest = versions.at(0);
 
   // Only an order in progress has something to show before the first version.
   if (versions.length === 0 && status !== "in_progress") {
@@ -479,11 +636,21 @@ export function DeliveryPanel({
 
   return (
     <section className={`${cardClass} space-y-4`}>
+      {isCreator && isRevision && latest?.feedback && (
+        <div className="border-accent bg-canvas rounded-xl border-2 p-4 text-sm [overflow-wrap:anywhere]">
+          <h3 className="text-ink font-semibold">Changes requested</h3>
+          <p className="text-ink mt-1 whitespace-pre-line">{latest.feedback}</p>
+        </div>
+      )}
       {canUpload && (
         <UploadForm
           orderId={orderId}
           sendLabel={
-            orderType === "deliver_to_brand" ? "Send video" : "Send draft"
+            isRevision && latest
+              ? `Send version ${latest.version + 1}`
+              : orderType === "deliver_to_brand"
+                ? "Send video"
+                : "Send draft"
           }
         />
       )}
@@ -499,8 +666,13 @@ export function DeliveryPanel({
           ))}
         </ul>
       )}
-      {!isCreator && status === "draft_submitted" && (
-        <ReviewActions orderId={orderId} />
+      {!isCreator && isReview && deliveries && (
+        <ReviewActions
+          isDraft={status === "draft_submitted"}
+          maxFree={deliveries.maxFreeRevisions}
+          orderId={orderId}
+          used={deliveries.revisionsUsed}
+        />
       )}
     </section>
   );
