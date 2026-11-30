@@ -118,3 +118,19 @@ Known gaps that are deliberate for now, with the reason and a way to close each 
 **Testing before then (neither tried):**
 - Add a plus address of the Resend account's own email (`yourname+test@gmail.com`) on the profile page.
 - Or create a second Resend account with the other address and set its API key as `RESEND_API_KEY` on dev only. Check Resend's terms first.
+
+## L.6 A wrong post link is found only after the screenshots upload
+
+**What:** on a `draft_approved` order, `components/orders/PostPanel.tsx` checks only that the post link starts with `https://`. Whether it is on the chosen platform's site is checked by `checkPostUrl` in `convex/posts.ts`, which runs after every screenshot has uploaded. The form also writes expected rejections to the console.
+
+**Why it is a problem:**
+- A creator on a slow phone uploads up to `MAX_PROOF_IMAGES` screenshots, then learns the link is wrong, and uploads them all again on the next try.
+- The screenshots from a rejected try stay in R2, and nothing removes them.
+- A normal rejection, such as "The post link must be on facebook.com or fb.watch.", shows as a red console error in development and looks like a crash.
+
+**Why it was not fixed:** task 5.4 puts the platform-to-domain map in `convex/posts.ts` ("Keep this map local to the file") and asks the form for client checks on the screenshots.
+
+**How it can be solved:**
+1. Move the platform-to-domain map and the host check to a plain TypeScript file the browser can import, such as `convex/lib/validation.ts`. This replaces the "local to the file" rule in task 5.4.
+2. In `PostPanel.tsx`, check the link against the chosen platform before the first upload. Keep the server check as the real safeguard.
+3. Log only unexpected errors, not a `ConvexError`.
