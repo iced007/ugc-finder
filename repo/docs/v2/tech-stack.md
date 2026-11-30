@@ -85,6 +85,12 @@ Every business number lives in one place, never inline.
 | `SHIPMENT_TEXT_MAX_CHARS` | 60 | Phase 4 |
 | `RECEIPT_GRACE_HOURS` | 24 | Phase 4 |
 | `USERNAME_MIN_CHARS` / `USERNAME_MAX_CHARS` | 3 / 30 (letters, digits, `_`; stored lowercase) | Auth phase A |
+| `DELIVERY_MAX_BYTES` / `DELIVERY_MAX_SECONDS` | 300 MB / 180 (types from `SAMPLE_CONTENT_TYPES`) | Phase 5 (5.1) |
+| `ORDER_TEXT_MAX_CHARS` | 1000 (delivery notes, revision feedback, dispute reasons, order notes) | Phase 5 (5.1) |
+| `PROOF_CONTENT_TYPES` | `image/jpeg`, `image/png`, `image/webp` | Phase 5 (5.4) |
+| `PROOF_MAX_BYTES` / `MAX_PROOF_IMAGES` | 5 MB / 3 per submission | Phase 5 (5.4) |
+| `AUTO_APPROVE_REMINDER_DAYS` | `[3, 6]` (days after a brand decision starts) | Phase 5 (5.7) |
+| `MAX_NOTES_PER_ORDER` | 200 | Phase 5 (5.9) |
 
 Values are starting guesses. Fee, upfront percent and stay-up days need testing with real users.
 
@@ -103,11 +109,13 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order` | built |
 | `shipments` | `orderId`, `courier` (`pathao`, `steadfast`, `redx`), `trackingNumber`, `recipientPhone?` (Pathao only), `trackingLink?` (Steadfast only), `stage` (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`), `stages[]` (`stage`, `at`), `shippedAt`, `autoReceiveAt?`, `problemReportedAt?`, `receivedAt?` | `by_order` | built |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order` | built |
-| `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `notes?`, `createdAt` | `by_order` | planned, Phase 5 |
-| `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned, Phase 5 |
-| `posts` | `orderId`, `platform`, `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?` | `by_order` | planned, Phase 5 |
-| `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned, Phase 5 |
-| `disputes` | `orderId`, `openedBy`, `reason`, `status`, `resolution?`, `createdAt` | `by_order`, `by_status` | planned, Phase 6 |
+| `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `notes?`, `createdAt` | `by_order` | planned (5.1). At most one `pending` row per order; a new upload replaces it. `version` counts `ready` rows |
+| `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned (5.3) |
+| `posts` | `orderId`, `platform` (`PLATFORMS`, `v.union`), `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?`, `insightsKeys?`, `insightsAt?`, `removalKeys?`, `removedAt?` | `by_order` | planned (5.4; 5.5 fills the insights and removal fields). `liveUntil` = `postedAt` + `STAY_UP_DAYS`, set when the post is confirmed |
+| `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned (5.9) |
+| `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | planned (5.2 opens; 6.3 resolves and uses `fromStatus` to go back) |
+
+`orders.autoApproveAt` (Phase 5, 5.7) is the time the brand's current decision happens automatically: draft review (`draft_submitted`, `delivered`), post confirmation (`posted`) or completion (`live_period` after insights). It is cleared when the brand acts or opens a dispute.
 
 `categories` and `platform` are stored as strings and checked against `CATEGORIES` and `PLATFORMS` in the handler. New tables should use `v.union` of literals where the set is fixed.
 
@@ -119,7 +127,8 @@ A schema change not shown here needs approval first.
 
 - Video never goes into Convex. The browser uploads straight to R2 with a presigned PUT URL from a Convex action. Convex stores metadata only.
 - The bucket is private. There are no public URLs, ever.
-- Keys: `samples/<userId>/<uuid>.<ext>` and `orders/<orderId>/<deliveryId>/{original,preview}.<ext>`.
+- Keys: `samples/<userId>/<uuid>.<ext>` and `orders/<orderId>/<deliveryId>/{original,preview}.<ext>`. **planned (5.4, 5.5)** Proof screenshots: `orders/<orderId>/<kind>/<uuid>.<ext>`, where `kind` is `proof`, `insights` or `removal`. Images, not video, but the same presigned PUT and signed GET rules apply.
+- **planned (5.1)** A delivery's upload URL is signed after its `pending` row exists, because the key holds the `deliveryId`. Starting a new upload for the same order deletes the older `pending` row and its object (again after its URL expires, like a deleted sample).
 - Limits come from `convex/lib/config.ts`. The client checks type, size and duration before asking for an upload URL; the server checks again. Duration is reported by the browser and is not verified on the server.
 - Upload URLs work once: the PUT is signed with `If-None-Match: *` (which the bucket's CORS rule must allow), so R2 answers 412 if the key already exists.
 - Cleanup: a cron removes `pending` rows older than `SAMPLE_PENDING_MAX_AGE_SECONDS` with their objects; deleting a sample while its upload URL is still valid deletes the object again after the URL expires.
@@ -152,6 +161,8 @@ Order videos (brand view; creators can always access their own uploads, admins c
 | `declined`, `cancelled`, `expired`, `refunded`, `removed_early` | nothing | nothing | nothing |
 
 In `post_on_page` orders the creator posts from their own copy, so the brand never gets the original. Until Phase 7, `previewKey` points to the same file as `originalKey`.
+
+**planned (5.4, 5.5)** Proof screenshots (`proof`, `insights`, `removal`): the order's brand and creator and admins, at any status, through a signed GET from a Convex action. They are evidence, so they stay visible after the order closes.
 
 ## 7. Order state machine
 
@@ -198,6 +209,8 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 
 Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always sees "Request changes" and "Open a dispute" next to the countdown.
 
+**planned (5.7)** Every automatic brand decision waits `AUTO_APPROVE_DAYS` from when it starts and is stored in `orders.autoApproveAt`: `draft_submitted` to `draft_approved`, `delivered` to `approved` (then `paid_out`), `posted` to `live_period`, and `live_period` to `completed` once the creator has sent insights. The scheduled handler rechecks the status and `autoApproveAt`, so a dispute (status `disputed`) or a brand decision makes it do nothing. Until notifications (7.3), the day 3 and day 6 reminders are in-app notices on the order page.
+
 ### Money rules
 
 - `platformFee = round(price * PLATFORM_FEE_PERCENT / 100)`, fixed when the order is created.
@@ -243,3 +256,5 @@ Creators who take items or don't deliver are suspended. Tracking numbers and ord
 - The directory filters in memory up to `DIRECTORY_SCAN_LIMIT`. Past that it needs a denormalized search table.
 - Which payment gateway, if Stage B happens?
 - Are 14 stay-up days and a 50/50 split right? Test with real brands and creators.
+- `posted` has no "reject the post" move: a brand who thinks the link or screenshot is wrong can only let it auto-confirm. Add a `posted` to `disputed` move?
+- If the creator never sends the insights screenshot after `liveUntil`, the final share stays held. Should it auto-release, or go to admin?

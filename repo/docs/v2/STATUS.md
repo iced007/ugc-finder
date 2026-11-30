@@ -92,6 +92,8 @@ Specs: `docs/v2/tasks/auth-email-google.md`. Run in order; most tasks share file
 
 ## Phase 5: Draft, posting, proof, payout
 
+Specs: `docs/v2/tasks/phase-5/task-5.N.md`; the phase decisions are at the top of `task-5.1.md`. Run 5.1 to 5.7 in order; 5.8 and 5.9 can run any time after 5.1.
+
 - [ ] 5.1 Draft upload (original and preview keys)
 - [ ] 5.2 Brand reviews the preview: approve, request changes or open a dispute
 - [ ] 5.3 Revision loop with versions and free-revision limit
