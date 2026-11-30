@@ -6,7 +6,9 @@ import {
   CreatorReviewList,
   type ReviewTab,
 } from "@/components/admin/CreatorReviewList";
+import { OrderList } from "@/components/admin/OrderList";
 import { RemovalReportList } from "@/components/admin/RemovalReportList";
+import { UserList } from "@/components/admin/UserList";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { APP_NAME } from "@/lib/config";
 
@@ -18,6 +20,9 @@ const ICON_PATHS = {
   approved: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-4-9 3 3 5-6",
   samples: "M4 5h16v14H4zM10 9l5 3-5 3z",
   removals: "M12 3 2 20h20L12 3Zm0 7v4m0 3v.010",
+  orders: "M6 4h12v16H6zM9 9h6m-6 4h6m-6 4h3",
+  users:
+    "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10c0-4 3-6 7-6s7 2 7 6m1-10a3 3 0 0 0 0-6m2 16c0-3-1-4.500-3-5.500",
 };
 
 function Icon({
@@ -43,7 +48,7 @@ function Icon({
   );
 }
 
-type View = ReviewTab | "removals";
+type View = ReviewTab | "orders" | "removals" | "users";
 
 const SECTIONS: {
   title: string;
@@ -66,7 +71,15 @@ const SECTIONS: {
   {
     title: "Order Management",
     menu: "Orders",
-    items: [{ id: "removals", label: "Removal reports" }],
+    items: [
+      { id: "orders", label: "All orders" },
+      { id: "removals", label: "Removal reports" },
+    ],
+  },
+  {
+    title: "User Management",
+    menu: "Users",
+    items: [{ id: "users", label: "All users" }],
   },
 ];
 
@@ -203,7 +216,11 @@ export function AdminDashboard() {
           </div>
         ) : (
           <div className="mx-auto max-w-5xl">
-            {view === "removals" ? (
+            {view === "orders" ? (
+              <OrderList />
+            ) : view === "users" ? (
+              <UserList />
+            ) : view === "removals" ? (
               <RemovalReportList />
             ) : (
               <CreatorReviewList activeTab={view} onTabChange={setView} />

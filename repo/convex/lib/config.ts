@@ -59,5 +59,8 @@ export const MAX_PROOF_IMAGES = 3;
 
 export const MAX_NOTES_PER_ORDER = 200;
 
+// Rows per page in admin lists.
+export const ADMIN_PAGE_SIZE = 20;
+
 export const USERNAME_MIN_CHARS = 3;
 export const USERNAME_MAX_CHARS = 30;
