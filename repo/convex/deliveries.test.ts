@@ -264,6 +264,8 @@ describe("deliveries", () => {
     for (const caller of [brand, creator]) {
       expect(await caller.query(list, { orderId })).toStrictEqual({
         canDownload: false,
+        // The order was put back to in_progress, where brands see nothing.
+        canWatch: caller === creator,
         autoApproveAt: expect.any(Number),
         revisionsUsed: 0,
         maxFreeRevisions: MAX_FREE_REVISIONS,
@@ -638,5 +640,18 @@ describe("payout and download", () => {
     expect(await brand.query(getForDownload, { orderId })).toMatchObject({
       name: "video-v2.mp4",
     });
+  });
+});
+
+test("a brand loses the video once a post is removed early", async () => {
+  const { addOrder, brand, creator } = await setup();
+  const orderId = await addOrder({ status: "removed_early" });
+  const list = api.deliveries.listForOrder;
+
+  expect(await brand.query(list, { orderId })).toMatchObject({
+    canWatch: false,
+  });
+  expect(await creator.query(list, { orderId })).toMatchObject({
+    canWatch: true,
   });
 });

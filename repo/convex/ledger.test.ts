@@ -176,7 +176,7 @@ describe("ledger effects", () => {
     await move(
       ...TO_POSTED,
       ["live_period", "brand"],
-      ["removed_early", "brand"],
+      ["removed_early", "admin"],
     );
 
     expect((await entries()).slice(3)).toEqual([

@@ -275,7 +275,15 @@ type Version = NonNullable<
   FunctionReturnType<typeof api.deliveries.listForOrder>
 >["versions"][number];
 
-function VersionItem({ item, isNewest }: { item: Version; isNewest: boolean }) {
+function VersionItem({
+  item,
+  isNewest,
+  canWatch,
+}: {
+  item: Version;
+  isNewest: boolean;
+  canWatch: boolean;
+}) {
   // Older videos load on request, so a slow phone loads one at a time.
   const [watching, setWatching] = useState(isNewest);
 
@@ -290,7 +298,10 @@ function VersionItem({ item, isNewest }: { item: Version; isNewest: boolean }) {
           .filter(Boolean)
           .join(" · ")}
       </p>
-      {watching ? (
+      {!canWatch ? (
+        // Asking for the video would only be refused.
+        <p className="text-ink-soft">This video is no longer available.</p>
+      ) : watching ? (
         <div className="mx-auto w-full max-w-xs">
           <SignedVideo deliveryId={item._id} />
         </div>
@@ -784,7 +795,12 @@ export function DeliveryPanel({
       {versions.length > 0 && (
         <ul className="text-ink space-y-4 text-sm [overflow-wrap:anywhere]">
           {versions.map((item, index) => (
-            <VersionItem isNewest={index === 0} item={item} key={item._id} />
+            <VersionItem
+              canWatch={deliveries?.canWatch === true}
+              isNewest={index === 0}
+              item={item}
+              key={item._id}
+            />
           ))}
         </ul>
       )}

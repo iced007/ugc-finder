@@ -230,8 +230,21 @@ export default defineSchema({
     insightsKeys: v.optional(v.array(v.string())),
     insightsAt: v.optional(v.number()),
     removalKeys: v.optional(v.array(v.string())),
+    // When the brand reported it removed.
     removedAt: v.optional(v.number()),
-  }).index("by_order", ["orderId"]),
+    // An admin decides on a removal report.
+    removalStatus: v.optional(
+      v.union(
+        v.literal("pending"),
+        v.literal("approved"),
+        v.literal("rejected"),
+      ),
+    ),
+    removalRejectReason: v.optional(v.string()),
+    removalReviewedAt: v.optional(v.number()),
+  })
+    .index("by_order", ["orderId"])
+    .index("by_removalStatus", ["removalStatus"]),
   // Notes between an order's brand and creator.
   messages: defineTable({
     orderId: v.id("orders"),

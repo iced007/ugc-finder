@@ -111,7 +111,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order` | built |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `notes?`, `createdAt` | `by_order` | planned (5.1). At most one `pending` row per order; a new upload replaces it. `version` counts `ready` rows |
 | `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned (5.3) |
-| `posts` | `orderId`, `platform` (`PLATFORMS`, `v.union`), `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?`, `insightsKeys?`, `insightsAt?`, `removalKeys?`, `removedAt?` | `by_order` | planned (5.4; 5.5 fills the insights and removal fields). `liveUntil` = `postedAt` + `STAY_UP_DAYS`, set when the post is confirmed |
+| `posts` | `orderId`, `platform` (`PLATFORMS`, `v.union`), `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?`, `insightsKeys?`, `insightsAt?`, `removalKeys?`, `removedAt?`, `removalStatus?` (`pending`, `approved`, `rejected`), `removalRejectReason?`, `removalReviewedAt?` | `by_order`, `by_removalStatus` | planned (5.4; 5.5 fills the insights and removal fields; 5.10 adds the removal review fields. `removedAt` is when the brand reported it). `liveUntil` = `postedAt` + `STAY_UP_DAYS`, set when the post is confirmed |
 | `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned (5.9) |
 | `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | planned (5.2 opens; 6.3 resolves and uses `fromStatus` to go back) |
 
@@ -202,7 +202,7 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 | `draft_approved` | `posted` | creator | Submits post link and screenshot |
 | `posted` | `live_period` | brand or auto | Confirms the post. Ledger `release` of the upfront share and `fee` of its share. Sets `liveUntil` |
 | `live_period` | `completed` | brand or auto | After `stayUpDays`, creator submits an insights screenshot and the brand confirms. Ledger `release` of the rest and `fee` of the rest |
-| `live_period` | `removed_early` | brand | Reports removal with a screenshot. Ledger `refund` of the remaining hold. The creator can dispute |
+| `live_period` | `removed_early` | admin | Approves the brand's removal report, sent with a screenshot (**planned (5.11)**; until then a report only waits). Ledger `refund` of the remaining hold. The creator can dispute |
 | `delivered` | `approved` | brand or auto | Auto after `autoApproveDays` |
 | `approved` | `paid_out` | auto | Immediately. Ledger `release` of `price - platformFee` and `fee` |
 | `disputed` | `refunded`, or back to the status it came from, or `paid_out` / `completed` | admin | Refund, partial refund, another revision, or release |
@@ -252,7 +252,6 @@ Creators who take items or don't deliver are suspended. Tracking numbers and ord
 - Bangla UI from the start, or English first with Bangla briefs as content?
 - Mux or plain R2 playback once real videos are tested on slow connections?
 - Should editing an approved creator profile send it back to review? (Currently approval is never reset.)
-- `removed_early` refunds on the brand's report alone. Should it need creator agreement or admin review first?
 - The directory filters in memory up to `DIRECTORY_SCAN_LIMIT`. Past that it needs a denormalized search table.
 - Which payment gateway, if Stage B happens?
 - Are 14 stay-up days and a 50/50 split right? Test with real brands and creators.

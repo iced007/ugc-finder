@@ -49,7 +49,7 @@ const TRANSITIONS: readonly Transition[] = [
   { from: "draft_approved", to: "posted", actors: ["creator"] },
   { from: "posted", to: "live_period", actors: ["brand", "system"] },
   { from: "live_period", to: "completed", actors: ["brand", "system"] },
-  { from: "live_period", to: "removed_early", actors: ["brand"] },
+  { from: "live_period", to: "removed_early", actors: ["admin"] },
   { from: "delivered", to: "approved", actors: ["brand", "system"] },
   { from: "approved", to: "paid_out", actors: ["system"] },
 ];
