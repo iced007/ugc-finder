@@ -5,6 +5,7 @@ import { useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
+import { PostPanel } from "@/components/orders/PostPanel";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -46,6 +47,13 @@ const BEFORE_PRODUCTION: string[] = [
   "received",
   "declined",
   "cancelled",
+];
+const FROM_POSTING: string[] = [
+  "draft_approved",
+  "posted",
+  "live_period",
+  "completed",
+  "removed_early",
 ];
 
 const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
@@ -210,6 +218,18 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
           viewer="brand"
         />
       )}
+
+      {order.orderType !== "deliver_to_brand" &&
+        FROM_POSTING.includes(order.status) && (
+          <PostPanel
+            orderId={id}
+            orderType={order.orderType}
+            platformFee={order.platformFee}
+            price={order.price}
+            status={order.status}
+            viewer="brand"
+          />
+        )}
 
       {SHIPPED_PRODUCTS.includes(order.productType) &&
         !BEFORE_SHIPMENT.includes(order.status) && (
