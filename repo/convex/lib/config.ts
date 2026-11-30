@@ -57,5 +57,7 @@ export const PROOF_CONTENT_TYPES = [
 export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 export const MAX_PROOF_IMAGES = 3;
 
+export const MAX_NOTES_PER_ORDER = 200;
+
 export const USERNAME_MIN_CHARS = 3;
 export const USERNAME_MAX_CHARS = 30;
