@@ -200,4 +200,11 @@ export default defineSchema({
   })
     .index("by_order", ["orderId"])
     .index("by_status", ["status"]),
+  revisions: defineTable({
+    orderId: v.id("orders"),
+    // The version the brand asked to have changed.
+    deliveryId: v.id("deliveries"),
+    feedback: v.string(),
+    createdAt: v.number(),
+  }).index("by_order", ["orderId"]),
 });

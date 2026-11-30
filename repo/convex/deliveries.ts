@@ -13,6 +13,7 @@ import {
 import {
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
+  MAX_FREE_REVISIONS,
   ORDER_TEXT_MAX_CHARS,
   SAMPLE_CONTENT_TYPES,
   UPLOAD_URL_TTL_SECONDS,
@@ -37,8 +38,9 @@ function deliveriesOf(ctx: QueryCtx, orderId: Id<"orders">) {
     .withIndex("by_order", (q) => q.eq("orderId", orderId));
 }
 
-function requireInProgress(order: Doc<"orders">) {
-  if (order.status !== "in_progress") {
+/** The creator may send a first version, or a new one the brand asked for. */
+function requireAwaitingVideo({ status }: Doc<"orders">) {
+  if (status !== "in_progress" && status !== "revision_requested") {
     throw new ConvexError("This order is not waiting for a video.");
   }
 }
@@ -127,21 +129,31 @@ export function deliveryAccess(
 }
 
 /**
- * Sent versions of an order's video, newest first, for its brand or creator.
- * Null for anyone else. Storage keys stay on the server.
+ * Sent versions of an order's video, newest first, each with the changes asked
+ * for it, and the free revisions used, for the order's brand or creator. Null
+ * for anyone else. Storage keys stay on the server.
  */
 export const listForOrder = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
     const orderId = await findPartyOrderId(ctx, args.orderId);
 
-    if (orderId === null) {
+    const order = orderId === null ? null : await ctx.db.get("orders", orderId);
+
+    if (order === null) {
       return null;
     }
 
-    const rows = await deliveriesOf(ctx, orderId).order("desc").collect();
+    const rows = await deliveriesOf(ctx, order._id).order("desc").collect();
+    const revisions = await ctx.db
+      .query("revisions")
+      .withIndex("by_order", (q) => q.eq("orderId", order._id))
+      .order("desc")
+      .collect();
 
     return {
+      revisionsUsed: order.revisionsUsed,
+      maxFreeRevisions: MAX_FREE_REVISIONS,
       versions: rows
         .filter((row) => row.status === "ready")
         .map((row) => ({
@@ -151,6 +163,9 @@ export const listForOrder = query({
           sizeBytes: row.sizeBytes,
           durationSeconds: row.durationSeconds,
           createdAt: row.createdAt,
+          feedback:
+            revisions.find((revision) => revision.deliveryId === row._id)
+              ?.feedback ?? null,
         })),
     };
   },
@@ -195,6 +210,52 @@ export const approve = mutation({
     }
 
     await transition(ctx, orderId, "draft_approved", "brand");
+  },
+});
+
+/** The brand asks for a new version of the latest video, with feedback. */
+export const requestChanges = mutation({
+  args: { orderId: v.id("orders"), feedback: v.string() },
+  handler: async (ctx, args) => {
+    const { order } = await requireBrandOrder(ctx, args.orderId);
+
+    if (order.status !== "draft_submitted" && order.status !== "delivered") {
+      throw new ConvexError("This video is not waiting for your review.");
+    }
+
+    const feedback = args.feedback.trim();
+
+    if (feedback === "") {
+      throw new ConvexError("Write what should change.");
+    }
+    if (feedback.length > ORDER_TEXT_MAX_CHARS) {
+      throw new ConvexError(
+        `The feedback must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
+      );
+    }
+    // Before the state machine's own check, for a message that says what to do.
+    if (order.revisionsUsed >= MAX_FREE_REVISIONS) {
+      throw new ConvexError(
+        "You've used all free revisions. Approve the video, or open a dispute if it doesn't follow the brief.",
+      );
+    }
+
+    const rows = await deliveriesOf(ctx, order._id).order("desc").collect();
+    const latest = rows.find((row) => row.status === "ready");
+
+    if (latest === undefined) {
+      throw new ConvexError("There is no video to review.");
+    }
+
+    await ctx.db.insert("revisions", {
+      orderId: order._id,
+      deliveryId: latest._id,
+      feedback,
+      createdAt: Date.now(),
+    });
+    await transition(ctx, order._id, "revision_requested", "brand", {
+      revisionsUsed: order.revisionsUsed + 1,
+    });
   },
 });
 
@@ -278,7 +339,7 @@ export const insertPending = internalMutation({
     if (order === null || order.creatorId !== user._id) {
       throw new ConvexError("Order not found.");
     }
-    requireInProgress(order);
+    requireAwaitingVideo(order);
 
     if (!isVideoContentType(contentType)) {
       throw new ConvexError("Upload an MP4 or MOV video.");
@@ -363,7 +424,7 @@ export const submit = internalMutation({
   args: { deliveryId: v.id("deliveries") },
   handler: async (ctx, { deliveryId }) => {
     const { order } = await requireOwnDelivery(ctx, deliveryId);
-    requireInProgress(order);
+    requireAwaitingVideo(order);
 
     await ctx.db.patch("deliveries", deliveryId, { status: "ready" });
     await transition(
