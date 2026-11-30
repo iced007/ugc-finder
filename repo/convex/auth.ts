@@ -21,6 +21,8 @@ export const {
   signUpWithEmailPassword,
   completeSignUpWithEmailPassword,
   signInWithEmailPassword,
+  startChangeEmail,
+  completeChangeEmail,
   startPasswordRecovery,
   checkPasswordRecovery,
   completePasswordRecovery,

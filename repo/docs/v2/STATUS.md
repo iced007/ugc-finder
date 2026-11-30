@@ -80,7 +80,7 @@ Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0
 
 Specs: `docs/v2/tasks/auth-email-google.md`. Run in order; most tasks share files.
 
-- [x] A.0 Docs for email, username and Google auth — AGENTS.md stack line, tech-stack 1/3/4/5, limitations L.2 and L.3
+- [x] A.0 Docs for email, username and Google auth — AGENTS.md stack line, tech-stack 1/3/4/5, to-do list L.2 and L.3
 - [x] A.1 Email + password backend and username handle — authEmail and resend, users.email synced, unique lowercase usernames
 - ~~A.2 Username sign-in route~~ — dropped: the sign-in proxy cannot be called from the server; new accounts sign in with email or Google
 - [x] A.3 Sign-up, sign-in and email validation pages — username + email sign-up, email sign-in with legacy username form, /validate-email
@@ -88,6 +88,7 @@ Specs: `docs/v2/tasks/auth-email-google.md`. Run in order; most tasks share file
 - [ ] A.5 Google sign-in backend
 - [ ] A.6 "Continue with Google" and the username step
 - [ ] A.7 Profile pre-fill and completeness badge
+- [x] A.8 Profile email — forgot-password link on username sign-in, add or change email on the profile page, /confirm-email-change, warning for accounts without an email
 
 ## Phase 5: Draft, posting, proof, payout
 

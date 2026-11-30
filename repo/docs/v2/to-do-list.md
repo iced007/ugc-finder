@@ -1,4 +1,4 @@
-# Limitations
+# To-do list
 
 Known gaps that are deliberate for now, with the reason and a way to close each one. Bugs go in [known-issues.md](known-issues.md).
 
@@ -72,3 +72,25 @@ BRANDS CANNOT SET PRICE FOR THEIR BRIEFS
 **Not recommended:**
 - Looking up the email in the browser from a username. Anyone could then find a person's email address by typing their username.
 - A second password credential per account (see above).
+
+## L.5 Auth emails reach only the Resend account owner (no domain yet)
+
+**What:** the project has no domain, so `SENDER_EMAIL` is Resend's test sender, `onboarding@resend.dev`. It delivers only to the email address of the Resend account itself. Links to other addresses (sign-up validation, password reset, adding or changing an email) do not arrive. On dev (30 November 2026), Resend rejected two emails to an outlook.com address with a 422 `validation_error`, "Invalid `to` field".
+
+**Why it is a problem:**
+- Do not deploy email sign-up to production like this. Nobody else could create an account, because sign-up needs the validation link.
+- Old username accounts can still sign in, but can't add another address, so most of them can't reset a forgotten password.
+- The app still says a link was sent. Emails are queued, and a rejection shows only in the Resend component's `emails` table on the Convex dashboard.
+- Adding an email to an account has not been tested from start to end.
+
+**Why it was not fixed:** Resend needs a verified domain: one the project owns, with Resend's DNS records added. A free `netlify.app` address can't be used, because those records can't be added to it.
+
+**How it can be solved:**
+1. Buy a domain and verify it at resend.com/domains.
+2. Set `SENDER_EMAIL` to an address on it, on dev and on production: `npx convex env set SENDER_EMAIL no-reply@your-domain.com` (add `--prod` for production).
+3. Before deploying, check that production also has `RESEND_API_KEY`, `SENDER_NAME` and `SITE_URL` (the Netlify URL).
+4. Test: add an email to an old username account, open the link in the same browser, reset the password, then sign in with the username and the new password.
+
+**Testing before then (neither tried):**
+- Add a plus address of the Resend account's own email (`yourname+test@gmail.com`) on the profile page.
+- Or create a second Resend account with the other address and set its API key as `RESEND_API_KEY` on dev only. Check Resend's terms first.

@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { defineSchema, queryGeneric } from "convex/server";
+import { v } from "convex/values";
 import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
 
@@ -87,8 +89,25 @@ describe("usernames", () => {
 });
 
 describe("email sync", () => {
-  test("syncEmail leaves a set email unchanged", async () => {
-    const { t, userId, getUser } = await setup();
+  /** Sets up a stand-in email component that reports `verified`. */
+  async function setupWithEmail(verified: string | null) {
+    const context = await setup();
+    context.t.registerComponent("authEmail", defineSchema({}), {
+      "./_generated/api.js": async () => ({}),
+      "./verifiedEmails.js": async () => ({
+        getPrimaryEmail: queryGeneric({
+          args: { userId: v.string() },
+          returns: v.union(v.string(), v.null()),
+          handler: async () => verified,
+        }),
+      }),
+    });
+
+    return context;
+  }
+
+  test("syncEmail keeps the email when none is verified", async () => {
+    const { t, userId, getUser } = await setupWithEmail(null);
     await t.run((ctx) =>
       ctx.db.patch("users", userId, { email: "set@example.com" }),
     );
@@ -96,5 +115,39 @@ describe("email sync", () => {
     await t.mutation(internal.users.syncEmail, { userId });
 
     expect((await getUser())?.email).toBe("set@example.com");
+  });
+
+  test("syncEmail replaces an old email with the verified one", async () => {
+    const { t, userId, getUser } = await setupWithEmail("new@example.com");
+    await t.run((ctx) =>
+      ctx.db.patch("users", userId, { email: "old@example.com" }),
+    );
+
+    await t.mutation(internal.users.syncEmail, { userId });
+
+    expect((await getUser())?.email).toBe("new@example.com");
+  });
+
+  test("myEmail is null for an account without an email", async () => {
+    const { asUser } = await setupWithEmail(null);
+
+    expect(await asUser.query(api.users.myEmail, {})).toEqual({ email: null });
+  });
+
+  test("myEmail returns the verified email", async () => {
+    const { asUser } = await setupWithEmail("me@example.com");
+
+    expect(await asUser.query(api.users.myEmail, {})).toEqual({
+      email: "me@example.com",
+    });
+  });
+
+  test("a signed-out caller gets no email and cannot sync", async () => {
+    const { t } = await setup();
+
+    expect(await t.query(api.users.myEmail, {})).toBeNull();
+    await expect(t.mutation(api.users.syncMyEmail, {})).rejects.toThrow(
+      "You must be signed in to do that.",
+    );
   });
 });

@@ -92,7 +92,7 @@ export const syncEmail = internalMutation({
   handler: async (ctx, { userId }): Promise<null> => {
     const user = await ctx.db.get("users", userId);
 
-    if (user === null || user.email !== undefined) {
+    if (user === null) {
       return null;
     }
 
@@ -101,10 +101,52 @@ export const syncEmail = internalMutation({
       { userId },
     );
 
-    if (email !== null) {
+    if (email !== null && email !== user.email) {
       await ctx.db.patch("users", userId, { email });
     }
 
+    return null;
+  },
+});
+
+/** The caller's own email, or `email: null` when the account has none. */
+export const myEmail = query({
+  args: {},
+  returns: v.union(
+    v.object({ email: v.union(v.string(), v.null()) }),
+    v.null(),
+  ),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId<"users">(ctx);
+
+    if (userId === null) {
+      return null;
+    }
+
+    const user = await ctx.db.get("users", userId);
+
+    if (user === null) {
+      return null;
+    }
+
+    const verified = await ctx.runQuery(
+      components.authEmail.verifiedEmails.getPrimaryEmail,
+      { userId },
+    );
+
+    return { email: verified ?? user.email ?? null };
+  },
+});
+
+/** Copies the caller's new email onto their row after they confirm it. */
+export const syncMyEmail = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx): Promise<null> => {
+    const user = await requireUser(ctx);
+    await ctx.scheduler.runAfter(0, internal.users.syncEmail, {
+      userId: user._id,
+    });
     return null;
   },
 });

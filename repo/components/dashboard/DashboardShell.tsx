@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { EmailWarning } from "@/components/account/EmailSettings";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { APP_NAME } from "@/lib/config";
 
@@ -52,7 +53,12 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
           })}
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+        {pathname === `/${role}` || pathname === `/${role}/profile` ? (
+          <EmailWarning href={`/${role}/profile#account-email`} />
+        ) : null}
+        {children}
+      </main>
     </div>
   );
 }
