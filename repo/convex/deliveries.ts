@@ -149,7 +149,8 @@ function downloadName(title: string, version: number, contentType: string) {
  * Sent versions of an order's video, newest first, each with the changes asked
  * for it, and the free revisions used, for the order's brand or creator. Null
  * for anyone else. Storage keys stay on the server. `canDownload` is true only
- * for a brand that may have the original file.
+ * for a brand that may have the original file, and `canWatch` false for a brand
+ * that may no longer watch any version.
  */
 export const listForOrder = query({
   args: { orderId: v.string() },
@@ -172,8 +173,12 @@ export const listForOrder = query({
     // Creators keep their own copy, so only the brand downloads.
     const isBrand = order.brandId === (await getAuthUserId<"users">(ctx));
 
+    const brandAccess = isBrand ? deliveryAccess(order, "brand") : undefined;
+
     return {
-      canDownload: isBrand && deliveryAccess(order, "brand") === "original",
+      canDownload: brandAccess === "original",
+      // Creators may always watch; `brandAccess` is null when a brand may not.
+      canWatch: brandAccess !== null,
       autoApproveAt: order.autoApproveAt,
       revisionsUsed: order.revisionsUsed,
       maxFreeRevisions: MAX_FREE_REVISIONS,

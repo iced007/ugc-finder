@@ -15,11 +15,13 @@ import {
 import {
   AUTO_APPROVE_DAYS,
   MAX_PROOF_IMAGES,
+  ORDER_TEXT_MAX_CHARS,
   PLAYBACK_URL_TTL_SECONDS,
   PROOF_CONTENT_TYPES,
   PROOF_MAX_BYTES,
   STAY_UP_DAYS,
 } from "./lib/config";
+import { ledgerTotals } from "./lib/ledger";
 import { headObject, presignGet, presignPut } from "./lib/r2";
 import { requireRole } from "./lib/roles";
 import { assertHttpsUrl, PLATFORMS, type Platform } from "./lib/validation";
@@ -119,7 +121,7 @@ async function requireInsightsDue(ctx: QueryCtx, orderId: Id<"orders">) {
   return post;
 }
 
-/** The post, if its brand may still report it removed. */
+/** The post, if its brand may report it removed now. */
 async function requireRemovable(ctx: QueryCtx, orderId: Id<"orders">) {
   const { post, liveUntil } = await requireLivePost(ctx, orderId, "brand");
 
@@ -127,6 +129,9 @@ async function requireRemovable(ctx: QueryCtx, orderId: Id<"orders">) {
     throw new ConvexError(
       "The live period has ended, so the post can't be reported removed.",
     );
+  }
+  if (post.removalStatus === "pending") {
+    throw new ConvexError("A removal report is already waiting for an admin.");
   }
 
   return post;
@@ -255,6 +260,129 @@ export const insertPost = internalMutation({
   },
 });
 
+/** Throws unless an admin is deciding a removal report that is waiting. */
+async function requireWaitingReport(ctx: QueryCtx, orderId: Id<"orders">) {
+  await requireRole(ctx, ["admin"]);
+  const order = await ctx.db.get("orders", orderId);
+  const post = await postOf(ctx, orderId);
+
+  if (order?.status !== "live_period" || post?.removalStatus !== "pending") {
+    throw new ConvexError("There is no removal report waiting.");
+  }
+
+  return post;
+}
+
+/** The admin accepts a removal report, which refunds what is still held. */
+export const approveRemoval = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const post = await requireWaitingReport(ctx, orderId);
+
+    await ctx.db.patch("posts", post._id, {
+      status: "removed_early",
+      removalStatus: "approved",
+      removalReviewedAt: Date.now(),
+    });
+    await transition(ctx, orderId, "removed_early", "admin", {
+      autoApproveAt: undefined,
+    });
+  },
+});
+
+/** The admin turns a removal report down, and the order carries on. */
+export const rejectRemoval = mutation({
+  args: { orderId: v.id("orders"), reason: v.string() },
+  handler: async (ctx, args) => {
+    const post = await requireWaitingReport(ctx, args.orderId);
+    const reason = args.reason.trim();
+
+    if (reason === "") {
+      throw new ConvexError("Write why the report is rejected.");
+    }
+    if (reason.length > ORDER_TEXT_MAX_CHARS) {
+      throw new ConvexError(
+        `The reason must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
+      );
+    }
+
+    await ctx.db.patch("posts", post._id, {
+      removalStatus: "rejected",
+      removalRejectReason: reason,
+      removalReviewedAt: Date.now(),
+    });
+
+    // Insights that arrived while it waited now start the brand's time.
+    if (post.insightsAt !== undefined) {
+      const autoApproveAt = autoApproveTime();
+      await ctx.db.patch("orders", args.orderId, { autoApproveAt });
+      await ctx.scheduler.runAt(
+        autoApproveAt,
+        internal.orderTimers.autoComplete,
+        { orderId: args.orderId },
+      );
+    }
+  },
+});
+
+/**
+ * Removal reports waiting for an admin, oldest first. Null for anyone else. No
+ * user IDs or storage keys.
+ */
+export const listRemovalReports = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId<"users">(ctx);
+    const user = userId === null ? null : await ctx.db.get("users", userId);
+
+    if (user?.role !== "admin") {
+      return null;
+    }
+
+    const posts = await ctx.db
+      .query("posts")
+      .withIndex("by_removalStatus", (q) => q.eq("removalStatus", "pending"))
+      .collect();
+    // By report time, which is not the order the posts were made in.
+    posts.sort((a, b) => (a.removedAt ?? 0) - (b.removedAt ?? 0));
+
+    const reports = await Promise.all(
+      posts.map(async (post) => {
+        const order = await ctx.db.get("orders", post.orderId);
+
+        if (order === null) {
+          return null;
+        }
+
+        const brief = await ctx.db.get("briefs", order.briefId);
+        const brand = await ctx.db
+          .query("brandProfiles")
+          .withIndex("by_user", (q) => q.eq("userId", order.brandId))
+          .unique();
+        const creator = await profileOf(ctx, order.creatorId);
+
+        return {
+          orderId: order._id,
+          title: brief?.title ?? "",
+          businessName: brand?.businessName ?? "",
+          displayName: creator?.displayName ?? "",
+          platform: post.platform,
+          postUrl: post.postUrl,
+          postedAt: post.postedAt,
+          liveUntil: post.liveUntil,
+          removedAt: post.removedAt,
+          proofCount: post.proofKeys.length,
+          insightsCount: post.insightsKeys?.length ?? 0,
+          removalCount: post.removalKeys?.length ?? 0,
+          held: (await ledgerTotals(ctx, order._id)).remaining,
+        };
+      }),
+    );
+
+    return reports.filter((report) => report !== null);
+  },
+});
+
 /** Records the creator's insights screenshots. The status does not change. */
 export const saveInsights = internalMutation({
   args: { orderId: v.id("orders"), keys: v.array(v.string()) },
@@ -266,6 +394,11 @@ export const saveInsights = internalMutation({
       insightsKeys: keys,
       insightsAt: Date.now(),
     });
+    // No timer while a removal report waits: the order cannot complete.
+    if (post.removalStatus === "pending") {
+      return;
+    }
+
     // The status stays, so the brand's time to answer is set directly.
     const autoApproveAt = autoApproveTime();
     await ctx.db.patch("orders", orderId, { autoApproveAt });
@@ -278,8 +411,8 @@ export const saveInsights = internalMutation({
 });
 
 /**
- * Records the brand's report that the post was removed early, which refunds
- * what is still held.
+ * Records the brand's report that the post was removed early, for an admin to
+ * decide. No money moves, and the order cannot complete while it waits.
  */
 export const saveRemoval = internalMutation({
   args: { orderId: v.id("orders"), keys: v.array(v.string()) },
@@ -290,11 +423,11 @@ export const saveRemoval = internalMutation({
     await ctx.db.patch("posts", post._id, {
       removalKeys: keys,
       removedAt: Date.now(),
-      status: "removed_early",
+      removalStatus: "pending",
+      removalRejectReason: undefined,
+      removalReviewedAt: undefined,
     });
-    await transition(ctx, orderId, "removed_early", "brand", {
-      autoApproveAt: undefined,
-    });
+    await ctx.db.patch("orders", orderId, { autoApproveAt: undefined });
   },
 });
 
@@ -366,6 +499,9 @@ export const complete = mutation({
   handler: async (ctx, { orderId }) => {
     const { order, post } = await requireLivePost(ctx, orderId, "brand");
 
+    if (post.removalStatus === "pending") {
+      throw new ConvexError("A removal report is waiting for an admin.");
+    }
     if (post.insightsAt === undefined) {
       throw new ConvexError("The creator hasn't sent the insights yet.");
     }
@@ -420,6 +556,8 @@ export const getForOrder = query({
         insightsCount: post.insightsKeys?.length ?? 0,
         removedAt: post.removedAt,
         removalCount: post.removalKeys?.length ?? 0,
+        removalStatus: post.removalStatus,
+        removalRejectReason: post.removalRejectReason,
       },
     };
   },

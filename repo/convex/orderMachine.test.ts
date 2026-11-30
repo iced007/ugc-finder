@@ -58,7 +58,7 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["draft_approved", "posted", ["creator"]],
   ["posted", "live_period", ["brand", "system"]],
   ["live_period", "completed", ["brand", "system"]],
-  ["live_period", "removed_early", ["brand"]],
+  ["live_period", "removed_early", ["admin"]],
   ["delivered", "approved", ["brand", "system"], "deliver_to_brand"],
   ["approved", "paid_out", ["system"], "deliver_to_brand"],
 ];

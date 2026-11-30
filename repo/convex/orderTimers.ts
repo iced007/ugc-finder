@@ -130,7 +130,8 @@ export const autoComplete = internalMutation({
       .withIndex("by_order", (q) => q.eq("orderId", orderId))
       .first();
 
-    if (post?.insightsAt !== undefined) {
+    // A waiting removal report holds the order until an admin decides.
+    if (post?.insightsAt !== undefined && post.removalStatus !== "pending") {
       await completePost(ctx, order, "system");
     }
   },
