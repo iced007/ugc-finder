@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -58,7 +59,8 @@ async function requireCreatorParcel(ctx: MutationCtx, orderId: Id<"orders">) {
 /**
  * Records receipt and starts work: `shipped` to `received` as `actor`, then
  * `received` to `in_progress` as `system`, with the delivery deadline counted
- * from receipt. Task 4.7 calls it with `system` for auto-receipt.
+ * from receipt. Returns that deadline so the caller can schedule its expiry.
+ * `autoReceive` in orderTimers.ts calls it with `system`.
  */
 export async function receiveShipment(
   ctx: MutationCtx,
@@ -77,10 +79,13 @@ export async function receiveShipment(
     receivedAt,
     autoReceiveAt: undefined,
   });
+  const deliveryDeadline = deliveryDeadlineFrom(brief.deadline, receivedAt);
   await transition(ctx, order._id, "received", actor);
   await transition(ctx, order._id, "in_progress", "system", {
-    deliveryDeadline: deliveryDeadlineFrom(brief.deadline, receivedAt),
+    deliveryDeadline,
   });
+
+  return deliveryDeadline;
 }
 
 /** The brand hands the parcel to a courier and enters its tracking details. */
@@ -171,13 +176,23 @@ export const updateStage = mutation({
     const startsGrace =
       stage === "delivered" && shipment.problemReportedAt === undefined;
 
+    const autoReceiveAt = startsGrace
+      ? now + RECEIPT_GRACE_HOURS * 60 * 60 * 1000
+      : undefined;
+
     await ctx.db.patch("shipments", shipment._id, {
       stage,
       stages: [...shipment.stages, { stage, at: now }],
-      ...(startsGrace && {
-        autoReceiveAt: now + RECEIPT_GRACE_HOURS * 60 * 60 * 1000,
-      }),
+      ...(autoReceiveAt !== undefined && { autoReceiveAt }),
     });
+
+    if (autoReceiveAt !== undefined) {
+      await ctx.scheduler.runAt(
+        autoReceiveAt,
+        internal.orderTimers.autoReceive,
+        { orderId },
+      );
+    }
   },
 });
 
@@ -200,7 +215,10 @@ export const confirmReceived = mutation({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
     const { order, shipment } = await requireCreatorParcel(ctx, orderId);
-    await receiveShipment(ctx, order, shipment, "creator");
+    const deadline = await receiveShipment(ctx, order, shipment, "creator");
+    await ctx.scheduler.runAt(deadline, internal.orderTimers.expireDelivery, {
+      orderId,
+    });
   },
 });
 

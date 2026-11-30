@@ -1,10 +1,12 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import { ACCEPT_WINDOW_HOURS } from "./lib/config";
+import { ledgerTotals } from "./lib/ledger";
 import { deliveryDeadlineFrom, platformFeeFor } from "./lib/orderRules";
 import { requireRole } from "./lib/roles";
 import { isOpenStatus, transition } from "./orderMachine";
@@ -230,6 +232,46 @@ export const getMine = query({
   },
 });
 
+/**
+ * Status history, oldest first, and money totals for the order's brand or
+ * creator, or null for anyone else or a malformed ID.
+ */
+export const getTimeline = query({
+  args: { orderId: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId<"users">(ctx);
+    const orderId = ctx.db.normalizeId("orders", args.orderId);
+
+    if (userId === null || orderId === null) {
+      return null;
+    }
+
+    const order = await ctx.db.get("orders", orderId);
+
+    if (
+      order === null ||
+      (order.brandId !== userId && order.creatorId !== userId)
+    ) {
+      return null;
+    }
+
+    const events = await ctx.db
+      .query("orderEvents")
+      .withIndex("by_order", (q) => q.eq("orderId", orderId))
+      .collect();
+
+    return {
+      _creationTime: order._creationTime,
+      events: events.map(({ to, actor, createdAt }) => ({
+        to,
+        actor,
+        createdAt,
+      })),
+      money: await ledgerTotals(ctx, orderId),
+    };
+  },
+});
+
 /** The signed-in brand's own order; throws for anyone else. */
 async function requireBrandOrder(ctx: MutationCtx, orderId: Id<"orders">) {
   const user = await requireRole(ctx, ["brand"]);
@@ -247,9 +289,15 @@ export const pay = mutation({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
     await requireBrandOrder(ctx, orderId);
+    const acceptDeadline = Date.now() + ACCEPT_WINDOW_HOURS * 60 * 60 * 1000;
     await transition(ctx, orderId, "paid_in_escrow", "brand", {
-      acceptDeadline: Date.now() + ACCEPT_WINDOW_HOURS * 60 * 60 * 1000,
+      acceptDeadline,
     });
+    await ctx.scheduler.runAt(
+      acceptDeadline,
+      internal.orderTimers.expireAcceptWindow,
+      { orderId },
+    );
   },
 });
 
@@ -300,9 +348,15 @@ export const accept = mutation({
     }
 
     if (brief.productType === "none" || brief.productType === "reimbursed") {
+      const deliveryDeadline = deliveryDeadlineFrom(brief.deadline, Date.now());
       await transition(ctx, orderId, "in_progress", "creator", {
-        deliveryDeadline: deliveryDeadlineFrom(brief.deadline, Date.now()),
+        deliveryDeadline,
       });
+      await ctx.scheduler.runAt(
+        deliveryDeadline,
+        internal.orderTimers.expireDelivery,
+        { orderId },
+      );
     } else {
       await transition(ctx, orderId, "awaiting_shipment", "creator");
     }

@@ -3,9 +3,11 @@
 import { useMutation, useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 
+import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { STATUS_LABELS } from "@/lib/orderStatus";
 
 const ORDER_TYPE_LABELS = {
   post_on_page: "Post on creator's page",
@@ -116,6 +118,8 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
         </dl>
       </section>
 
+      <OrderTimeline orderId={orderId} status={order.status} />
+
       {order.status === "awaiting_payment" ? (
         <section className={`${cardClass} space-y-4`}>
           <div>
@@ -183,7 +187,7 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
             {order.status === "paid_in_escrow" &&
             order.acceptDeadline !== undefined
               ? `${taka(order.price)} held in escrow. ${order.displayName} has until ${dateTimeFormat.format(order.acceptDeadline)} to accept.`
-              : `Status: ${order.status.replaceAll("_", " ")}`}
+              : STATUS_LABELS[order.status]}
           </p>
         </section>
       )}

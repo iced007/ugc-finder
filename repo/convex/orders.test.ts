@@ -394,4 +394,53 @@ describe("orders", () => {
     const order = await t.run((ctx) => ctx.db.get("orders", orderId));
     expect(order?.status).toBe("paid_in_escrow");
   });
+
+  test("getTimeline lists the moves and the money held", async () => {
+    const { brand, creator, args } = await setup();
+    const orderId = await brand.mutation(api.orders.create, args);
+    await brand.mutation(api.orders.pay, { orderId });
+    await creator.mutation(api.orders.accept, { orderId });
+
+    for (const caller of [brand, creator]) {
+      const timeline = await caller.query(api.orders.getTimeline, { orderId });
+      expect(timeline?._creationTime).toEqual(expect.any(Number));
+      expect(timeline?.events).toStrictEqual(
+        [
+          ["awaiting_payment", "brand"],
+          ["paid_in_escrow", "brand"],
+          ["in_progress", "creator"],
+        ].map(([to, actor]) => ({ to, actor, createdAt: expect.any(Number) })),
+      );
+      expect(timeline?.money).toEqual({
+        held: 1000,
+        released: 0,
+        fees: 0,
+        refunded: 0,
+        remaining: 1000,
+      });
+    }
+  });
+
+  test("getTimeline shows the refund and hides orders from others", async () => {
+    const { t, addUser, brand, creator, args } = await setup();
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const orderId = await brand.mutation(api.orders.create, args);
+    await brand.mutation(api.orders.pay, { orderId });
+    await creator.mutation(api.orders.decline, { orderId });
+
+    const timeline = await brand.query(api.orders.getTimeline, { orderId });
+    expect(timeline?.money).toMatchObject({
+      held: 1000,
+      refunded: 1000,
+      remaining: 0,
+    });
+    for (const caller of [t, other]) {
+      expect(
+        await caller.query(api.orders.getTimeline, { orderId }),
+      ).toBeNull();
+    }
+    expect(
+      await brand.query(api.orders.getTimeline, { orderId: "bad-id" }),
+    ).toBeNull();
+  });
 });
