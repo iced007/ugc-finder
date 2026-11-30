@@ -43,6 +43,10 @@ export const MAX_FREE_REVISIONS = 2;
 export const SHIPMENT_TEXT_MAX_CHARS = 60;
 export const RECEIPT_GRACE_HOURS = 24;
 export const STAY_UP_DAYS = 14;
+// How long the brand has before a decision is made for it, and the days after
+// the start on which it is reminded.
+export const AUTO_APPROVE_DAYS = 7;
+export const AUTO_APPROVE_REMINDER_DAYS = [3, 6] as const;
 
 // Screenshots that prove a post.
 export const PROOF_CONTENT_TYPES = [

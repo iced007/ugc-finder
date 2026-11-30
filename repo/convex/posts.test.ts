@@ -287,10 +287,14 @@ describe("getForOrder", () => {
     };
     expect(await creator.query(query, { orderId })).toEqual({
       creatorPlatforms,
+      autoApproveAt: expect.any(Number),
       post: shown,
     });
     const forBrand = await brand.query(query, { orderId });
-    expect(forBrand).toEqual({ post: shown });
+    expect(forBrand).toEqual({
+      autoApproveAt: expect.any(Number),
+      post: shown,
+    });
     expect(JSON.stringify(forBrand)).not.toContain("proof/");
 
     const otherBrand = t.withIdentity({ subject: await addUser("brand") });

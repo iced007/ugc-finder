@@ -93,3 +93,23 @@ export const getPlaybackUrl = action({
     return { url: await presignGet(key), expiresAt };
   },
 });
+
+/**
+ * A short-lived URL that saves the original of the newest version, for the
+ * order's brand once it may have it.
+ */
+export const getDownloadUrl = action({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, args): Promise<{ url: string; expiresAt: number }> => {
+    // Throws unless the caller is the order's brand.
+    const file = await ctx.runQuery(internal.deliveries.getForDownload, args);
+
+    if (file === null) {
+      throw new ConvexError("This file is not available.");
+    }
+
+    // Taken before signing, so it is never later than the real expiry.
+    const expiresAt = Date.now() + PLAYBACK_URL_TTL_SECONDS * 1000;
+    return { url: await presignGet(file.key, file.name), expiresAt };
+  },
+});

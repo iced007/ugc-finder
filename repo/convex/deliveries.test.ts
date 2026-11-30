@@ -263,6 +263,8 @@ describe("deliveries", () => {
     });
     for (const caller of [brand, creator]) {
       expect(await caller.query(list, { orderId })).toStrictEqual({
+        canDownload: false,
+        autoApproveAt: expect.any(Number),
         revisionsUsed: 0,
         maxFreeRevisions: MAX_FREE_REVISIONS,
         versions: [version(2, "Second cut"), version(1, "First cut")],
@@ -307,10 +309,7 @@ describe("reviews", () => {
   test("approve takes only the brand's own submitted draft", async () => {
     const { t, addUser, addOrder, brand, creator } = await setup();
     const orderId = await addOrder({ status: "draft_submitted" });
-    const delivered = await addOrder({
-      status: "delivered",
-      orderType: "deliver_to_brand",
-    });
+    const approved = await addOrder({ status: "draft_approved" });
     const other = t.withIdentity({ subject: await addUser("brand") });
     const { approve } = api.deliveries;
 
@@ -321,7 +320,7 @@ describe("reviews", () => {
       "Order not found.",
     );
     await expect(
-      brand.mutation(approve, { orderId: delivered }),
+      brand.mutation(approve, { orderId: approved }),
     ).rejects.toThrow("This draft is not waiting for your review.");
 
     await brand.mutation(approve, { orderId });
@@ -539,5 +538,105 @@ describe("revisions", () => {
     expect(await t.run((ctx) => ctx.db.query("revisions").collect())).toEqual(
       [],
     );
+  });
+});
+
+describe("payout and download", () => {
+  test("approving a delivered video pays the creator at once", async () => {
+    const { t, addOrder, brand } = await setup();
+    const orderId = await addOrder({
+      orderType: "deliver_to_brand",
+      status: "delivered",
+      price: 999,
+    });
+    await t.run((ctx) =>
+      ctx.db.insert("ledgerEntries", {
+        orderId,
+        type: "hold",
+        amount: 999,
+        createdAt: Date.now(),
+      }),
+    );
+
+    await brand.mutation(api.deliveries.approve, { orderId });
+
+    await t.run(async (ctx) => {
+      expect((await ctx.db.get("orders", orderId))?.status).toBe("paid_out");
+      const entries = await ctx.db.query("ledgerEntries").collect();
+      expect(entries.map(({ type, amount }) => [type, amount])).toEqual([
+        ["hold", 999],
+        ["release", 799],
+        ["fee", 200],
+      ]);
+      expect(await ctx.db.query("orderEvents").collect()).toMatchObject([
+        { from: "delivered", to: "approved", actor: "brand" },
+        { from: "approved", to: "paid_out", actor: "system" },
+      ]);
+    });
+  });
+
+  test.each([
+    ["deliver_to_brand", "paid_out", true],
+    ["deliver_to_brand", "delivered", false],
+    ["post_on_page", "completed", false],
+    ["both", "completed", true],
+  ] as const)(
+    "a %s order at %s lets the brand download: %s",
+    async (orderType, status, expected) => {
+      const { addOrder, brand, creator } = await setup();
+      const orderId = await addOrder({ orderType, status });
+      const list = api.deliveries.listForOrder;
+
+      expect(await brand.query(list, { orderId })).toMatchObject({
+        canDownload: expected,
+      });
+      expect(await creator.query(list, { orderId })).toMatchObject({
+        canDownload: false,
+      });
+    },
+  );
+
+  test("the download is the newest original, named after the brief", async () => {
+    const { t, addUser, brand, creator, orderId, file } = await setup();
+    const { insertPending, submit, getForDownload } = internal.deliveries;
+    const send = async () => {
+      await t.run((ctx) =>
+        ctx.db.patch("orders", orderId, { status: "in_progress" }),
+      );
+      const { deliveryId, key } = await creator.mutation(insertPending, file);
+      await creator.mutation(submit, { deliveryId });
+      return key;
+    };
+    await send();
+    const key = await send();
+
+    expect(await brand.query(getForDownload, { orderId })).toBeNull();
+    await t.run((ctx) =>
+      ctx.db.patch("orders", orderId, {
+        orderType: "deliver_to_brand",
+        status: "paid_out",
+      }),
+    );
+
+    expect(await brand.query(getForDownload, { orderId })).toEqual({
+      key,
+      name: "face-wash-review-v2.mp4",
+    });
+    await expect(creator.query(getForDownload, { orderId })).rejects.toThrow(
+      "You do not have permission to do that.",
+    );
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    await expect(other.query(getForDownload, { orderId })).rejects.toThrow(
+      "Order not found.",
+    );
+
+    // A title with no Latin letters or digits.
+    await t.run(async (ctx) => {
+      const order = (await ctx.db.get("orders", orderId))!;
+      await ctx.db.patch("briefs", order.briefId, { title: "ফেস ওয়াশ" });
+    });
+    expect(await brand.query(getForDownload, { orderId })).toMatchObject({
+      name: "video-v2.mp4",
+    });
   });
 });

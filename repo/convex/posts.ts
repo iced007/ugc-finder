@@ -13,6 +13,7 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import {
+  AUTO_APPROVE_DAYS,
   MAX_PROOF_IMAGES,
   PLAYBACK_URL_TTL_SECONDS,
   PROOF_CONTENT_TYPES,
@@ -97,6 +98,11 @@ async function requireLivePost(
   }
 
   return { order, post, liveUntil: post.liveUntil };
+}
+
+/** When a brand decision that starts now is made for the brand. */
+function autoApproveTime() {
+  return Date.now() + AUTO_APPROVE_DAYS * 24 * 60 * 60 * 1000;
 }
 
 /** The post, if its creator may send insights for it now. */
@@ -239,7 +245,13 @@ export const insertPost = internalMutation({
       proofKeys,
       status: "live",
     });
-    await transition(ctx, orderId, "posted", "creator");
+    const autoApproveAt = autoApproveTime();
+    await transition(ctx, orderId, "posted", "creator", { autoApproveAt });
+    await ctx.scheduler.runAt(
+      autoApproveAt,
+      internal.orderTimers.autoConfirmPost,
+      { orderId },
+    );
   },
 });
 
@@ -254,6 +266,14 @@ export const saveInsights = internalMutation({
       insightsKeys: keys,
       insightsAt: Date.now(),
     });
+    // The status stays, so the brand's time to answer is set directly.
+    const autoApproveAt = autoApproveTime();
+    await ctx.db.patch("orders", orderId, { autoApproveAt });
+    await ctx.scheduler.runAt(
+      autoApproveAt,
+      internal.orderTimers.autoComplete,
+      { orderId },
+    );
   },
 });
 
@@ -272,7 +292,9 @@ export const saveRemoval = internalMutation({
       removedAt: Date.now(),
       status: "removed_early",
     });
-    await transition(ctx, orderId, "removed_early", "brand");
+    await transition(ctx, orderId, "removed_early", "brand", {
+      autoApproveAt: undefined,
+    });
   },
 });
 
@@ -296,7 +318,9 @@ export async function confirmPost(
     liveUntil: post.postedAt + STAY_UP_DAYS * 24 * 60 * 60 * 1000,
     ...(actor === "brand" ? { brandConfirmedAt: Date.now() } : {}),
   });
-  await transition(ctx, order._id, "live_period", actor);
+  await transition(ctx, order._id, "live_period", actor, {
+    autoApproveAt: undefined,
+  });
 }
 
 export const confirm = mutation({
@@ -332,7 +356,9 @@ export async function completePost(
   }
 
   await ctx.db.patch("posts", post._id, { status: "completed" });
-  await transition(ctx, order._id, "completed", actor);
+  await transition(ctx, order._id, "completed", actor, {
+    autoApproveAt: undefined,
+  });
 }
 
 export const complete = mutation({
@@ -381,6 +407,7 @@ export const getForOrder = query({
 
     return {
       creatorPlatforms,
+      autoApproveAt: order?.autoApproveAt,
       post: post && {
         platform: post.platform,
         postUrl: post.postUrl,

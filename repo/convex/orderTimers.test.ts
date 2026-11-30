@@ -2,7 +2,7 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -18,7 +18,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 /** A paid order, with a brief due in 10 days. */
-async function setup(productType: "none" | "keep" = "none") {
+async function setup(productType: "none" | "keep" = "none", price = 1000) {
   const t = convexTest(schema, modules);
   const addUser = (role: "brand" | "creator") =>
     t.run((ctx) => ctx.db.insert("users", { role }));
@@ -41,7 +41,7 @@ async function setup(productType: "none" | "keep" = "none") {
       displayName: "Rima",
       bio: "",
       categories: ["beauty"],
-      pricePerVideo: 1000,
+      pricePerVideo: price,
       socialAccounts: [],
       approvedByAdmin: true,
     }),
@@ -89,7 +89,7 @@ async function setup(productType: "none" | "keep" = "none") {
     });
   };
 
-  return { t, creator, orderId, pass, read, deliver };
+  return { t, brand, creator, profileId, orderId, pass, read, deliver };
 }
 
 const refunded = [
@@ -207,5 +207,198 @@ describe("order timers", () => {
     await pass(11 * DAY);
 
     expect(await read()).toEqual(before);
+  });
+});
+
+// The test clock can differ from a function's clock by a millisecond or so.
+const SLACK = 1000;
+
+/** An accepted order, ready for the creator's video. */
+async function setupAccepted(
+  orderType: "post_on_page" | "deliver_to_brand" = "post_on_page",
+  price = 1000,
+) {
+  const base = await setup("none", price);
+  const { t, creator, orderId } = base;
+  await creator.mutation(api.orders.accept, { orderId });
+  await t.run((ctx) => ctx.db.patch("orders", orderId, { orderType }));
+
+  const sendVideo = async () => {
+    const { deliveryId } = await creator.mutation(
+      internal.deliveries.insertPending,
+      { orderId, contentType: "video/mp4", sizeBytes: 10, durationSeconds: 5 },
+    );
+    await creator.mutation(internal.deliveries.submit, { deliveryId });
+  };
+
+  return { ...base, sendVideo };
+}
+
+/** An order whose draft the brand approved and the creator then posted. */
+async function setupPosted() {
+  const base = await setupAccepted("post_on_page", 999);
+  const { t, brand, creator, profileId, orderId, sendVideo } = base;
+  await sendVideo();
+  await brand.mutation(api.deliveries.approve, { orderId });
+  await t.run((ctx) =>
+    ctx.db.patch("creatorProfiles", profileId, {
+      socialAccounts: [
+        {
+          platform: "facebook",
+          pageUrl: "https://facebook.com/rima",
+          followerCount: 10,
+          avgViews: 5,
+        },
+      ],
+    }),
+  );
+  await creator.mutation(internal.posts.insertPost, {
+    orderId,
+    platform: "facebook",
+    postUrl: "https://facebook.com/rima/posts/1",
+    proofKeys: [`orders/${orderId}/proof/a.jpg`],
+  });
+  const post = () =>
+    t.run(async (ctx) => (await ctx.db.query("posts").first())!);
+
+  return { ...base, post };
+}
+
+describe("auto-approve timers", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("an unanswered draft is approved after 7 days", async () => {
+    const { sendVideo, pass, read } = await setupAccepted();
+    await sendVideo();
+    const wait = (await read()).order.autoApproveAt! - Date.now();
+    expect(Math.abs(wait - 7 * DAY)).toBeLessThan(SLACK);
+
+    await pass(7 * DAY - HOUR);
+    expect((await read()).order.status).toBe("draft_submitted");
+    await pass(HOUR + SLACK);
+
+    const { order, events } = await read();
+    expect(order.status).toBe("draft_approved");
+    expect(order.autoApproveAt).toBeUndefined();
+    expect(events.at(-1)).toEqual({
+      from: "draft_submitted",
+      to: "draft_approved",
+      actor: "system",
+    });
+  });
+
+  test("the timer leaves a draft the brand approved alone", async () => {
+    const { brand, orderId, sendVideo, pass, read } = await setupAccepted();
+    await sendVideo();
+    await pass(DAY);
+    await brand.mutation(api.deliveries.approve, { orderId });
+    const before = await read();
+    expect(before.order.autoApproveAt).toBeUndefined();
+
+    await pass(7 * DAY + SLACK);
+
+    expect(await read()).toEqual(before);
+  });
+
+  test("a new version restarts the time after request changes", async () => {
+    const { brand, orderId, sendVideo, pass, read } = await setupAccepted();
+    await sendVideo();
+    await pass(2 * DAY);
+    await brand.mutation(api.deliveries.requestChanges, {
+      orderId,
+      feedback: "Show the bottle",
+    });
+    expect((await read()).order.autoApproveAt).toBeUndefined();
+    await pass(2 * DAY);
+    await sendVideo();
+
+    // Past the first timer's time.
+    await pass(4 * DAY);
+    expect((await read()).order.status).toBe("draft_submitted");
+    await pass(3 * DAY + SLACK);
+    expect((await read()).order.status).toBe("draft_approved");
+  });
+
+  test("an unanswered delivered video is approved and paid", async () => {
+    const { sendVideo, pass, read } = await setupAccepted(
+      "deliver_to_brand",
+      999,
+    );
+    await sendVideo();
+
+    await pass(7 * DAY + SLACK);
+
+    const { order, ledger } = await read();
+    expect(order.status).toBe("paid_out");
+    expect(ledger).toEqual([
+      { type: "hold", amount: 999 },
+      { type: "release", amount: 799 },
+      { type: "fee", amount: 200 },
+    ]);
+  });
+
+  test("a dispute stops the timer", async () => {
+    const { brand, orderId, sendVideo, pass, read } = await setupAccepted();
+    await sendVideo();
+    await pass(2 * DAY);
+    await brand.mutation(api.deliveries.openDispute, {
+      orderId,
+      reason: "Wrong product",
+    });
+
+    await pass(6 * DAY);
+
+    const { order } = await read();
+    expect(order.status).toBe("disputed");
+    expect(order.autoApproveAt).toBeUndefined();
+  });
+
+  test("an unanswered post is confirmed after 7 days", async () => {
+    const { pass, read, post } = await setupPosted();
+
+    await pass(7 * DAY + SLACK);
+
+    const { order, ledger } = await read();
+    expect(order.status).toBe("live_period");
+    expect(order.autoApproveAt).toBeUndefined();
+    expect(ledger.slice(1)).toEqual([
+      { type: "release", amount: 399 },
+      { type: "fee", amount: 100 },
+    ]);
+    expect((await post()).brandConfirmedAt).toBeUndefined();
+  });
+
+  test("completion waits for insights, then 7 days", async () => {
+    const { t, brand, creator, orderId, pass, read, post } =
+      await setupPosted();
+    await brand.mutation(api.posts.confirm, { orderId });
+    // Even with a due time, nothing completes without insights.
+    await t.run((ctx) =>
+      ctx.db.patch("orders", orderId, { autoApproveAt: Date.now() }),
+    );
+    await t.mutation(internal.orderTimers.autoComplete, { orderId });
+    expect((await read()).order.status).toBe("live_period");
+
+    await pass(14 * DAY);
+    await creator.mutation(internal.posts.saveInsights, {
+      orderId,
+      keys: [`orders/${orderId}/insights/a.png`],
+    });
+    await pass(7 * DAY - HOUR);
+    expect((await read()).order.status).toBe("live_period");
+    await pass(HOUR + SLACK);
+
+    const { order, ledger } = await read();
+    expect(order.status).toBe("completed");
+    expect(ledger.slice(3)).toEqual([
+      { type: "release", amount: 400 },
+      { type: "fee", amount: 100 },
+    ]);
+    expect((await post()).status).toBe("completed");
   });
 });
