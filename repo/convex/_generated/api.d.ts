@@ -28,6 +28,7 @@ import type * as lib_validation from "../lib/validation.js";
 import type * as orderMachine from "../orderMachine.js";
 import type * as orderTimers from "../orderTimers.js";
 import type * as orders from "../orders.js";
+import type * as posts from "../posts.js";
 import type * as r2Check from "../r2Check.js";
 import type * as sampleActions from "../sampleActions.js";
 import type * as samples from "../samples.js";
@@ -61,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   orderMachine: typeof orderMachine;
   orderTimers: typeof orderTimers;
   orders: typeof orders;
+  posts: typeof posts;
   r2Check: typeof r2Check;
   sampleActions: typeof sampleActions;
   samples: typeof samples;

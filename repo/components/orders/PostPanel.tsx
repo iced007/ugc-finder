@@ -1,0 +1,440 @@
+"use client";
+
+import { useAction, useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
+import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
+import { z } from "zod";
+
+import { api } from "@/convex/_generated/api";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
+import {
+  MAX_PROOF_IMAGES,
+  PROOF_CONTENT_TYPES,
+  PROOF_MAX_BYTES,
+} from "@/convex/lib/config";
+import { splitPayout } from "@/convex/lib/orderRules";
+import type { Platform } from "@/convex/lib/validation";
+
+const MAX_MEGABYTES = PROOF_MAX_BYTES / (1024 * 1024);
+const PLATFORM_LABELS: Record<Platform, string> = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+};
+
+// The server also checks that the link is on the chosen platform.
+const linkSchema = z
+  .string()
+  .trim()
+  .min(1, "Paste the link to your post.")
+  .startsWith("https://", "The post link must start with https://.");
+
+// Bangladesh-first: the viewer's own time zone must not shift the time.
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Dhaka",
+});
+
+const primaryButton =
+  "bg-ink text-canvas min-h-11 w-full rounded-full px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
+const secondaryButton =
+  "border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
+const fieldClass =
+  "border-line bg-canvas text-ink mt-2 block min-h-11 w-full rounded-xl border p-3 text-base disabled:opacity-50 sm:text-sm";
+
+/** An error whose message is safe to show as it is. */
+class UploadError extends Error {}
+
+function messageFor(error: unknown) {
+  if (error instanceof ConvexError) return String(error.data);
+  if (error instanceof UploadError) return error.message;
+  return "Something went wrong. Please try again.";
+}
+
+/** Why these files cannot be sent, or null if they can. */
+function screenshotProblem(files: File[]) {
+  if (files.length < 1 || files.length > MAX_PROOF_IMAGES) {
+    return `Choose 1 to ${MAX_PROOF_IMAGES} screenshots.`;
+  }
+  for (const file of files) {
+    if (!(PROOF_CONTENT_TYPES as readonly string[]).includes(file.type)) {
+      return "Screenshots must be JPG, PNG or WebP images.";
+    }
+    if (file.size === 0 || file.size > PROOF_MAX_BYTES) {
+      return `Each screenshot must be ${MAX_MEGABYTES} MB or smaller and not empty.`;
+    }
+  }
+  return null;
+}
+
+async function putImage(uploadUrl: string, file: File) {
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    // If-None-Match is signed into the URL, so it cannot overwrite a file.
+    headers: { "Content-Type": file.type, "If-None-Match": "*" },
+    body: file,
+  }).catch(() => null);
+
+  // 412: the file is already there, so let submitPost check it.
+  if (!response?.ok && response?.status !== 412) {
+    throw new UploadError(
+      "A screenshot did not upload. Check your connection and try again.",
+    );
+  }
+}
+
+function Preview({ file }: { file: File }) {
+  // A ref callback, so the object URL is released with the image.
+  const show = useCallback(
+    (image: HTMLImageElement) => {
+      const url = URL.createObjectURL(file);
+      image.src = url;
+      return () => URL.revokeObjectURL(url);
+    },
+    [file],
+  );
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a local file
+    <img
+      alt={`Preview of ${file.name}`}
+      className="border-line aspect-square w-full rounded-lg border object-cover"
+      ref={show}
+    />
+  );
+}
+
+function SubmitForm({
+  orderId,
+  platforms,
+}: {
+  orderId: Id<"orders">;
+  platforms: Platform[];
+}) {
+  const createUploadUrl = useAction(api.posts.createProofUploadUrl);
+  const submitPost = useAction(api.posts.submitPost);
+  const [platform, setPlatform] = useState<string>(platforms[0] ?? "");
+  const [link, setLink] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  // What is happening while the form is being sent, otherwise null.
+  const [progress, setProgress] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sending = progress !== null;
+
+  function chooseFiles(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(event.currentTarget.files ?? []);
+    const problem = screenshotProblem(chosen);
+    setError(problem);
+    setFiles(problem === null ? chosen : []);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const postUrl = linkSchema.safeParse(link);
+    const problem = postUrl.success
+      ? screenshotProblem(files)
+      : postUrl.error.issues[0].message;
+    setError(problem);
+    if (!postUrl.success || problem !== null) return;
+
+    try {
+      const proofKeys: string[] = [];
+      for (const [index, file] of files.entries()) {
+        setProgress(`Uploading screenshot ${index + 1} of ${files.length}…`);
+        const { key, uploadUrl } = await createUploadUrl({
+          orderId,
+          contentType: file.type,
+          sizeBytes: file.size,
+        });
+        await putImage(uploadUrl, file);
+        proofKeys.push(key);
+      }
+      setProgress("Submitting your post…");
+      await submitPost({ orderId, platform, postUrl: postUrl.data, proofKeys });
+    } catch (caught) {
+      console.error(caught);
+      setError(messageFor(caught));
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  if (platforms.length === 0) {
+    return (
+      <p className="text-ink text-sm">
+        Add a social account to your profile to submit your post.
+      </p>
+    );
+  }
+
+  return (
+    <form className="space-y-4" noValidate onSubmit={handleSubmit}>
+      <p className="text-ink text-sm leading-6">
+        Post the approved video from your own copy, on your page, with the
+        brand&apos;s tags.
+      </p>
+      <label className="block">
+        <span className="text-ink text-sm font-semibold">Platform</span>
+        <select
+          className={fieldClass}
+          disabled={sending}
+          onChange={(event) => setPlatform(event.currentTarget.value)}
+          value={platform}
+        >
+          {platforms.map((value) => (
+            <option key={value} value={value}>
+              {PLATFORM_LABELS[value]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className="text-ink text-sm font-semibold">Post link</span>
+        <input
+          className={fieldClass}
+          disabled={sending}
+          inputMode="url"
+          onChange={(event) => setLink(event.currentTarget.value)}
+          placeholder="https://"
+          type="url"
+          value={link}
+        />
+      </label>
+      <label className="block">
+        <span className="text-ink text-sm font-semibold">Screenshots</span>
+        <span className="text-ink-soft mt-1 block text-sm leading-6">
+          1 to {MAX_PROOF_IMAGES} images, up to {MAX_MEGABYTES} MB each.
+        </span>
+        <input
+          accept={PROOF_CONTENT_TYPES.join(",")}
+          className="file:bg-ink file:text-canvas mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold disabled:opacity-50"
+          disabled={sending}
+          multiple
+          onChange={chooseFiles}
+          type="file"
+        />
+      </label>
+      {files.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2">
+          {files.map((file, index) => (
+            <li key={`${index}-${file.name}`}>
+              <Preview file={file} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {progress && <p className="text-ink-soft text-sm">{progress}</p>}
+      {error && (
+        <p role="alert" className="text-danger text-sm break-words">
+          {error}
+        </p>
+      )}
+      <button className={primaryButton} disabled={sending} type="submit">
+        {sending ? "Sending…" : "Submit post"}
+      </button>
+    </form>
+  );
+}
+
+function Screenshots({
+  orderId,
+  count,
+}: {
+  orderId: Id<"orders">;
+  count: number;
+}) {
+  const getProofUrl = useAction(api.posts.getProofUrl);
+  // Null until asked for, so a slow phone loads images only on request.
+  const [urls, setUrls] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    setError(null);
+    setLoading(true);
+    try {
+      const signed = await Promise.all(
+        Array.from({ length: count }, (_, index) =>
+          getProofUrl({ orderId, kind: "proof", index }),
+        ),
+      );
+      setUrls(signed.map(({ url }) => url));
+    } catch (caught) {
+      console.error(caught);
+      setError(messageFor(caught));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      {urls === null ? (
+        <button
+          className={secondaryButton}
+          disabled={loading}
+          onClick={load}
+          type="button"
+        >
+          {loading ? "Loading…" : "Show screenshots"}
+        </button>
+      ) : (
+        <ul className="space-y-2">
+          {urls.map((url, index) => (
+            <li key={url}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed URL */}
+              <img
+                alt={`Screenshot ${index + 1} of the post`}
+                className="border-line mx-auto w-full max-w-xs rounded-lg border"
+                src={url}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && (
+        <p role="alert" className="text-danger text-sm break-words">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The brand's confirmation, which releases the upfront share. */
+function ConfirmPost({
+  orderId,
+  upfront,
+}: {
+  orderId: Id<"orders">;
+  upfront: number;
+}) {
+  const confirm = useMutation(api.posts.confirm);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send() {
+    setError(null);
+    setBusy(true);
+    try {
+      await confirm({ orderId });
+    } catch (caught) {
+      console.error(caught);
+      setError(messageFor(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="border-line space-y-2 border-t pt-4">
+      {asking ? (
+        <>
+          <p className="text-ink text-sm">
+            Releases ৳{upfront.toLocaleString("en-US")} to the creator
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              className={primaryButton}
+              disabled={busy}
+              onClick={send}
+              type="button"
+            >
+              {busy ? "Confirming…" : "Yes, confirm"}
+            </button>
+            <button
+              className={secondaryButton}
+              disabled={busy}
+              onClick={() => setAsking(false)}
+              type="button"
+            >
+              Go back
+            </button>
+          </div>
+        </>
+      ) : (
+        <button
+          className={primaryButton}
+          onClick={() => setAsking(true)}
+          type="button"
+        >
+          Confirm the post is live
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="text-danger text-sm break-words">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The order's post on both order pages: the creator's submission, then the
+ * link and screenshots, and the brand's confirmation.
+ */
+export function PostPanel({
+  orderId,
+  status,
+  viewer,
+  price,
+  platformFee,
+}: {
+  orderId: Id<"orders">;
+  status: Doc<"orders">["status"];
+  orderType: Doc<"orders">["orderType"];
+  viewer: "brand" | "creator";
+  price: number;
+  platformFee: number;
+}) {
+  const data = useQuery(api.posts.getForOrder, { orderId });
+  const post = data?.post;
+  const platforms = data?.creatorPlatforms;
+  const toSubmit =
+    viewer === "creator" && status === "draft_approved" ? platforms : undefined;
+
+  if (!post && !toSubmit) {
+    return null;
+  }
+
+  return (
+    <section className="border-line bg-paper space-y-4 rounded-2xl border p-5 sm:p-8">
+      {!post && toSubmit && (
+        <SubmitForm orderId={orderId} platforms={toSubmit} />
+      )}
+      {post && (
+        <>
+          <div>
+            <h2 className="text-ink text-sm font-semibold">
+              Post on {PLATFORM_LABELS[post.platform]}
+            </h2>
+            <a
+              className="text-ink flex min-h-11 items-center text-sm break-all underline"
+              href={post.postUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {post.postUrl}
+            </a>
+          </div>
+          {status === "live_period" && post.liveUntil !== undefined && (
+            <p className="text-ink text-sm font-semibold">
+              Live until {dateTimeFormat.format(post.liveUntil)}
+            </p>
+          )}
+          <Screenshots count={post.proofCount} orderId={orderId} />
+          {viewer === "brand" && status === "posted" && (
+            <ConfirmPost
+              orderId={orderId}
+              upfront={splitPayout(price, platformFee).upfrontRelease}
+            />
+          )}
+        </>
+      )}
+    </section>
+  );
+}

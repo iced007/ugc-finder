@@ -207,4 +207,29 @@ export default defineSchema({
     feedback: v.string(),
     createdAt: v.number(),
   }).index("by_order", ["orderId"]),
+  posts: defineTable({
+    orderId: v.id("orders"),
+    platform: v.union(
+      v.literal("facebook"),
+      v.literal("instagram"),
+      v.literal("tiktok"),
+      v.literal("youtube"),
+    ),
+    postUrl: v.string(),
+    postedAt: v.number(),
+    // Screenshot keys in R2, as for the insights and removal keys below.
+    proofKeys: v.array(v.string()),
+    // Set when the post is confirmed.
+    liveUntil: v.optional(v.number()),
+    status: v.union(
+      v.literal("live"),
+      v.literal("removed_early"),
+      v.literal("completed"),
+    ),
+    brandConfirmedAt: v.optional(v.number()),
+    insightsKeys: v.optional(v.array(v.string())),
+    insightsAt: v.optional(v.number()),
+    removalKeys: v.optional(v.array(v.string())),
+    removedAt: v.optional(v.number()),
+  }).index("by_order", ["orderId"]),
 });
