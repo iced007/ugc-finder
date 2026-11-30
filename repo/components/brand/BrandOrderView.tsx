@@ -138,7 +138,7 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
       </section>
 
       <OrderTimeline orderId={orderId} status={order.status} />
-      {order.status !== "draft" && <OrderNotes orderId={id} />}
+      {order.status !== "draft" && <OrderNotes orderId={id} viewer="brand" />}
 
       {order.status === "awaiting_payment" ? (
         <section className={`${cardClass} space-y-4`}>

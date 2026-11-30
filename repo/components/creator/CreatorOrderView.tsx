@@ -171,7 +171,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
       </section>
 
       <OrderTimeline orderId={orderId} status={order.status} />
-      {order.status !== "draft" && <OrderNotes orderId={id} />}
+      {order.status !== "draft" && <OrderNotes orderId={id} viewer="creator" />}
 
       {order.status === "paid_in_escrow" ? (
         <section className={`${cardClass} space-y-4`}>

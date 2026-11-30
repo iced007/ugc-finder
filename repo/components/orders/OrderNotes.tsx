@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useState } from "react";
+import type { FunctionReturnType } from "convex/server";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { api } from "@/convex/_generated/api";
@@ -13,10 +14,10 @@ import { APP_NAME } from "@/lib/config";
 const noteSchema = z
   .string()
   .trim()
-  .min(1, "Write a note first.")
+  .min(1, "Write a message first.")
   .max(
     ORDER_TEXT_MAX_CHARS,
-    `The note must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
+    `The message must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
   );
 
 // Bangladesh-first: the viewer's own time zone must not shift the time.
@@ -52,7 +53,7 @@ function NoteForm({ orderId }: { orderId: Id<"orders"> }) {
       setError(
         caught instanceof ConvexError
           ? String(caught.data)
-          : "Could not send the note. Please try again.",
+          : "Could not send the message. Please try again.",
       );
     } finally {
       setSending(false);
@@ -60,19 +61,28 @@ function NoteForm({ orderId }: { orderId: Id<"orders"> }) {
   }
 
   return (
-    <div className="space-y-2">
-      <label className="block">
-        <span className="text-ink font-semibold">New note</span>
+    <div className="space-y-1">
+      <div className="flex items-end gap-2">
         <textarea
-          className="border-line bg-canvas text-ink mt-2 block w-full rounded-xl border p-3 text-base disabled:opacity-50 sm:text-sm"
+          aria-label="Message"
+          className="border-line bg-canvas text-ink block min-h-11 min-w-0 flex-1 rounded-2xl border p-3 text-base disabled:opacity-50 sm:text-sm"
           disabled={sending}
           maxLength={ORDER_TEXT_MAX_CHARS}
           onChange={(event) => setBody(event.currentTarget.value)}
-          rows={3}
+          placeholder="Type a message"
+          rows={2}
           value={body}
         />
-      </label>
-      <p className="text-ink-soft text-right">
+        <button
+          className="bg-ink text-canvas min-h-11 shrink-0 rounded-full px-5 font-semibold disabled:opacity-50"
+          disabled={sending || body.trim() === ""}
+          onClick={handleSend}
+          type="button"
+        >
+          {sending ? "Sending…" : "Send"}
+        </button>
+      </div>
+      <p className="text-ink-soft text-right text-xs">
         {body.length}/{ORDER_TEXT_MAX_CHARS}
       </p>
       {error && (
@@ -80,20 +90,70 @@ function NoteForm({ orderId }: { orderId: Id<"orders"> }) {
           {error}
         </p>
       )}
-      <button
-        className="bg-ink text-canvas min-h-11 w-full rounded-full px-6 py-3 font-semibold disabled:opacity-50 sm:w-auto"
-        disabled={sending || body.trim() === ""}
-        onClick={handleSend}
-        type="button"
-      >
-        {sending ? "Sending…" : "Send"}
-      </button>
     </div>
   );
 }
 
-/** The notes between an order's brand and creator, updated live. */
-export function OrderNotes({ orderId }: { orderId: Id<"orders"> }) {
+type Note = NonNullable<
+  FunctionReturnType<typeof api.messages.listForOrder>
+>["notes"][number];
+
+/** The conversation as bubbles, the caller's own on the right. */
+function MessageList({ notes }: { notes: Note[] }) {
+  const list = useRef<HTMLDivElement>(null);
+
+  // Keeps the newest message in view without moving the page.
+  useEffect(() => {
+    const element = list.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [notes.length]);
+
+  return (
+    <div
+      aria-label="Messages"
+      className="border-line bg-canvas/40 h-80 space-y-3 overflow-y-auto rounded-2xl border p-3"
+      ref={list}
+      role="log"
+      tabIndex={0}
+    >
+      {notes.length === 0 && (
+        <p className="text-ink-soft flex h-full items-center justify-center text-center">
+          No messages yet. Ask about the brief here.
+        </p>
+      )}
+      {notes.map((note) => (
+        <div
+          className={`flex flex-col ${note.fromMe ? "items-end" : "items-start"}`}
+          key={note._id}
+        >
+          {/* Plain text: React escapes it, and line breaks are kept. */}
+          <p
+            className={`max-w-[85%] rounded-2xl px-4 py-2 [overflow-wrap:anywhere] whitespace-pre-wrap ${
+              note.fromMe
+                ? "bg-ink text-canvas rounded-br-sm"
+                : "bg-line/60 text-ink rounded-bl-sm"
+            }`}
+          >
+            {note.body}
+          </p>
+          <p className="text-ink-soft mt-1 text-xs">
+            {note.fromMe ? "You" : SIDE_LABELS[note.side]} ·{" "}
+            {dateTimeFormat.format(note.createdAt)}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The chat between an order's brand and creator, updated live. */
+export function OrderNotes({
+  orderId,
+  viewer,
+}: {
+  orderId: Id<"orders">;
+  viewer: "brand" | "creator";
+}) {
   const data = useQuery(api.messages.listForOrder, { orderId });
 
   if (!data) {
@@ -101,34 +161,20 @@ export function OrderNotes({ orderId }: { orderId: Id<"orders"> }) {
   }
 
   return (
-    <section className="border-line bg-paper space-y-4 rounded-2xl border p-5 text-sm sm:p-8">
-      <h2 className="text-ink font-semibold">Notes</h2>
-      {data.notes.length === 0 ? (
-        <p className="text-ink-soft">
-          No notes yet. Ask about the brief here. Keep payments on {APP_NAME}.
+    <section className="border-line bg-paper space-y-3 rounded-2xl border p-5 text-sm sm:p-8">
+      <div>
+        <h2 className="text-ink text-base font-semibold">
+          Chat with the {viewer === "brand" ? "creator" : "brand"}
+        </h2>
+        <p className="text-ink-soft leading-6">
+          About this order only. Keep payments on {APP_NAME}.
         </p>
-      ) : (
-        <ul className="space-y-3">
-          {data.notes.map((note) => (
-            <li className="border-line border-l-2 pl-3" key={note._id}>
-              <p className="text-ink-soft">
-                <span className="text-ink font-semibold">
-                  {note.fromMe ? "You" : SIDE_LABELS[note.side]}
-                </span>{" "}
-                · {dateTimeFormat.format(note.createdAt)}
-              </p>
-              {/* Plain text: React escapes it, and line breaks are kept. */}
-              <p className="text-ink [overflow-wrap:anywhere] whitespace-pre-wrap">
-                {note.body}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+      </div>
+      <MessageList notes={data.notes} />
       {data.open ? (
         <NoteForm orderId={orderId} />
       ) : (
-        <p className="text-ink-soft">Notes are closed</p>
+        <p className="text-ink-soft">This chat is closed</p>
       )}
     </section>
   );
