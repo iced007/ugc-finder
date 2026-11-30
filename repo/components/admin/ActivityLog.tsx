@@ -1,6 +1,6 @@
 "use client";
 
-import { usePaginatedQuery } from "convex/react";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import { useState } from "react";
 
 import { api } from "@/convex/_generated/api";
@@ -25,11 +25,16 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka",
 });
 
-/** Order status changes, newest first, for every order or just one. */
+/**
+ * Order status changes, newest first, for every order or just one. One order's
+ * log also shows the messages between its brand and creator.
+ */
 export function ActivityLog({
+  backLabel = "Show all activity",
   orderId,
   onShowAll,
 }: {
+  backLabel?: string;
   orderId?: Id<"orders">;
   onShowAll: () => void;
 }) {
@@ -39,12 +44,33 @@ export function ActivityLog({
     { orderId, actor },
     { initialNumItems: ADMIN_PAGE_SIZE },
   );
+  const notes = useQuery(
+    api.admin.listOrderNotes,
+    orderId === undefined ? "skip" : { orderId },
+  );
   // Kept, so the heading survives a filter that has no rows.
   const [title, setTitle] = useState<string>();
 
   if (results.length > 0 && results[0].title !== title) {
     setTitle(results[0].title);
   }
+
+  const loading =
+    status === "LoadingFirstPage" ||
+    (orderId !== undefined && notes === undefined);
+  // Older changes may not be loaded yet, so older messages wait for them.
+  const since =
+    status === "Exhausted" ? 0 : (results.at(-1)?.createdAt ?? Infinity);
+  const entries = [
+    ...results.map((event) => ({ ...event, kind: "change" as const })),
+    ...(notes ?? [])
+      .filter(
+        (note) =>
+          (actor === undefined || note.side === actor) &&
+          note.createdAt >= since,
+      )
+      .map((note) => ({ ...note, kind: "message" as const })),
+  ].sort((a, b) => b.createdAt - a.createdAt);
 
   return (
     <div className="space-y-4">
@@ -58,7 +84,7 @@ export function ActivityLog({
             onClick={onShowAll}
             type="button"
           >
-            Show all activity
+            {backLabel}
           </button>
         </div>
       )}
@@ -77,29 +103,44 @@ export function ActivityLog({
         ))}
       </div>
 
-      {status === "LoadingFirstPage" ? (
+      {loading ? (
         <p className="text-ink-soft text-sm">Loading activity…</p>
-      ) : results.length === 0 ? (
+      ) : entries.length === 0 ? (
         <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
           No activity
         </p>
       ) : (
         <ul className="space-y-2">
-          {results.map((event) => (
-            <li
-              className="border-line bg-paper space-y-1 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]"
-              key={event._id}
-            >
-              <p className="text-ink-soft">
-                {dateTimeFormat.format(event.createdAt)} · {event.title} ·{" "}
-                {event.businessName} → {event.displayName}
-              </p>
-              <p className="font-semibold">
-                {STATUS_LABELS[event.from]} → {STATUS_LABELS[event.to]}
-              </p>
-              <p>{actorLabel(event.actor)}</p>
-            </li>
-          ))}
+          {entries.map((entry) =>
+            entry.kind === "change" ? (
+              <li
+                className="border-line bg-paper space-y-1 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]"
+                key={entry._id}
+              >
+                <p className="text-ink-soft">
+                  {dateTimeFormat.format(entry.createdAt)} · {entry.title} ·{" "}
+                  {entry.businessName} → {entry.displayName}
+                </p>
+                <p className="font-semibold">
+                  {STATUS_LABELS[entry.from]} → {STATUS_LABELS[entry.to]}
+                </p>
+                <p>{actorLabel(entry.actor)}</p>
+              </li>
+            ) : (
+              <li
+                className="border-line bg-accent-soft space-y-1 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]"
+                key={entry._id}
+              >
+                <p className="text-ink-soft">
+                  {dateTimeFormat.format(entry.createdAt)} · Message
+                </p>
+                <p className="font-semibold">
+                  {entry.senderName} ({actorLabel(entry.side)})
+                </p>
+                <p className="whitespace-pre-wrap">{entry.body}</p>
+              </li>
+            ),
+          )}
         </ul>
       )}
 

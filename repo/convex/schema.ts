@@ -73,7 +73,9 @@ export default defineSchema({
     businessName: v.string(),
     facebookPageUrl: v.string(),
     category: v.string(),
-  }).index("by_user", ["userId"]),
+  })
+    .index("by_user", ["userId"])
+    .searchIndex("search_name", { searchField: "businessName" }),
   sampleVideos: defineTable({
     creatorId: v.id("users"),
     key: v.string(),

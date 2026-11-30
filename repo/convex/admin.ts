@@ -5,7 +5,11 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { approveDelivered } from "./deliveries";
-import { LEDGER_RANGE_DAYS, ORDER_TEXT_MAX_CHARS } from "./lib/config";
+import {
+  ADMIN_PAGE_SIZE,
+  LEDGER_RANGE_DAYS,
+  ORDER_TEXT_MAX_CHARS,
+} from "./lib/config";
 import { ledgerTotals, type LedgerType } from "./lib/ledger";
 import { partialRefundSplit } from "./lib/orderRules";
 import { requireRole } from "./lib/roles";
@@ -58,24 +62,36 @@ async function fallbackName(ctx: QueryCtx, userId: Id<"users">) {
 }
 
 /**
- * All orders, or those in one status, newest first. An empty page if not admin.
+ * All orders, those in one status, or one brand's or creator's (`status` is then
+ * ignored), newest first. An empty page if not admin.
  */
 export const listOrders = query({
   args: {
     status: v.optional(orderStatus),
+    party: v.optional(
+      v.object({
+        side: v.union(v.literal("brand"), v.literal("creator")),
+        userId: v.id("users"),
+      }),
+    ),
     paginationOpts: paginationOptsValidator,
   },
-  handler: async (ctx, { status, paginationOpts }) => {
+  handler: async (ctx, { status, party, paginationOpts }) => {
     if (!(await isAdmin(ctx))) {
       return EMPTY_PAGE;
     }
 
+    const table = ctx.db.query("orders");
     const orders =
-      status === undefined
-        ? ctx.db.query("orders")
-        : ctx.db
-            .query("orders")
-            .withIndex("by_status", (q) => q.eq("status", status));
+      party?.side === "brand"
+        ? table.withIndex("by_brand", (q) => q.eq("brandId", party.userId))
+        : party?.side === "creator"
+          ? table.withIndex("by_creator", (q) =>
+              q.eq("creatorId", party.userId),
+            )
+          : status === undefined
+            ? table
+            : table.withIndex("by_status", (q) => q.eq("status", status));
     const result = await orders.order("desc").paginate(paginationOpts);
     const page = await Promise.all(
       result.page.map(async (order) => {
@@ -100,6 +116,47 @@ export const listOrders = query({
     );
 
     return { ...result, page };
+  },
+});
+
+/**
+ * Creators and then brands whose name matches, at most ADMIN_PAGE_SIZE of each.
+ * Empty for a blank name, null if not admin.
+ */
+export const searchPeople = query({
+  args: { name: v.string() },
+  handler: async (ctx, args) => {
+    if (!(await isAdmin(ctx))) {
+      return null;
+    }
+
+    const name = args.name.trim();
+
+    if (name === "") {
+      return [];
+    }
+
+    const creators = await ctx.db
+      .query("creatorProfiles")
+      .withSearchIndex("search_name", (q) => q.search("displayName", name))
+      .take(ADMIN_PAGE_SIZE);
+    const brands = await ctx.db
+      .query("brandProfiles")
+      .withSearchIndex("search_name", (q) => q.search("businessName", name))
+      .take(ADMIN_PAGE_SIZE);
+
+    return [
+      ...creators.map(({ userId, displayName }) => ({
+        side: "creator" as const,
+        userId,
+        name: displayName,
+      })),
+      ...brands.map(({ userId, businessName }) => ({
+        side: "brand" as const,
+        userId,
+        name: businessName,
+      })),
+    ];
   },
 });
 
@@ -442,6 +499,51 @@ export const listEvents = query({
     );
 
     return { ...result, page };
+  },
+});
+
+/**
+ * The notes between an order's brand and creator, newest first, with who sent
+ * each. Empty if `orderId` is not an order, null if not admin. No user IDs.
+ */
+export const listOrderNotes = query({
+  args: { orderId: v.string() },
+  handler: async (ctx, args) => {
+    if (!(await isAdmin(ctx))) {
+      return null;
+    }
+
+    const orderId = ctx.db.normalizeId("orders", args.orderId);
+    const order = orderId && (await ctx.db.get("orders", orderId));
+
+    if (!order) {
+      return [];
+    }
+
+    const brandName =
+      (await brandProfileOf(ctx, order.brandId))?.businessName ??
+      (await fallbackName(ctx, order.brandId));
+    const creatorName =
+      (await creatorProfileOf(ctx, order.creatorId))?.displayName ??
+      (await fallbackName(ctx, order.creatorId));
+    // Not paginated: an order holds at most MAX_NOTES_PER_ORDER notes.
+    const notes = await ctx.db
+      .query("messages")
+      .withIndex("by_order", (q) => q.eq("orderId", order._id))
+      .order("desc")
+      .collect();
+
+    return notes.map(({ _id, body, createdAt, senderId }) => {
+      const fromBrand = senderId === order.brandId;
+
+      return {
+        _id,
+        body,
+        createdAt,
+        side: fromBrand ? ("brand" as const) : ("creator" as const),
+        senderName: fromBrand ? brandName : creatorName,
+      };
+    });
   },
 });
 
