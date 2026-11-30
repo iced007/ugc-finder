@@ -1,10 +1,12 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
+import type { FunctionArgs } from "convex/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { addEntry, type LedgerType } from "./lib/ledger";
+import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -86,12 +88,15 @@ async function setup() {
 
   const record = (orderId: Id<"orders">, type: LedgerType, amount: number) =>
     t.run((ctx) => addEntry(ctx, orderId, type, amount));
+  const move = (orderId: Id<"orders">, to: OrderStatus, actor: OrderActor) =>
+    t.run((ctx) => transition(ctx, orderId, to, actor));
 
   return {
     t,
     addUser,
     addOrder,
     record,
+    move,
     brandId,
     creatorId,
     admin: t.withIdentity({ subject: adminId }),
@@ -111,6 +116,7 @@ describe("admin lists", () => {
         api.admin.listOrders,
         api.admin.listUsers,
         api.admin.listLedger,
+        api.admin.listEvents,
       ]) {
         expect(await caller.query(list, { paginationOpts })).toEqual(empty);
       }
@@ -304,5 +310,84 @@ describe("listUsers", () => {
       { role: "admin", profile: null },
     ]);
     expect(JSON.stringify(all.page)).not.toContain("secret-key");
+  });
+});
+
+describe("listEvents", () => {
+  // Two orders moved by the creator, the brand and the system.
+  async function moved() {
+    const context = await setup();
+    const { addOrder, move } = context;
+    const first = await addOrder("in_progress");
+    const second = await addOrder("delivered");
+    await move(first, "draft_submitted", "creator");
+    await move(second, "approved", "brand");
+    await move(second, "paid_out", "system");
+    await move(first, "draft_approved", "brand");
+    const list = async (
+      args: Omit<
+        FunctionArgs<typeof api.admin.listEvents>,
+        "paginationOpts"
+      > = {},
+    ) =>
+      (
+        await context.admin.query(api.admin.listEvents, {
+          ...args,
+          paginationOpts,
+        })
+      ).page;
+
+    return { ...context, first, second, list };
+  }
+
+  test("lists every change newest first", async () => {
+    const { first, second, list } = await moved();
+
+    const page = await list();
+
+    expect(page).toMatchObject([
+      { orderId: first, to: "draft_approved", actor: "brand" },
+      { orderId: second, to: "paid_out", actor: "system" },
+      { orderId: second, to: "approved", actor: "brand" },
+      { orderId: first, to: "draft_submitted", actor: "creator" },
+    ]);
+    expect(page[3]).toEqual({
+      _id: expect.any(String),
+      createdAt: expect.any(Number),
+      orderId: first,
+      from: "in_progress",
+      to: "draft_submitted",
+      actor: "creator",
+      title: "Face wash review",
+      // No brand profile, so the username stands in.
+      businessName: "shop",
+      displayName: "Rima",
+    });
+  });
+
+  test("filters by actor, by order and by both", async () => {
+    const { first, list } = await moved();
+
+    expect(await list({ actor: "system" })).toMatchObject([
+      { actor: "system" },
+    ]);
+    expect(await list({ orderId: first })).toMatchObject([
+      { orderId: first, actor: "brand" },
+      { orderId: first, actor: "creator" },
+    ]);
+    expect(await list({ orderId: first, actor: "brand" })).toMatchObject([
+      { orderId: first, actor: "brand" },
+    ]);
+  });
+
+  test("is an empty page for a malformed order ID", async () => {
+    const { admin } = await moved();
+
+    expect(
+      await admin.query(api.admin.listEvents, {
+        orderId: "not-an-id",
+        paginationOpts,
+      }),
+    ).toEqual({ page: [], isDone: true, continueCursor: "" });
   });
 });

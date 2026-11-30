@@ -144,7 +144,9 @@ export default defineSchema({
       v.literal("system"),
     ),
     createdAt: v.number(),
-  }).index("by_order", ["orderId"]),
+  })
+    .index("by_order", ["orderId"])
+    .index("by_actor", ["actor"]),
   shipments: defineTable({
     orderId: v.id("orders"),
     courier: v.union(

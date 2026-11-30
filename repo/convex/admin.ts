@@ -343,6 +343,108 @@ export const resolveDispute = mutation({
   },
 });
 
+function eventsQuery(
+  ctx: QueryCtx,
+  orderId?: Id<"orders">,
+  actor?: Doc<"orderEvents">["actor"],
+) {
+  const events = ctx.db.query("orderEvents");
+
+  if (orderId !== undefined) {
+    const ofOrder = events
+      .withIndex("by_order", (q) => q.eq("orderId", orderId))
+      .order("desc");
+
+    // The one allowed .filter: an order has few events.
+    return actor === undefined
+      ? ofOrder
+      : ofOrder.filter((q) => q.eq(q.field("actor"), actor));
+  }
+
+  return actor === undefined
+    ? events.order("desc")
+    : events.withIndex("by_actor", (q) => q.eq("actor", actor)).order("desc");
+}
+
+/** Runs `load` only once for each key. */
+function once<Key, Value>(load: (key: Key) => Promise<Value>) {
+  const loaded = new Map<Key, Promise<Value>>();
+
+  return (key: Key) => {
+    const value = loaded.get(key) ?? load(key);
+    loaded.set(key, value);
+    return value;
+  };
+}
+
+/**
+ * Order status changes, newest first: all of them, one actor's or one order's.
+ * An empty page if not admin, or if `orderId` is not an order ID.
+ */
+export const listEvents = query({
+  args: {
+    // A string, so a malformed ID gives an empty page instead of an error.
+    orderId: v.optional(v.string()),
+    actor: v.optional(
+      v.union(
+        v.literal("brand"),
+        v.literal("creator"),
+        v.literal("admin"),
+        v.literal("system"),
+      ),
+    ),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { orderId, actor, paginationOpts }) => {
+    if (!(await isAdmin(ctx))) {
+      return EMPTY_PAGE;
+    }
+
+    const id =
+      orderId === undefined ? undefined : ctx.db.normalizeId("orders", orderId);
+
+    if (id === null) {
+      return EMPTY_PAGE;
+    }
+
+    const result = await eventsQuery(ctx, id, actor).paginate(paginationOpts);
+    const orderOf = once((key: Id<"orders">) => ctx.db.get("orders", key));
+    const briefOf = once((key: Id<"briefs">) => ctx.db.get("briefs", key));
+    const brandNameOf = once(
+      async (key: Id<"users">) =>
+        (await brandProfileOf(ctx, key))?.businessName ??
+        (await fallbackName(ctx, key)),
+    );
+    const creatorNameOf = once(
+      async (key: Id<"users">) =>
+        (await creatorProfileOf(ctx, key))?.displayName ??
+        (await fallbackName(ctx, key)),
+    );
+    const page = await Promise.all(
+      result.page.map(async (event) => {
+        const order = await orderOf(event.orderId);
+        const brief = order && (await briefOf(order.briefId));
+
+        return {
+          _id: event._id,
+          createdAt: event.createdAt,
+          orderId: event.orderId,
+          from: event.from,
+          to: event.to,
+          actor: event.actor,
+          title: brief?.title ?? "",
+          businessName: order ? await brandNameOf(order.brandId) : "No profile",
+          displayName: order
+            ? await creatorNameOf(order.creatorId)
+            : "No profile",
+        };
+      }),
+    );
+
+    return { ...result, page };
+  },
+});
+
 /** The part of a user's profile the admin list shows, or null. */
 async function profileSummary(ctx: QueryCtx, { _id, role }: Doc<"users">) {
   if (role === "creator") {
