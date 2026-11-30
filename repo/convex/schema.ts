@@ -175,7 +175,9 @@ export default defineSchema({
     // Whole taka.
     amount: v.number(),
     createdAt: v.number(),
-  }).index("by_order", ["orderId"]),
+  })
+    .index("by_order", ["orderId"])
+    .index("by_type", ["type"]),
   deliveries: defineTable({
     orderId: v.id("orders"),
     originalKey: v.string(),

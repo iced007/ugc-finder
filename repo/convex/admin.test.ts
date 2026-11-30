@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
+import { addEntry, type LedgerType } from "./lib/ledger";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -68,12 +69,7 @@ async function setup() {
         status,
         revisionsUsed: 0,
       });
-      await ctx.db.insert("ledgerEntries", {
-        orderId,
-        type: "hold",
-        amount: 999,
-        createdAt: Date.now(),
-      });
+      await addEntry(ctx, orderId, "hold", 999);
       await ctx.db.insert("deliveries", {
         orderId,
         originalKey: "secret-key",
@@ -88,10 +84,14 @@ async function setup() {
       return orderId;
     });
 
+  const record = (orderId: Id<"orders">, type: LedgerType, amount: number) =>
+    t.run((ctx) => addEntry(ctx, orderId, type, amount));
+
   return {
     t,
     addUser,
     addOrder,
+    record,
     brandId,
     creatorId,
     admin: t.withIdentity({ subject: adminId }),
@@ -107,10 +107,89 @@ describe("admin lists", () => {
     const empty = { page: [], isDone: true, continueCursor: "" };
 
     for (const caller of [brand, creator, t]) {
-      for (const list of [api.admin.listOrders, api.admin.listUsers]) {
+      for (const list of [
+        api.admin.listOrders,
+        api.admin.listUsers,
+        api.admin.listLedger,
+      ]) {
         expect(await caller.query(list, { paginationOpts })).toEqual(empty);
       }
+      expect(await caller.query(api.admin.ledgerSummary, {})).toBeNull();
     }
+  });
+});
+
+describe("ledger", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("totals a posted order and a declined one", async () => {
+    const { admin, addOrder, record } = await setup();
+    const posted = await addOrder("live_period");
+    await record(posted, "release", 399);
+    await record(posted, "fee", 100);
+    await record(await addOrder("declined"), "refund", 999);
+
+    expect(await admin.query(api.admin.ledgerSummary, {})).toEqual({
+      paidIn: 1998,
+      released: 399,
+      fees: 100,
+      refunded: 999,
+      heldNow: 500,
+      orders: 2,
+    });
+  });
+
+  test("counts old entries only in ranges that reach them", async () => {
+    // Faked before setup: a clock faked after the first write is not seen.
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now - 10 * 24 * 60 * 60 * 1000);
+    const { admin, addOrder } = await setup();
+    await addOrder("in_progress");
+    vi.setSystemTime(now);
+    await addOrder("in_progress");
+    const summary = (days?: number) =>
+      admin.query(api.admin.ledgerSummary, { days });
+
+    const both = { paidIn: 1998, orders: 2, heldNow: 1998 };
+    expect(await summary()).toMatchObject(both);
+    expect(await summary(30)).toMatchObject(both);
+    expect(await summary(7)).toMatchObject({
+      paidIn: 999,
+      orders: 1,
+      heldNow: 1998,
+    });
+    await expect(summary(5)).rejects.toThrow("Unknown range.");
+  });
+
+  test("lists one type of entry, newest first", async () => {
+    const { admin, addOrder, record } = await setup();
+    const older = await addOrder("live_period");
+    await record(older, "fee", 100);
+    const newer = await addOrder("completed");
+    await record(newer, "fee", 200);
+
+    const { page } = await admin.query(api.admin.listLedger, {
+      type: "fee",
+      paginationOpts,
+    });
+    const all = await admin.query(api.admin.listLedger, { paginationOpts });
+
+    expect(page).toEqual(
+      [
+        { orderId: newer, amount: 200, status: "completed" },
+        { orderId: older, amount: 100, status: "live_period" },
+      ].map((row) => ({
+        ...row,
+        _id: expect.any(String),
+        type: "fee",
+        createdAt: expect.any(Number),
+        title: "Face wash review",
+      })),
+    );
+    expect(all.page).toHaveLength(4);
   });
 });
 

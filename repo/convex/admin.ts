@@ -4,12 +4,15 @@ import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { ledgerTotals } from "./lib/ledger";
+import { LEDGER_RANGE_DAYS } from "./lib/config";
+import { ledgerTotals, type LedgerType } from "./lib/ledger";
 import { requireRole } from "./lib/roles";
 import { orderStatus } from "./schema";
 
 // usePaginatedQuery cannot take null, so non-admins get a finished page.
 const EMPTY_PAGE = { page: [], isDone: true, continueCursor: "" };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function isAdmin(ctx: QueryCtx) {
   const userId = await getAuthUserId<"users">(ctx);
@@ -78,6 +81,97 @@ export const listOrders = query({
             brand?.businessName ?? (await fallbackName(ctx, order.brandId)),
           displayName:
             creator?.displayName ?? (await fallbackName(ctx, order.creatorId)),
+        };
+      }),
+    );
+
+    return { ...result, page };
+  },
+});
+
+/**
+ * Money totals over the last `days` days, or all time when missing, or null if
+ * not admin. `heldNow` is always all time.
+ */
+export const ledgerSummary = query({
+  args: { days: v.optional(v.number()) },
+  handler: async (ctx, { days }) => {
+    if (!(await isAdmin(ctx))) {
+      return null;
+    }
+
+    if (
+      days !== undefined &&
+      !LEDGER_RANGE_DAYS.some((range) => range === days)
+    ) {
+      throw new ConvexError("Unknown range.");
+    }
+
+    const since = days === undefined ? 0 : Date.now() - days * DAY_MS;
+    const all = await ctx.db.query("ledgerEntries").collect();
+    const inRange = all.filter((entry) => entry.createdAt >= since);
+    const sum = (entries: typeof all, type: LedgerType) =>
+      entries
+        .filter((entry) => entry.type === type)
+        .reduce((total, entry) => total + entry.amount, 0);
+    const holds = inRange.filter((entry) => entry.type === "hold");
+
+    return {
+      paidIn: sum(inRange, "hold"),
+      fees: sum(inRange, "fee"),
+      released: sum(inRange, "release"),
+      refunded: sum(inRange, "refund"),
+      orders: new Set(holds.map((entry) => entry.orderId)).size,
+      heldNow:
+        sum(all, "hold") -
+        sum(all, "release") -
+        sum(all, "fee") -
+        sum(all, "refund"),
+    };
+  },
+});
+
+/**
+ * Ledger entries, or those of one type, newest first. An empty page if not
+ * admin.
+ */
+export const listLedger = query({
+  args: {
+    type: v.optional(
+      v.union(
+        v.literal("hold"),
+        v.literal("release"),
+        v.literal("fee"),
+        v.literal("refund"),
+      ),
+    ),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { type, paginationOpts }) => {
+    if (!(await isAdmin(ctx))) {
+      return EMPTY_PAGE;
+    }
+
+    const entries =
+      type === undefined
+        ? ctx.db.query("ledgerEntries")
+        : ctx.db
+            .query("ledgerEntries")
+            .withIndex("by_type", (q) => q.eq("type", type));
+    const result = await entries.order("desc").paginate(paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (entry) => {
+        const order = await ctx.db.get("orders", entry.orderId);
+        const brief = order && (await ctx.db.get("briefs", order.briefId));
+
+        return {
+          _id: entry._id,
+          type: entry.type,
+          amount: entry.amount,
+          createdAt: entry.createdAt,
+          orderId: entry.orderId,
+          title: brief?.title ?? "",
+          status: order?.status,
         };
       }),
     );

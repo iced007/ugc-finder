@@ -6,6 +6,7 @@ import {
   CreatorReviewList,
   type ReviewTab,
 } from "@/components/admin/CreatorReviewList";
+import { LedgerView } from "@/components/admin/LedgerView";
 import { OrderList } from "@/components/admin/OrderList";
 import { RemovalReportList } from "@/components/admin/RemovalReportList";
 import { UserList } from "@/components/admin/UserList";
@@ -23,6 +24,7 @@ const ICON_PATHS = {
   orders: "M6 4h12v16H6zM9 9h6m-6 4h6m-6 4h3",
   users:
     "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10c0-4 3-6 7-6s7 2 7 6m1-10a3 3 0 0 0 0-6m2 16c0-3-1-4.500-3-5.500",
+  ledger: "M3 6h18v12H3zm9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
 };
 
 function Icon({
@@ -48,7 +50,7 @@ function Icon({
   );
 }
 
-type View = ReviewTab | "orders" | "removals" | "users";
+type View = ReviewTab | "ledger" | "orders" | "removals" | "users";
 
 const SECTIONS: {
   title: string;
@@ -80,6 +82,11 @@ const SECTIONS: {
     title: "User Management",
     menu: "Users",
     items: [{ id: "users", label: "All users" }],
+  },
+  {
+    title: "Money",
+    menu: "Money",
+    items: [{ id: "ledger", label: "Ledger" }],
   },
 ];
 
@@ -216,7 +223,9 @@ export function AdminDashboard() {
           </div>
         ) : (
           <div className="mx-auto max-w-5xl">
-            {view === "orders" ? (
+            {view === "ledger" ? (
+              <LedgerView />
+            ) : view === "orders" ? (
               <OrderList />
             ) : view === "users" ? (
               <UserList />
