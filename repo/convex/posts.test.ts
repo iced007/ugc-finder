@@ -1,10 +1,11 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { PROOF_MAX_BYTES } from "./lib/config";
+import { ledgerTotals } from "./lib/ledger";
 import { confirmPost } from "./posts";
 import schema from "./schema";
 
@@ -184,6 +185,7 @@ describe("insertPost", () => {
     const allow = internal.posts.allowProofUpload;
     const image = {
       orderId,
+      kind: "proof" as const,
       contentType: "image/webp",
       sizeBytes: PROOF_MAX_BYTES,
     };
@@ -278,6 +280,10 @@ describe("getForOrder", () => {
       status: "live",
       brandConfirmedAt: undefined,
       proofCount: 2,
+      insightsAt: undefined,
+      insightsCount: 0,
+      removedAt: undefined,
+      removalCount: 0,
     };
     expect(await creator.query(query, { orderId })).toEqual({
       creatorPlatforms,
@@ -293,5 +299,161 @@ describe("getForOrder", () => {
       expect(await caller.query(query, { orderId })).toBeNull();
     }
     expect(await brand.query(query, { orderId: "bad-id" })).toBeNull();
+  });
+});
+
+describe("live period", () => {
+  // A confirmed post, with the clock still inside its live period.
+  async function setupLive() {
+    const base = await setup();
+    const { t, brand, creator, orderId, post, posts } = base;
+    await creator.mutation(internal.posts.insertPost, post);
+    await brand.mutation(api.posts.confirm, { orderId });
+    const liveUntil = (await posts())[0].liveUntil!;
+
+    return {
+      ...base,
+      endLivePeriod: () => vi.setSystemTime(liveUntil),
+      insights: { orderId, keys: [`orders/${orderId}/insights/a.png`] },
+      removal: { orderId, keys: [`orders/${orderId}/removal/a.png`] },
+      money: () => t.run((ctx) => ledgerTotals(ctx, orderId)),
+      lastEntries: () =>
+        t.run(async (ctx) =>
+          (await ctx.db.query("ledgerEntries").collect())
+            .slice(3)
+            .map(({ type, amount }) => [type, amount]),
+        ),
+    };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("insights are taken only after the live period", async () => {
+    const { creator, insights, endLivePeriod, posts, order } =
+      await setupLive();
+    const save = internal.posts.saveInsights;
+
+    await expect(creator.mutation(save, insights)).rejects.toThrow(
+      "Send your insights after the live period ends.",
+    );
+    endLivePeriod();
+    await expect(
+      creator.mutation(save, { ...insights, keys: [] }),
+    ).rejects.toThrow("Add 1 to 3 screenshots.");
+    await creator.mutation(save, insights);
+
+    expect(await posts()).toMatchObject([
+      {
+        insightsKeys: insights.keys,
+        insightsAt: expect.any(Number),
+        status: "live",
+      },
+    ]);
+    expect((await order())?.status).toBe("live_period");
+    await expect(creator.mutation(save, insights)).rejects.toThrow(
+      "You already sent your insights.",
+    );
+  });
+
+  test("completion needs insights and releases the rest", async () => {
+    const live = await setupLive();
+    const { brand, creator, orderId, insights, posts, order } = live;
+    const complete = () => brand.mutation(api.posts.complete, { orderId });
+    live.endLivePeriod();
+
+    await expect(complete()).rejects.toThrow(
+      "The creator hasn't sent the insights yet.",
+    );
+    await creator.mutation(internal.posts.saveInsights, insights);
+    await expect(
+      creator.mutation(api.posts.complete, { orderId }),
+    ).rejects.toThrow("You do not have permission to do that.");
+    await complete();
+
+    expect(await live.lastEntries()).toEqual([
+      ["release", 400],
+      ["fee", 100],
+    ]);
+    expect((await live.money()).remaining).toBe(0);
+    expect((await order())?.status).toBe("completed");
+    expect((await posts())[0].status).toBe("completed");
+  });
+
+  test("an early removal report refunds what is still held", async () => {
+    const live = await setupLive();
+    const { brand, orderId, removal, posts, order } = live;
+
+    await brand.mutation(internal.posts.saveRemoval, removal);
+
+    expect(await live.lastEntries()).toEqual([["refund", 500]]);
+    expect((await order())?.status).toBe("removed_early");
+    expect(await posts()).toMatchObject([
+      {
+        status: "removed_early",
+        removalKeys: removal.keys,
+        removedAt: expect.any(Number),
+      },
+    ]);
+    expect(await brand.query(api.posts.getForOrder, { orderId })).toMatchObject(
+      { post: { removalCount: 1, insightsCount: 0 } },
+    );
+  });
+
+  test("removal and insights each have their own caller and time", async () => {
+    const live = await setupLive();
+    const { t, addUser, brand, creator, orderId, insights, removal } = live;
+    const { saveInsights, saveRemoval, allowProofUpload } = internal.posts;
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const image = { orderId, contentType: "image/png", sizeBytes: 10 };
+    const denied = "You do not have permission to do that.";
+
+    await expect(creator.mutation(saveRemoval, removal)).rejects.toThrow(
+      denied,
+    );
+    await expect(other.mutation(saveRemoval, removal)).rejects.toThrow(
+      "Order not found.",
+    );
+    await expect(
+      brand.mutation(saveRemoval, { ...removal, keys: insights.keys }),
+    ).rejects.toThrow("does not belong");
+    await brand.mutation(allowProofUpload, { ...image, kind: "removal" });
+    await expect(
+      creator.mutation(allowProofUpload, { ...image, kind: "insights" }),
+    ).rejects.toThrow("after the live period ends");
+
+    live.endLivePeriod();
+
+    await expect(brand.mutation(saveInsights, insights)).rejects.toThrow(
+      denied,
+    );
+    await expect(brand.mutation(saveRemoval, removal)).rejects.toThrow(
+      "The live period has ended",
+    );
+    await creator.mutation(allowProofUpload, { ...image, kind: "insights" });
+    expect((await live.order())?.status).toBe("live_period");
+  });
+
+  // Only refusals: signing a URL needs R2 credentials.
+  test("getProofUrl refuses outsiders and missing screenshots", async () => {
+    const { t, addUser, brand, orderId } = await setupLive();
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const refused = "This screenshot is not available.";
+    const get = api.posts.getProofUrl;
+    const first = { orderId, kind: "proof" as const, index: 0 };
+
+    for (const caller of [t, other]) {
+      await expect(caller.action(get, first)).rejects.toThrow(refused);
+    }
+    for (const missing of [
+      { ...first, index: 2 },
+      { ...first, kind: "insights" as const },
+    ]) {
+      await expect(brand.action(get, missing)).rejects.toThrow(refused);
+    }
   });
 });

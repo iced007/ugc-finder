@@ -68,6 +68,92 @@ async function requireOrderToPost(ctx: QueryCtx, orderId: Id<"orders">) {
   return { user, order };
 }
 
+const proofKind = v.union(
+  v.literal("proof"),
+  v.literal("insights"),
+  v.literal("removal"),
+);
+
+type ProofKind = typeof proofKind.type;
+
+/** Throws unless the caller is this order's `role` and its post is live. */
+async function requireLivePost(
+  ctx: QueryCtx,
+  orderId: Id<"orders">,
+  role: "creator" | "brand",
+) {
+  const user = await requireRole(ctx, [role]);
+  const order = await ctx.db.get("orders", orderId);
+  const ownerId = role === "creator" ? order?.creatorId : order?.brandId;
+
+  if (order === null || ownerId !== user._id) {
+    throw new ConvexError("Order not found.");
+  }
+
+  const post = await postOf(ctx, orderId);
+
+  if (order.status !== "live_period" || post?.liveUntil === undefined) {
+    throw new ConvexError("This post is not in its live period.");
+  }
+
+  return { order, post, liveUntil: post.liveUntil };
+}
+
+/** The post, if its creator may send insights for it now. */
+async function requireInsightsDue(ctx: QueryCtx, orderId: Id<"orders">) {
+  const { post, liveUntil } = await requireLivePost(ctx, orderId, "creator");
+
+  if (Date.now() < liveUntil) {
+    throw new ConvexError("Send your insights after the live period ends.");
+  }
+  if (post.insightsAt !== undefined) {
+    throw new ConvexError("You already sent your insights.");
+  }
+
+  return post;
+}
+
+/** The post, if its brand may still report it removed. */
+async function requireRemovable(ctx: QueryCtx, orderId: Id<"orders">) {
+  const { post, liveUntil } = await requireLivePost(ctx, orderId, "brand");
+
+  if (Date.now() >= liveUntil) {
+    throw new ConvexError(
+      "The live period has ended, so the post can't be reported removed.",
+    );
+  }
+
+  return post;
+}
+
+/** Throws unless these are 1 to the limit of this order's `kind` uploads. */
+function checkKeys(orderId: Id<"orders">, kind: ProofKind, keys: string[]) {
+  if (keys.length < 1 || keys.length > MAX_PROOF_IMAGES) {
+    throw new ConvexError(`Add 1 to ${MAX_PROOF_IMAGES} screenshots.`);
+  }
+  if (new Set(keys).size !== keys.length) {
+    throw new ConvexError("Add each screenshot only once.");
+  }
+  const prefix = `orders/${orderId}/${kind}/`;
+  if (!keys.every((key) => key.startsWith(prefix))) {
+    throw new ConvexError("A screenshot does not belong to this order.");
+  }
+}
+
+/** Throws unless every screenshot has arrived in R2. */
+async function requireUploaded(keys: string[]) {
+  // Capped so a long list costs nothing; `checkKeys` rejects it.
+  for (const key of keys.slice(0, MAX_PROOF_IMAGES)) {
+    const { status } = await headObject(key);
+
+    if (status !== 200) {
+      throw new ConvexError(
+        "A screenshot did not upload. Please add it again.",
+      );
+    }
+  }
+}
+
 /** The trimmed link, or a thrown reason why it is not a post on `platform`. */
 function checkPostUrl(value: string, platform: Platform) {
   const postUrl = value.trim();
@@ -90,15 +176,24 @@ function checkPostUrl(value: string, platform: Platform) {
   return postUrl;
 }
 
-/** Throws unless the order's creator may upload this screenshot now. */
+/**
+ * Throws unless the caller may upload this screenshot now: `proof` and
+ * `insights` come from the creator, `removal` from the brand.
+ */
 export const allowProofUpload = internalMutation({
   args: {
     orderId: v.id("orders"),
+    kind: proofKind,
     contentType: v.string(),
     sizeBytes: v.number(),
   },
-  handler: async (ctx, { orderId, contentType, sizeBytes }) => {
-    await requireOrderToPost(ctx, orderId);
+  handler: async (ctx, { orderId, kind, contentType, sizeBytes }) => {
+    const requireTurn = {
+      proof: requireOrderToPost,
+      insights: requireInsightsDue,
+      removal: requireRemovable,
+    };
+    await requireTurn[kind](ctx, orderId);
 
     if (!(PROOF_CONTENT_TYPES as readonly string[]).includes(contentType)) {
       throw new ConvexError("Upload a JPG, PNG or WebP image.");
@@ -134,16 +229,7 @@ export const insertPost = internalMutation({
     }
     const url = checkPostUrl(postUrl, platform);
 
-    if (proofKeys.length < 1 || proofKeys.length > MAX_PROOF_IMAGES) {
-      throw new ConvexError(`Add 1 to ${MAX_PROOF_IMAGES} screenshots.`);
-    }
-    if (new Set(proofKeys).size !== proofKeys.length) {
-      throw new ConvexError("Add each screenshot only once.");
-    }
-    const prefix = `orders/${orderId}/proof/`;
-    if (!proofKeys.every((key) => key.startsWith(prefix))) {
-      throw new ConvexError("A screenshot does not belong to this order.");
-    }
+    checkKeys(orderId, "proof", proofKeys);
 
     await ctx.db.insert("posts", {
       orderId,
@@ -154,6 +240,39 @@ export const insertPost = internalMutation({
       status: "live",
     });
     await transition(ctx, orderId, "posted", "creator");
+  },
+});
+
+/** Records the creator's insights screenshots. The status does not change. */
+export const saveInsights = internalMutation({
+  args: { orderId: v.id("orders"), keys: v.array(v.string()) },
+  handler: async (ctx, { orderId, keys }) => {
+    const post = await requireInsightsDue(ctx, orderId);
+    checkKeys(orderId, "insights", keys);
+
+    await ctx.db.patch("posts", post._id, {
+      insightsKeys: keys,
+      insightsAt: Date.now(),
+    });
+  },
+});
+
+/**
+ * Records the brand's report that the post was removed early, which refunds
+ * what is still held.
+ */
+export const saveRemoval = internalMutation({
+  args: { orderId: v.id("orders"), keys: v.array(v.string()) },
+  handler: async (ctx, { orderId, keys }) => {
+    const post = await requireRemovable(ctx, orderId);
+    checkKeys(orderId, "removal", keys);
+
+    await ctx.db.patch("posts", post._id, {
+      removalKeys: keys,
+      removedAt: Date.now(),
+      status: "removed_early",
+    });
+    await transition(ctx, orderId, "removed_early", "brand");
   },
 });
 
@@ -198,6 +317,38 @@ export const confirm = mutation({
 });
 
 /**
+ * Completes a live post's order, which releases the rest of the money. Callers
+ * check who may complete it and that the insights arrived.
+ */
+export async function completePost(
+  ctx: MutationCtx,
+  order: Doc<"orders">,
+  actor: OrderActor,
+) {
+  const post = await postOf(ctx, order._id);
+
+  if (post === null) {
+    throw new Error("Post not found.");
+  }
+
+  await ctx.db.patch("posts", post._id, { status: "completed" });
+  await transition(ctx, order._id, "completed", actor);
+}
+
+export const complete = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const { order, post } = await requireLivePost(ctx, orderId, "brand");
+
+    if (post.insightsAt === undefined) {
+      throw new ConvexError("The creator hasn't sent the insights yet.");
+    }
+
+    await completePost(ctx, order, "brand");
+  },
+});
+
+/**
  * The order's post for its brand or creator, and for the creator the platforms
  * they can post on. Null for anyone else. Screenshot keys stay on the server.
  */
@@ -238,6 +389,10 @@ export const getForOrder = query({
         status: post.status,
         brandConfirmedAt: post.brandConfirmedAt,
         proofCount: post.proofKeys.length,
+        insightsAt: post.insightsAt,
+        insightsCount: post.insightsKeys?.length ?? 0,
+        removedAt: post.removedAt,
+        removalCount: post.removalKeys?.length ?? 0,
       },
     };
   },
@@ -254,6 +409,7 @@ const PROOF_EXTENSIONS: Record<ProofType, string> = {
 export const createProofUploadUrl = action({
   args: {
     orderId: v.id("orders"),
+    kind: proofKind,
     contentType: v.string(),
     sizeBytes: v.number(),
   },
@@ -262,7 +418,7 @@ export const createProofUploadUrl = action({
     await ctx.runMutation(internal.posts.allowProofUpload, args);
 
     const extension = PROOF_EXTENSIONS[args.contentType as ProofType];
-    const key = `orders/${args.orderId}/proof/${crypto.randomUUID()}.${extension}`;
+    const key = `orders/${args.orderId}/${args.kind}/${crypto.randomUUID()}.${extension}`;
     const uploadUrl = await presignPut(key, args.contentType, args.sizeBytes);
 
     return { key, uploadUrl };
@@ -278,18 +434,26 @@ export const submitPost = action({
     proofKeys: v.array(v.string()),
   },
   handler: async (ctx, args): Promise<null> => {
-    // Capped so a long list costs nothing; `insertPost` rejects it.
-    for (const key of args.proofKeys.slice(0, MAX_PROOF_IMAGES)) {
-      const { status } = await headObject(key);
-
-      if (status !== 200) {
-        throw new ConvexError(
-          "A screenshot did not upload. Please add it again.",
-        );
-      }
-    }
-
+    await requireUploaded(args.proofKeys);
     await ctx.runMutation(internal.posts.insertPost, args);
+    return null;
+  },
+});
+
+export const submitInsights = action({
+  args: { orderId: v.id("orders"), keys: v.array(v.string()) },
+  handler: async (ctx, args): Promise<null> => {
+    await requireUploaded(args.keys);
+    await ctx.runMutation(internal.posts.saveInsights, args);
+    return null;
+  },
+});
+
+export const reportRemoval = action({
+  args: { orderId: v.id("orders"), keys: v.array(v.string()) },
+  handler: async (ctx, args): Promise<null> => {
+    await requireUploaded(args.keys);
+    await ctx.runMutation(internal.posts.saveRemoval, args);
     return null;
   },
 });
@@ -312,7 +476,11 @@ export const getForProof = internalQuery({
     const user = userId === null ? null : await ctx.db.get("users", userId);
 
     return {
-      proofKeys: post.proofKeys,
+      keys: {
+        proof: post.proofKeys,
+        insights: post.insightsKeys ?? [],
+        removal: post.removalKeys ?? [],
+      },
       brandId: order.brandId,
       creatorId: order.creatorId,
       viewer: user === null ? null : { userId: user._id, role: user.role },
@@ -327,12 +495,12 @@ export const getForProof = internalQuery({
 export const getProofUrl = action({
   args: {
     orderId: v.id("orders"),
-    kind: v.literal("proof"),
+    kind: proofKind,
     index: v.number(),
   },
   handler: async (
     ctx,
-    { orderId, index },
+    { orderId, kind, index },
   ): Promise<{ url: string; expiresAt: number }> => {
     const found = await ctx.runQuery(internal.posts.getForProof, { orderId });
     const viewer = found?.viewer;
@@ -340,7 +508,7 @@ export const getProofUrl = action({
       viewer?.role === "admin" ||
       (viewer?.role === "brand" && viewer.userId === found?.brandId) ||
       (viewer?.role === "creator" && viewer.userId === found?.creatorId);
-    const key = allowed ? found?.proofKeys[index] : undefined;
+    const key = allowed ? found?.keys[kind][index] : undefined;
 
     if (key === undefined) {
       throw new ConvexError("This screenshot is not available.");

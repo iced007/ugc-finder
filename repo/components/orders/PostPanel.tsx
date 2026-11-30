@@ -2,7 +2,13 @@
 
 import { useAction, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { z } from "zod";
 
 import { api } from "@/convex/_generated/api";
@@ -106,6 +112,82 @@ function Preview({ file }: { file: File }) {
   );
 }
 
+type ProofKind = "proof" | "insights" | "removal";
+
+function taka(amount: number) {
+  return `৳${amount.toLocaleString("en-US")}`;
+}
+
+/** Uploads screenshots one at a time and returns their keys. */
+function useUploadScreenshots(orderId: Id<"orders">) {
+  const createUploadUrl = useAction(api.posts.createProofUploadUrl);
+
+  return async (
+    kind: ProofKind,
+    files: File[],
+    onProgress: (message: string) => void,
+  ) => {
+    const keys: string[] = [];
+    for (const [index, file] of files.entries()) {
+      onProgress(`Uploading screenshot ${index + 1} of ${files.length}…`);
+      const { key, uploadUrl } = await createUploadUrl({
+        orderId,
+        kind,
+        contentType: file.type,
+        sizeBytes: file.size,
+      });
+      await putImage(uploadUrl, file);
+      keys.push(key);
+    }
+    return keys;
+  };
+}
+
+/** A file input for the screenshots, with a preview of each. */
+function ScreenshotPicker({
+  files,
+  disabled,
+  onChoose,
+}: {
+  files: File[];
+  disabled: boolean;
+  onChoose: (files: File[], problem: string | null) => void;
+}) {
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(event.currentTarget.files ?? []);
+    const problem = screenshotProblem(chosen);
+    onChoose(problem === null ? chosen : [], problem);
+  }
+
+  return (
+    <>
+      <label className="block">
+        <span className="text-ink text-sm font-semibold">Screenshots</span>
+        <span className="text-ink-soft mt-1 block text-sm leading-6">
+          1 to {MAX_PROOF_IMAGES} images, up to {MAX_MEGABYTES} MB each.
+        </span>
+        <input
+          accept={PROOF_CONTENT_TYPES.join(",")}
+          className="file:bg-ink file:text-canvas mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold disabled:opacity-50"
+          disabled={disabled}
+          multiple
+          onChange={choose}
+          type="file"
+        />
+      </label>
+      {files.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2">
+          {files.map((file, index) => (
+            <li key={`${index}-${file.name}`}>
+              <Preview file={file} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function SubmitForm({
   orderId,
   platforms,
@@ -113,7 +195,7 @@ function SubmitForm({
   orderId: Id<"orders">;
   platforms: Platform[];
 }) {
-  const createUploadUrl = useAction(api.posts.createProofUploadUrl);
+  const upload = useUploadScreenshots(orderId);
   const submitPost = useAction(api.posts.submitPost);
   const [platform, setPlatform] = useState<string>(platforms[0] ?? "");
   const [link, setLink] = useState("");
@@ -122,13 +204,6 @@ function SubmitForm({
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sending = progress !== null;
-
-  function chooseFiles(event: ChangeEvent<HTMLInputElement>) {
-    const chosen = Array.from(event.currentTarget.files ?? []);
-    const problem = screenshotProblem(chosen);
-    setError(problem);
-    setFiles(problem === null ? chosen : []);
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -140,17 +215,7 @@ function SubmitForm({
     if (!postUrl.success || problem !== null) return;
 
     try {
-      const proofKeys: string[] = [];
-      for (const [index, file] of files.entries()) {
-        setProgress(`Uploading screenshot ${index + 1} of ${files.length}…`);
-        const { key, uploadUrl } = await createUploadUrl({
-          orderId,
-          contentType: file.type,
-          sizeBytes: file.size,
-        });
-        await putImage(uploadUrl, file);
-        proofKeys.push(key);
-      }
+      const proofKeys = await upload("proof", files, setProgress);
       setProgress("Submitting your post…");
       await submitPost({ orderId, platform, postUrl: postUrl.data, proofKeys });
     } catch (caught) {
@@ -202,29 +267,14 @@ function SubmitForm({
           value={link}
         />
       </label>
-      <label className="block">
-        <span className="text-ink text-sm font-semibold">Screenshots</span>
-        <span className="text-ink-soft mt-1 block text-sm leading-6">
-          1 to {MAX_PROOF_IMAGES} images, up to {MAX_MEGABYTES} MB each.
-        </span>
-        <input
-          accept={PROOF_CONTENT_TYPES.join(",")}
-          className="file:bg-ink file:text-canvas mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold disabled:opacity-50"
-          disabled={sending}
-          multiple
-          onChange={chooseFiles}
-          type="file"
-        />
-      </label>
-      {files.length > 0 && (
-        <ul className="grid grid-cols-3 gap-2">
-          {files.map((file, index) => (
-            <li key={`${index}-${file.name}`}>
-              <Preview file={file} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ScreenshotPicker
+        disabled={sending}
+        files={files}
+        onChoose={(chosen, problem) => {
+          setFiles(chosen);
+          setError(problem);
+        }}
+      />
       {progress && <p className="text-ink-soft text-sm">{progress}</p>}
       {error && (
         <p role="alert" className="text-danger text-sm break-words">
@@ -238,11 +288,82 @@ function SubmitForm({
   );
 }
 
+/** The creator's insights, due once the live period has ended. */
+function InsightsForm({ orderId }: { orderId: Id<"orders"> }) {
+  const upload = useUploadScreenshots(orderId);
+  const submitInsights = useAction(api.posts.submitInsights);
+  const [files, setFiles] = useState<File[]>([]);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sending = progress !== null;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const problem = screenshotProblem(files);
+    setError(problem);
+    if (problem !== null) return;
+
+    try {
+      const keys = await upload("insights", files, setProgress);
+      setProgress("Sending your insights…");
+      await submitInsights({ orderId, keys });
+    } catch (caught) {
+      console.error(caught);
+      setError(messageFor(caught));
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  return (
+    <form className="space-y-4" onSubmit={handleSubmit}>
+      <p className="text-ink text-sm leading-6">
+        Add your insights screenshot (views and reach)
+      </p>
+      <ScreenshotPicker
+        disabled={sending}
+        files={files}
+        onChoose={(chosen, problem) => {
+          setFiles(chosen);
+          setError(problem);
+        }}
+      />
+      {progress && <p className="text-ink-soft text-sm">{progress}</p>}
+      {error && (
+        <p role="alert" className="text-danger text-sm break-words">
+          {error}
+        </p>
+      )}
+      <button className={primaryButton} disabled={sending} type="submit">
+        {sending ? "Sending…" : "Send insights"}
+      </button>
+    </form>
+  );
+}
+
+/** Whether `time` has passed, updated when it does. False while unknown. */
+function useHasPassed(time: number | undefined) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (time === undefined) return;
+    const wait = Math.max(0, time - Date.now());
+    const timer = window.setTimeout(() => setNow(Date.now()), wait);
+    return () => window.clearTimeout(timer);
+  }, [time]);
+
+  return time !== undefined && now >= time;
+}
+
 function Screenshots({
   orderId,
+  kind,
+  label,
   count,
 }: {
   orderId: Id<"orders">;
+  kind: ProofKind;
+  label: string;
   count: number;
 }) {
   const getProofUrl = useAction(api.posts.getProofUrl);
@@ -257,7 +378,7 @@ function Screenshots({
     try {
       const signed = await Promise.all(
         Array.from({ length: count }, (_, index) =>
-          getProofUrl({ orderId, kind: "proof", index }),
+          getProofUrl({ orderId, kind, index }),
         ),
       );
       setUrls(signed.map(({ url }) => url));
@@ -278,7 +399,7 @@ function Screenshots({
           onClick={load}
           type="button"
         >
-          {loading ? "Loading…" : "Show screenshots"}
+          {loading ? "Loading…" : `Show ${label}`}
         </button>
       ) : (
         <ul className="space-y-2">
@@ -286,7 +407,7 @@ function Screenshots({
             <li key={url}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed URL */}
               <img
-                alt={`Screenshot ${index + 1} of the post`}
+                alt={`${index + 1} of the ${label}`}
                 className="border-line mx-auto w-full max-w-xs rounded-lg border"
                 src={url}
               />
@@ -334,7 +455,7 @@ function ConfirmPost({
       {asking ? (
         <>
           <p className="text-ink text-sm">
-            Releases ৳{upfront.toLocaleString("en-US")} to the creator
+            Releases {taka(upfront)} to the creator
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
@@ -373,9 +494,148 @@ function ConfirmPost({
   );
 }
 
+/** The brand's final confirmation, which releases the rest of the payment. */
+function CompletePost({
+  orderId,
+  amount,
+}: {
+  orderId: Id<"orders">;
+  amount: number;
+}) {
+  const complete = useMutation(api.posts.complete);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send() {
+    setError(null);
+    setBusy(true);
+    try {
+      await complete({ orderId });
+    } catch (caught) {
+      console.error(caught);
+      setError(messageFor(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <button
+        className={primaryButton}
+        disabled={busy}
+        onClick={send}
+        type="button"
+      >
+        {busy ? "Confirming…" : `Confirm and release ${taka(amount)}`}
+      </button>
+      {error && (
+        <p role="alert" className="text-danger text-sm break-words">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The brand reports the post removed early, with screenshots as proof. */
+function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
+  const upload = useUploadScreenshots(orderId);
+  const reportRemoval = useAction(api.posts.reportRemoval);
+  const timeline = useQuery(api.orders.getTimeline, { orderId });
+  const [step, setStep] = useState<"closed" | "choose" | "confirm">("closed");
+  const [files, setFiles] = useState<File[]>([]);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sending = progress !== null;
+
+  function review() {
+    const problem = screenshotProblem(files);
+    setError(problem);
+    if (problem === null) setStep("confirm");
+  }
+
+  async function send() {
+    setError(null);
+    try {
+      const keys = await upload("removal", files, setProgress);
+      setProgress("Sending your report…");
+      await reportRemoval({ orderId, keys });
+    } catch (caught) {
+      console.error(caught);
+      setError(messageFor(caught));
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  if (step === "closed") {
+    return (
+      <button
+        className={secondaryButton}
+        onClick={() => setStep("choose")}
+        type="button"
+      >
+        Report post removed
+      </button>
+    );
+  }
+
+  return (
+    <div className="border-line space-y-4 border-t pt-4">
+      <ScreenshotPicker
+        disabled={sending || step === "confirm"}
+        files={files}
+        onChoose={(chosen, problem) => {
+          setFiles(chosen);
+          setError(problem);
+        }}
+      />
+      {step === "confirm" && timeline && (
+        <p className="text-ink text-sm">
+          Refunds {taka(timeline.money.remaining)} to you
+        </p>
+      )}
+      {progress && <p className="text-ink-soft text-sm">{progress}</p>}
+      {error && (
+        <p role="alert" className="text-danger text-sm break-words">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button
+          className={primaryButton}
+          disabled={sending || !timeline}
+          onClick={step === "confirm" ? send : review}
+          type="button"
+        >
+          {sending
+            ? "Sending…"
+            : step === "confirm"
+              ? "Yes, report removed"
+              : "Continue"}
+        </button>
+        <button
+          className={secondaryButton}
+          disabled={sending}
+          onClick={() => {
+            // The picker is rebuilt empty after closing.
+            if (step === "choose") setFiles([]);
+            setError(null);
+            setStep(step === "confirm" ? "choose" : "closed");
+          }}
+          type="button"
+        >
+          {step === "confirm" ? "Go back" : "Cancel"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
- * The order's post on both order pages: the creator's submission, then the
- * link and screenshots, and the brand's confirmation.
+ * The order's post on both order pages: the creator's submission, the link and
+ * screenshots, the live period with its two ways out, and how it ended.
  */
 export function PostPanel({
   orderId,
@@ -396,6 +656,7 @@ export function PostPanel({
   const platforms = data?.creatorPlatforms;
   const toSubmit =
     viewer === "creator" && status === "draft_approved" ? platforms : undefined;
+  const ended = useHasPassed(post?.liveUntil);
 
   if (!post && !toSubmit) {
     return null;
@@ -426,7 +687,68 @@ export function PostPanel({
               Live until {dateTimeFormat.format(post.liveUntil)}
             </p>
           )}
-          <Screenshots count={post.proofCount} orderId={orderId} />
+          {status === "completed" && (
+            <p className="text-ink text-sm font-semibold">
+              Post completed. The final payment was released to the creator.
+            </p>
+          )}
+          {status === "removed_early" && post.removedAt !== undefined && (
+            <p className="text-ink text-sm font-semibold">
+              Reported removed on {dateTimeFormat.format(post.removedAt)}. The
+              amount still held was refunded to the brand.
+            </p>
+          )}
+          <Screenshots
+            count={post.proofCount}
+            kind="proof"
+            label="post screenshots"
+            orderId={orderId}
+          />
+          {post.insightsCount > 0 && (
+            <Screenshots
+              count={post.insightsCount}
+              kind="insights"
+              label="insights screenshots"
+              orderId={orderId}
+            />
+          )}
+          {post.removalCount > 0 && (
+            <Screenshots
+              count={post.removalCount}
+              kind="removal"
+              label="removal screenshots"
+              orderId={orderId}
+            />
+          )}
+          {viewer === "creator" &&
+            status === "live_period" &&
+            post.liveUntil !== undefined &&
+            (post.insightsAt !== undefined ? (
+              <p className="text-ink text-sm">
+                Insights sent. Waiting for the brand to confirm.
+              </p>
+            ) : ended ? (
+              <InsightsForm orderId={orderId} />
+            ) : (
+              <p className="text-ink text-sm">
+                Keep the post up until {dateTimeFormat.format(post.liveUntil)}
+              </p>
+            ))}
+          {viewer === "brand" && status === "live_period" && (
+            <>
+              {post.insightsAt !== undefined ? (
+                <CompletePost
+                  amount={splitPayout(price, platformFee).finalRelease}
+                  orderId={orderId}
+                />
+              ) : (
+                <p className="text-ink text-sm">
+                  Waiting for the creator&apos;s insights
+                </p>
+              )}
+              {!ended && <RemovalReport orderId={orderId} />}
+            </>
+          )}
           {viewer === "brand" && status === "posted" && (
             <ConfirmPost
               orderId={orderId}
