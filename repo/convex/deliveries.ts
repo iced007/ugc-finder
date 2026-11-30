@@ -6,6 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
   internalQuery,
+  mutation,
   query,
   type QueryCtx,
 } from "./_generated/server";
@@ -61,6 +62,70 @@ async function requireOwnDelivery(ctx: QueryCtx, deliveryId: Id<"deliveries">) {
   return { delivery, order };
 }
 
+/** Throws unless the caller is the brand of this order. */
+async function requireBrandOrder(ctx: QueryCtx, orderId: Id<"orders">) {
+  const user = await requireRole(ctx, ["brand"]);
+  const order = await ctx.db.get("orders", orderId);
+
+  if (order === null || order.brandId !== user._id) {
+    throw new ConvexError("Order not found.");
+  }
+
+  return { user, order };
+}
+
+/** The order's ID if the caller is its brand or creator, otherwise null. */
+async function findPartyOrderId(ctx: QueryCtx, rawId: string) {
+  const userId = await getAuthUserId<"users">(ctx);
+  const orderId = ctx.db.normalizeId("orders", rawId);
+
+  if (userId === null || orderId === null) {
+    return null;
+  }
+
+  const user = await ctx.db.get("users", userId);
+  const order = await ctx.db.get("orders", orderId);
+  const isParty =
+    (user?.role === "brand" && order?.brandId === userId) ||
+    (user?.role === "creator" && order?.creatorId === userId);
+
+  return isParty ? orderId : null;
+}
+
+/**
+ * Which file of a sent version a viewer may stream, or null for none. Brands
+ * follow the order video table in tech-stack.md section 6; creators and admins
+ * always get the original. Callers check that the viewer belongs to the order.
+ */
+export function deliveryAccess(
+  { status, orderType }: Pick<Doc<"orders">, "status" | "orderType">,
+  viewer: "brand" | "creator" | "admin",
+): "original" | "preview" | null {
+  if (viewer !== "brand") {
+    return "original";
+  }
+
+  switch (status) {
+    case "draft_submitted":
+    case "delivered":
+    case "revision_requested":
+    case "disputed":
+      return "preview";
+    case "draft_approved":
+    case "posted":
+    case "live_period":
+      return orderType === "deliver_to_brand" ? null : "preview";
+    case "approved":
+    case "paid_out":
+      return orderType === "deliver_to_brand" ? "original" : null;
+    case "completed":
+      if (orderType === "deliver_to_brand") return null;
+      return orderType === "both" ? "original" : "preview";
+    default:
+      return null;
+  }
+}
+
 /**
  * Sent versions of an order's video, newest first, for its brand or creator.
  * Null for anyone else. Storage keys stay on the server.
@@ -68,20 +133,9 @@ async function requireOwnDelivery(ctx: QueryCtx, deliveryId: Id<"deliveries">) {
 export const listForOrder = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
-    const orderId = ctx.db.normalizeId("orders", args.orderId);
+    const orderId = await findPartyOrderId(ctx, args.orderId);
 
-    if (userId === null || orderId === null) {
-      return null;
-    }
-
-    const user = await ctx.db.get("users", userId);
-    const order = await ctx.db.get("orders", orderId);
-    const isParty =
-      (user?.role === "brand" && order?.brandId === userId) ||
-      (user?.role === "creator" && order?.creatorId === userId);
-
-    if (!isParty) {
+    if (orderId === null) {
       return null;
     }
 
@@ -98,6 +152,108 @@ export const listForOrder = query({
           durationSeconds: row.durationSeconds,
           createdAt: row.createdAt,
         })),
+    };
+  },
+});
+
+/**
+ * The newest dispute's reason, status and date, for the order's brand or
+ * creator. Null for anyone else, or if there is none.
+ */
+export const disputeForOrder = query({
+  args: { orderId: v.string() },
+  handler: async (ctx, args) => {
+    const orderId = await findPartyOrderId(ctx, args.orderId);
+
+    if (orderId === null) {
+      return null;
+    }
+
+    const dispute = await ctx.db
+      .query("disputes")
+      .withIndex("by_order", (q) => q.eq("orderId", orderId))
+      .order("desc")
+      .first();
+
+    if (dispute === null) {
+      return null;
+    }
+
+    const { reason, status, createdAt } = dispute;
+    return { reason, status, createdAt };
+  },
+});
+
+/** The brand accepts a draft, which the creator then posts. */
+export const approve = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const { order } = await requireBrandOrder(ctx, orderId);
+
+    if (order.status !== "draft_submitted") {
+      throw new ConvexError("This draft is not waiting for your review.");
+    }
+
+    await transition(ctx, orderId, "draft_approved", "brand");
+  },
+});
+
+export const openDispute = mutation({
+  args: { orderId: v.id("orders"), reason: v.string() },
+  handler: async (ctx, args) => {
+    const { user, order } = await requireBrandOrder(ctx, args.orderId);
+    const reason = args.reason.trim();
+
+    if (reason === "") {
+      throw new ConvexError("Write the reason for the dispute.");
+    }
+    if (reason.length > ORDER_TEXT_MAX_CHARS) {
+      throw new ConvexError(
+        `The reason must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
+      );
+    }
+
+    await ctx.db.insert("disputes", {
+      orderId: order._id,
+      openedBy: user._id,
+      fromStatus: order.status,
+      reason,
+      status: "open",
+      createdAt: Date.now(),
+    });
+    // Throws for a status that cannot be disputed, which undoes the insert.
+    await transition(ctx, order._id, "disputed", "brand");
+  },
+});
+
+/**
+ * A sent version, its order's access fields and the caller (null if signed
+ * out), or null if there is no such version. No role check here:
+ * `getPlaybackUrl` decides access.
+ */
+export const getForPlayback = internalQuery({
+  args: { deliveryId: v.id("deliveries") },
+  handler: async (ctx, { deliveryId }) => {
+    const delivery = await ctx.db.get("deliveries", deliveryId);
+
+    if (delivery?.status !== "ready") {
+      return null;
+    }
+
+    const order = await ctx.db.get("orders", delivery.orderId);
+
+    if (order === null) {
+      return null;
+    }
+
+    const userId = await getAuthUserId<"users">(ctx);
+    const user = userId === null ? null : await ctx.db.get("users", userId);
+    const { status, orderType, brandId, creatorId } = order;
+
+    return {
+      delivery,
+      order: { status, orderType, brandId, creatorId },
+      viewer: user === null ? null : { userId: user._id, role: user.role },
     };
   },
 });

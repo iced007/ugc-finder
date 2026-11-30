@@ -3,7 +3,9 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { action } from "./_generated/server";
-import { headObject, presignPut } from "./lib/r2";
+import { deliveryAccess } from "./deliveries";
+import { PLAYBACK_URL_TTL_SECONDS } from "./lib/config";
+import { headObject, presignGet, presignPut } from "./lib/r2";
 
 export const createUploadUrl = action({
   args: {
@@ -50,5 +52,44 @@ export const confirmUpload = action({
 
     await ctx.runMutation(internal.deliveries.submit, { deliveryId });
     return null;
+  },
+});
+
+/**
+ * A short-lived URL to stream a sent version, for the order's brand and creator
+ * and for admins. `deliveryAccess` decides which file each may see, if any.
+ */
+export const getPlaybackUrl = action({
+  args: { deliveryId: v.id("deliveries") },
+  handler: async (
+    ctx,
+    { deliveryId },
+  ): Promise<{ url: string; expiresAt: number }> => {
+    const found = await ctx.runQuery(internal.deliveries.getForPlayback, {
+      deliveryId,
+    });
+    let file: ReturnType<typeof deliveryAccess> = null;
+
+    if (found !== null && found.viewer !== null) {
+      const { order, viewer } = found;
+      const isParty =
+        (viewer.role === "brand" && viewer.userId === order.brandId) ||
+        (viewer.role === "creator" && viewer.userId === order.creatorId);
+
+      if (viewer.role !== undefined && (viewer.role === "admin" || isParty)) {
+        file = deliveryAccess(order, viewer.role);
+      }
+    }
+
+    if (found === null || file === null) {
+      throw new ConvexError("This video is not available.");
+    }
+
+    // Taken before signing, so it is never later than the real expiry.
+    const expiresAt = Date.now() + PLAYBACK_URL_TTL_SECONDS * 1000;
+    const { originalKey, previewKey } = found.delivery;
+    const key = file === "original" ? originalKey : previewKey;
+
+    return { url: await presignGet(key), expiresAt };
   },
 });

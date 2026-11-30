@@ -11,8 +11,14 @@ type Playback = { url: string; attempt: number } | { error: string };
 
 const PLAYBACK_FAILED = "Could not play this video. Reload the page to retry.";
 
-function Player({ sampleId }: { sampleId: Id<"sampleVideos"> }) {
-  const getPlaybackUrl = useAction(api.sampleActions.getPlaybackUrl);
+/** Exactly one of a sample or an order's delivery. */
+type Source =
+  | { sampleId: Id<"sampleVideos">; deliveryId?: never }
+  | { deliveryId: Id<"deliveries">; sampleId?: never };
+
+function Player({ sampleId, deliveryId }: Source) {
+  const getSampleUrl = useAction(api.sampleActions.getPlaybackUrl);
+  const getDeliveryUrl = useAction(api.deliveryActions.getPlaybackUrl);
   const { isLoading, isAuthenticated } = useConvexAuth();
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -23,7 +29,12 @@ function Player({ sampleId }: { sampleId: Id<"sampleVideos"> }) {
     if (isLoading) return;
     let cancelled = false;
 
-    getPlaybackUrl({ sampleId }).then(
+    const request =
+      deliveryId === undefined
+        ? getSampleUrl({ sampleId })
+        : getDeliveryUrl({ deliveryId });
+
+    request.then(
       ({ url }) => {
         if (!cancelled) setPlayback({ url, attempt });
       },
@@ -39,7 +50,15 @@ function Player({ sampleId }: { sampleId: Id<"sampleVideos"> }) {
     return () => {
       cancelled = true;
     };
-  }, [getPlaybackUrl, sampleId, isLoading, isAuthenticated, attempt]);
+  }, [
+    getSampleUrl,
+    getDeliveryUrl,
+    sampleId,
+    deliveryId,
+    isLoading,
+    isAuthenticated,
+    attempt,
+  ]);
 
   // The URL may have expired, so ask for a fresh one, but only once.
   function handleError() {
@@ -77,7 +96,7 @@ function Player({ sampleId }: { sampleId: Id<"sampleVideos"> }) {
   );
 }
 
-export function SignedVideo({ sampleId }: { sampleId: Id<"sampleVideos"> }) {
-  // Keyed so that a different sample starts with fresh state.
-  return <Player key={sampleId} sampleId={sampleId} />;
+export function SignedVideo(source: Source) {
+  // Keyed so that a different video starts with fresh state.
+  return <Player key={source.sampleId ?? source.deliveryId} {...source} />;
 }
