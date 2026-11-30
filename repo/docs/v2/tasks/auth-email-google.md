@@ -9,9 +9,9 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 - **Sign-in is email or Google.** The username is a unique handle (shown in the app, pre-fills the profile name), not a sign-in identifier. Old username-only accounts (no `email`) sign in through the existing username-password form behind "Signed up with a username?". Username sign-in for email accounts was dropped (see A.2): Convex Auth's Next.js sign-in proxy cannot be called with a request built on the server, and the other ways would expose emails or rely on undocumented internals.
 - **Usernames.** `USERNAME_MIN_CHARS` to `USERNAME_MAX_CHARS` long, letters, digits and `_`, stored lowercase, unique. Email sign-up checks availability live and keeps the username in `sessionStorage`; `/validate-email` saves it with `users.setUsername`, because the link has to be opened in the same browser. Google sign-ups, and anyone whose username is still missing, pick one on `/onboarding` before the role.
 - **Email sending.** Resend through the `@convex-dev/resend` component (the one new dependency). Convex env: `RESEND_API_KEY`, `SENDER_EMAIL` (on a domain verified in Resend), `SENDER_NAME`, `SITE_URL`. Only the sign-up validation link and the password reset link are sent, with Convex Auth's built-in text.
-- **Links, not codes.** Sign-in works only after the validation link is opened. Links work only in the browser that started the flow, and reset links expire after 10 minutes (built in). Pages that open from a link say this in plain words, because many people open mail in the Gmail app, which uses its own browser (limitations.md L.2).
+- **Links, not codes.** Sign-in works only after the validation link is opened. Links work only in the browser that started the flow, and reset links expire after 10 minutes (built in). Pages that open from a link say this in plain words, because many people open mail in the Gmail app, which uses its own browser (to-do-list.md L.2).
 - **Email on `users`.** `users` gains `email?` and `name?`. Email + Password users get `email` copied from the email component after sign-up. Google users get `email` only when Google marks it verified, and `name` from Google.
-- **No account linking.** A Google user and an email user with the same address are separate users (limitations.md L.3).
+- **No account linking.** A Google user and an email user with the same address are separate users (to-do-list.md L.3).
 - **Pre-fill.** When there is no profile yet, the username fills `businessName` (brand) or `displayName` (creator) in the profile form. It is saved only when the user saves the form.
 - **Profile status and badge.** `users.profileStatus` returns `null` when signed out, otherwise one of:
   - `incomplete`: no role; or a brand with no saved profile; or a creator with no saved profile or no `ready` sample. Blinking dot, "Complete your profile".
@@ -26,17 +26,17 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 **Goal:** the project docs describe the new auth design, so later tasks are not blocked by the "fixed stack" rule.
 
-**Reads:** this file (decisions); AGENTS.md ("Fixed stack"); tech-stack.md sections 1, 3, 4, 5 (`users`); docs/v2/limitations.md (L.1 format); docs/v2/roadmap.md line 37
+**Reads:** this file (decisions); AGENTS.md ("Fixed stack"); tech-stack.md sections 1, 3, 4, 5 (`users`); docs/v2/to-do-list.md (L.1 format); docs/v2/roadmap.md line 37
 
-**Build:** AGENTS.md stack line; tech-stack section 1 (Auth row, new Email row), section 3 (the decisions, marked planned), section 4 (`USERNAME_MIN_CHARS` 3, `USERNAME_MAX_CHARS` 30), section 5 (`users`: `email?`, `name?`, index `by_username`); limitations.md L.2 (links work only in the starting browser) and L.3 (no account linking); one roadmap line.
+**Build:** AGENTS.md stack line; tech-stack section 1 (Auth row, new Email row), section 3 (the decisions, marked planned), section 4 (`USERNAME_MIN_CHARS` 3, `USERNAME_MAX_CHARS` 30), section 5 (`users`: `email?`, `name?`, index `by_username`); to-do-list.md L.2 (links work only in the starting browser) and L.3 (no account linking); one roadmap line.
 
-**Files:** AGENTS.md, docs/v2/tech-stack.md, docs/v2/limitations.md, docs/v2/roadmap.md, docs/v2/STATUS.md
+**Files:** AGENTS.md, docs/v2/tech-stack.md, docs/v2/to-do-list.md, docs/v2/roadmap.md, docs/v2/STATUS.md
 **Data:** none · **Config:** none (documented only) · **Allowed new dependencies:** none · **Manual steps:** none
 **Stop and ask if:** another doc still says auth is username-only in a way these edits do not cover
 
 **Acceptance:** `grep -n "Username + Password" AGENTS.md docs/v2/tech-stack.md` shows only the "legacy sign-in kept" wording; the section 5 `users` row lists `role?`, `username?`, `email?`, `name?` and `by_username`.
 
-**STATUS line:** `A.0 Docs for email, username and Google auth — AGENTS.md stack line, tech-stack 1/3/4/5, limitations L.2 and L.3`
+**STATUS line:** `A.0 Docs for email, username and Google auth — AGENTS.md stack line, tech-stack 1/3/4/5, to-do list L.2 and L.3`
 **Out of scope:** code.
 
 ## A.1 Email + password backend and username handle
@@ -66,7 +66,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 ## A.2 Username sign-in route (dropped)
 
-Dropped after A.1. `auth.convexProxyHandler` cannot be called with a request built on the server (the format is not documented), so the username-to-email route could not be built safely. New accounts sign in with email or Google; old username-only accounts keep the username form (A.3). Do not start this task. `signInWithEmailPassword` moves to A.3. Details and ways to revisit it: limitations.md L.4.
+Dropped after A.1. `auth.convexProxyHandler` cannot be called with a request built on the server (the format is not documented), so the username-to-email route could not be built safely. New accounts sign in with email or Google; old username-only accounts keep the username form (A.3). Do not start this task. `signInWithEmailPassword` moves to A.3. Details and ways to revisit it: to-do-list.md L.4.
 
 ## A.3 Sign-up, sign-in and email validation pages
 

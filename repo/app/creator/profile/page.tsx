@@ -1,6 +1,7 @@
 import { fetchQuery } from "convex/nextjs";
 import { redirect } from "next/navigation";
 
+import { EmailSettings } from "@/components/account/EmailSettings";
 import { CreatorProfileForm } from "@/components/creator/CreatorProfileForm";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { api } from "@/convex/_generated/api";
@@ -20,6 +21,7 @@ export default async function CreatorProfilePage() {
     <DashboardShell role="creator">
       <div className="mx-auto w-full max-w-3xl">
         <CreatorProfileForm />
+        <EmailSettings />
       </div>
     </DashboardShell>
   );

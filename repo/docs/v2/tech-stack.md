@@ -37,8 +37,8 @@ Not included on purpose: a separate backend (Convex covers it), native apps (a P
 - **built** Username + Password sign-up and sign-in. **planned (A.3)** username sign-up is removed; existing username-only accounts keep signing in.
 - **planned (auth phase A, `docs/v2/tasks/auth-email-google.md`)** New accounts sign up with a username, an email and a password, or with Google. Email + Password is the only password credential for new accounts. The username is a unique lowercase handle on `users.username`, not a second credential.
 - **planned** Sign-in takes an email or Google. The username is a handle, not a sign-in identifier; old username-only accounts sign in with the legacy username form. (A server-side username-to-email sign-in was dropped: Convex Auth's sign-in proxy cannot be called from the server.)
-- **planned** The email has to be validated by link before the first sign-in, and passwords are reset by link (10 minutes). Links work only in the browser that started the flow (limitations L.2). Emails are sent through Resend.
-- **planned** No account linking: a Google user and an email user with the same address are separate users (limitations L.3).
+- **planned** The email has to be validated by link before the first sign-in, and passwords are reset by link (10 minutes). Links work only in the browser that started the flow (to-do list L.2). Emails are sent through Resend.
+- **planned** No account linking: a Google user and an email user with the same address are separate users (to-do list L.3).
 - **planned (A.6)** Anyone without a username (Google sign-ups) picks one on `/onboarding` before the role.
 - **planned (A.7)** `users.profileStatus` (`incomplete`, `pending_review`, `complete`) drives a small site-wide badge: blinking "Complete your profile", or steady "Please wait to be verified" while a creator waits for admin approval.
 - **built** `users.role` is `creator`, `brand` or `admin`. The user picks `creator` or `brand` once on `/onboarding` after first sign-in. `admin` is set by hand in the Convex dashboard.

@@ -7,9 +7,10 @@ import {
 import { useSignInWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
+import { CardField, CardForm, Icon } from "@/components/auth/AuthCardFields";
 import { api } from "@/convex/_generated/api";
 import {
   type PendingSignUp,
@@ -44,10 +45,6 @@ export function storePendingSignUp(pending: PendingSignUp | null) {
     // Storage is blocked: sign-up still works, without the saved username.
   }
 }
-
-type AuthFormProps = {
-  mode: "sign-in" | "sign-up";
-};
 
 type UserError = {
   error: string;
@@ -121,6 +118,8 @@ export function Field({ children, label, ...input }: FieldProps) {
 
 type FormShellProps = {
   title: string;
+  /** Use "h2" when the page already has its own heading. */
+  heading?: "h1" | "h2";
   description: string;
   children: ReactNode;
   error: string | null;
@@ -131,7 +130,7 @@ type FormShellProps = {
 };
 
 export function FormShell(props: FormShellProps) {
-  const { children, error, pending } = props;
+  const { children, error, heading: Heading = "h1", pending } = props;
 
   return (
     <form
@@ -143,9 +142,9 @@ export function FormShell(props: FormShellProps) {
       }}
     >
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
+        <Heading className="text-2xl font-bold tracking-tight text-ink">
           {props.title}
-        </h1>
+        </Heading>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           {props.description}
         </p>
@@ -226,7 +225,7 @@ function SignUpForm() {
 
   if (sentTo !== null) {
     return (
-      <p className="text-base leading-7 text-ink" role="status">
+      <p className="text-base leading-7" role="status">
         Check your inbox: we sent a link to{" "}
         <strong className="break-all">{sentTo}</strong>. Open it in this
         browser.
@@ -235,20 +234,20 @@ function SignUpForm() {
   }
 
   return (
-    <FormShell
-      description="Start finding the right creator for your next project."
+    <CardForm
       error={error}
       onSubmit={submit}
       pending={pending}
       pendingLabel="Creating account…"
       submitLabel="Create account"
-      title="Create your account"
+      title="Sign Up"
     >
-      <Field
+      <CardField
         autoCapitalize="none"
         autoComplete="off"
         disabled={pending}
-        id="username"
+        icon="user"
+        id="sign-up-username"
         label="Username"
         onChange={(event) => setUsername(event.target.value)}
         spellCheck={false}
@@ -256,30 +255,43 @@ function SignUpForm() {
       >
         <p
           aria-live="polite"
-          className={`mt-1.5 text-sm ${usernameCheck.success && available !== false ? "text-ink-soft" : "text-danger"}`}
+          className={`text-sm ${usernameStatus ? "mt-1.5" : ""} ${usernameCheck.success && available !== false ? "text-ink-soft" : "text-danger"}`}
         >
           {usernameStatus}
         </p>
-      </Field>
-      <Field
+      </CardField>
+      <CardField
         autoComplete="username"
         disabled={pending}
-        id="email"
+        icon="at"
+        id="sign-up-email"
         label="Email"
         onChange={(event) => setEmail(event.target.value)}
         type="email"
         value={email}
       />
-      <Field
+      <CardField
         autoComplete="new-password"
         disabled={pending}
-        id="password"
+        icon="lock"
+        id="sign-up-password"
         label="Password"
         onChange={(event) => setPassword(event.target.value)}
         type="password"
         value={password}
       />
-    </FormShell>
+    </CardForm>
+  );
+}
+
+function ForgotPasswordLink() {
+  return (
+    <Link
+      className="inline-flex min-h-11 items-center text-sm font-medium transition-colors hover:text-accent-ink"
+      href="/forgot-password"
+    >
+      Forgot your password?
+    </Link>
   );
 }
 
@@ -319,41 +331,39 @@ function EmailSignInForm() {
   }
 
   return (
-    <FormShell
-      description="Sign in to continue to your account."
+    <CardForm
       error={error}
       onSubmit={submit}
       pending={pending}
       pendingLabel="Signing in…"
       submitLabel="Sign in"
-      title="Welcome back"
+      title="Log In"
     >
-      <Field
+      <CardField
         autoComplete="username"
         disabled={pending}
-        id="email"
+        icon="at"
+        id="sign-in-email"
         label="Email"
         onChange={(event) => setEmail(event.target.value)}
         type="email"
         value={email}
       />
-      <Field
+      <CardField
         autoComplete="current-password"
         disabled={pending}
-        id="password"
+        icon="lock"
+        id="sign-in-password"
         label="Password"
         onChange={(event) => setPassword(event.target.value)}
         type="password"
         value={password}
       >
-        <Link
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline underline-offset-4"
-          href="/forgot-password"
-        >
-          Forgot password?
-        </Link>
-      </Field>
-    </FormShell>
+        <div className="text-center">
+          <ForgotPasswordLink />
+        </div>
+      </CardField>
+    </CardForm>
   );
 }
 
@@ -385,35 +395,41 @@ function UsernameSignInForm() {
   }
 
   return (
-    <FormShell
+    <CardForm
       description="Sign in with the username of your older account."
       error={error}
       onSubmit={submit}
       pending={pending}
       pendingLabel="Signing in…"
       submitLabel="Sign in"
-      title="Welcome back"
+      title="Log In"
     >
-      <Field
+      <CardField
         autoCapitalize="none"
         autoComplete="username"
         disabled={pending}
-        id="username"
+        icon="user"
+        id="sign-in-username"
         label="Username"
         onChange={(event) => setUsername(event.target.value)}
         spellCheck={false}
         value={username}
       />
-      <Field
+      <CardField
         autoComplete="current-password"
         disabled={pending}
-        id="password"
+        icon="lock"
+        id="sign-in-password"
         label="Password"
         onChange={(event) => setPassword(event.target.value)}
         type="password"
         value={password}
-      />
-    </FormShell>
+      >
+        <div className="text-center">
+          <ForgotPasswordLink />
+        </div>
+      </CardField>
+    </CardForm>
   );
 }
 
@@ -421,34 +437,83 @@ function SignInForm() {
   const [byUsername, setByUsername] = useState(false);
 
   return (
-    <div className="space-y-3">
+    <>
       {byUsername ? <UsernameSignInForm /> : <EmailSignInForm />}
       <button
-        className="min-h-11 w-full text-sm font-semibold text-accent-ink underline underline-offset-4"
+        className="mt-2 min-h-11 w-full text-sm font-medium underline underline-offset-4 transition-colors hover:text-accent-ink"
         onClick={() => setByUsername(!byUsername)}
         type="button"
       >
         {byUsername ? "Sign in with email" : "Signed up with a username?"}
       </button>
+    </>
+  );
+}
+
+type CardFaceProps = {
+  hidden: boolean;
+  className?: string;
+  children: ReactNode;
+};
+
+function CardFace({ hidden, className = "", children }: CardFaceProps) {
+  return (
+    <div
+      className={`flex min-h-100 flex-col justify-center rounded-md border border-line bg-paper px-6 py-10 [grid-area:1/1] backface-hidden transform-3d sm:px-9 ${className}`}
+      inert={hidden}
+    >
+      <div className="translate-z-9 backface-hidden">{children}</div>
     </div>
   );
 }
 
-export function AuthForm({ mode }: AuthFormProps) {
-  const isSignUp = mode === "sign-up";
+/** One card for /signin and /signup: the switch flips it and updates the URL. */
+export function AuthForm() {
+  const isSignUp = usePathname() === "/signup";
+
+  function flip() {
+    window.history.replaceState(null, "", isSignUp ? "/signin" : "/signup");
+  }
 
   return (
-    <div className="space-y-3">
-      {isSignUp ? <SignUpForm /> : <SignInForm />}
-      <p className="text-center text-sm text-ink-soft">
-        {isSignUp ? "Already have an account?" : "Need an account?"}{" "}
-        <Link
-          className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-accent-ink underline underline-offset-4"
-          href={isSignUp ? "/signin" : "/signup"}
-        >
-          {isSignUp ? "Sign in" : "Sign up"}
-        </Link>
+    <div className="w-full max-w-110 text-center">
+      <p
+        aria-hidden="true"
+        className="flex justify-center gap-10 font-bold uppercase"
+      >
+        <span>Log In</span>
+        <span>Sign Up</span>
       </p>
+      <button
+        aria-checked={isSignUp}
+        aria-label="Sign up"
+        className="mx-auto mt-2 flex h-11 w-20 items-center justify-center rounded-full"
+        onClick={flip}
+        role="switch"
+        type="button"
+      >
+        <span className="relative block h-4 w-15 rounded-full bg-accent">
+          <span
+            className={`absolute -top-2.5 -left-2.5 flex size-9 items-center justify-center rounded-full bg-ink text-canvas transition-all duration-500 ${isSignUp ? "translate-x-11 -rotate-360" : "-rotate-90"}`}
+          >
+            {/* Drawn pointing up-right; rotation aims it at the active label. */}
+            <Icon className="size-5" name="arrow" />
+          </span>
+        </span>
+      </button>
+
+      <div className="mt-6 perspective-[800px]">
+        <div
+          className={`grid transition-transform duration-600 ease-out transform-3d ${isSignUp ? "rotate-y-180" : ""}`}
+        >
+          <CardFace hidden={isSignUp}>
+            <SignInForm />
+          </CardFace>
+          <CardFace className="rotate-y-180" hidden={!isSignUp}>
+            <SignUpForm />
+          </CardFace>
+        </div>
+      </div>
     </div>
   );
 }
