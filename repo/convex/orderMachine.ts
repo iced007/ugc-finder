@@ -2,7 +2,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { MAX_FREE_REVISIONS } from "./lib/config";
 import { addEntry, ledgerTotals } from "./lib/ledger";
-import { splitPayout } from "./lib/orderRules";
+import { partialRefundSplit, splitPayout } from "./lib/orderRules";
 import type { Role } from "./lib/roles";
 
 export type OrderStatus = Doc<"orders">["status"];
@@ -52,6 +52,10 @@ const TRANSITIONS: readonly Transition[] = [
   { from: "live_period", to: "removed_early", actors: ["admin"] },
   { from: "delivered", to: "approved", actors: ["brand", "system"] },
   { from: "approved", to: "paid_out", actors: ["system"] },
+  { from: "disputed", to: "refunded", actors: ["admin"] },
+  { from: "disputed", to: "revision_requested", actors: ["admin"] },
+  { from: "disputed", to: "draft_approved", actors: ["admin"], orderTypes: POSTED_TYPES },
+  { from: "disputed", to: "approved", actors: ["admin"], orderTypes: DELIVERED_TYPES },
 ];
 
 const REFUND_STATUSES: readonly OrderStatus[] = [
@@ -59,6 +63,7 @@ const REFUND_STATUSES: readonly OrderStatus[] = [
   "expired",
   "cancelled",
   "removed_early",
+  "refunded",
 ];
 
 // Ledger effect of a move (tech-stack.md section 7, "Money rules").
@@ -66,6 +71,7 @@ async function applyLedgerEffect(
   ctx: MutationCtx,
   order: Doc<"orders">,
   to: OrderStatus,
+  refundAmount?: number,
 ) {
   const { _id: orderId, price, platformFee } = order;
   const from = order.status;
@@ -75,7 +81,20 @@ async function applyLedgerEffect(
     await addEntry(ctx, orderId, "hold", price);
   } else if (REFUND_STATUSES.includes(to)) {
     const { remaining } = await ledgerTotals(ctx, orderId);
-    await addEntry(ctx, orderId, "refund", remaining);
+
+    if (from === "disputed" && refundAmount !== undefined) {
+      const shares = partialRefundSplit(
+        price,
+        platformFee,
+        remaining,
+        refundAmount,
+      );
+      await addEntry(ctx, orderId, "refund", shares.refund);
+      await addEntry(ctx, orderId, "release", shares.release);
+      await addEntry(ctx, orderId, "fee", shares.fee);
+    } else {
+      await addEntry(ctx, orderId, "refund", remaining);
+    }
   } else if (from === "posted" && to === "live_period") {
     await addEntry(ctx, orderId, "release", split.upfrontRelease);
     await addEntry(ctx, orderId, "fee", split.upfrontFee);
@@ -107,7 +126,8 @@ export function isOpenStatus(status: OrderStatus) {
  * order type, product type and revision count, saves `fields` with the new
  * status, writes the move's ledger entries and logs it in `orderEvents`, all in
  * the caller's mutation. Callers check that the user may act on this order.
- * Task 6.3 adds moves out of `disputed`.
+ * Only an admin moves an order out of `disputed`; that revision is not limited
+ * by the free count, and `refundAmount` makes that refund a partial one.
  */
 export async function transition(
   ctx: MutationCtx,
@@ -120,6 +140,7 @@ export async function transition(
       "acceptDeadline" | "deliveryDeadline" | "autoApproveAt" | "revisionsUsed"
     >
   >,
+  refundAmount?: number,
 ) {
   const order = await ctx.db.get("orders", orderId);
 
@@ -135,7 +156,9 @@ export async function transition(
     row === undefined ||
     !row.actors.includes(actor) ||
     (row.orderTypes && !row.orderTypes.includes(order.orderType)) ||
-    (to === "revision_requested" && order.revisionsUsed >= MAX_FREE_REVISIONS)
+    (to === "revision_requested" &&
+      from !== "disputed" &&
+      order.revisionsUsed >= MAX_FREE_REVISIONS)
   ) {
     throw new Error(rejected);
   }
@@ -149,7 +172,7 @@ export async function transition(
   }
 
   await ctx.db.patch("orders", orderId, { ...fields, status: to });
-  await applyLedgerEffect(ctx, order, to);
+  await applyLedgerEffect(ctx, order, to, refundAmount);
   await ctx.db.insert("orderEvents", {
     orderId,
     from,

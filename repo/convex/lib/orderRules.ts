@@ -26,6 +26,33 @@ export function splitPayout(price: number, platformFee: number) {
 }
 
 /**
+ * A partial refund of a disputed order: the admin's refund, then the fee and the
+ * creator's release out of the rest of what is held. Throws unless the refund is
+ * a whole amount that leaves at least ৳1 of the rest.
+ */
+export function partialRefundSplit(
+  price: number,
+  platformFee: number,
+  remaining: number,
+  refundAmount: number,
+) {
+  if (
+    !Number.isInteger(refundAmount) ||
+    refundAmount < 1 ||
+    refundAmount > remaining - 1
+  ) {
+    throw new Error(
+      `The refund must be a whole amount from 1 to ${remaining - 1} taka.`,
+    );
+  }
+
+  const rest = remaining - refundAmount;
+  const fee = Math.round((rest * platformFee) / price);
+
+  return { refund: refundAmount, release: rest - fee, fee };
+}
+
+/**
  * The brief's deadline, or `startAt` plus MIN_DELIVERY_DAYS if that is later.
  * See docs/v2/tech-stack.md section 7, "Delivery deadline".
  */
