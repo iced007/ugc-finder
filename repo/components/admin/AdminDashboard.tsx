@@ -10,6 +10,7 @@ import {
 import { DisputeList } from "@/components/admin/DisputeList";
 import { LedgerView } from "@/components/admin/LedgerView";
 import { OrderList } from "@/components/admin/OrderList";
+import { type Person, PersonSearch } from "@/components/admin/PersonSearch";
 import { RemovalReportList } from "@/components/admin/RemovalReportList";
 import { UserList } from "@/components/admin/UserList";
 import { SignOutButton } from "@/components/auth/SignOutButton";
@@ -113,6 +114,8 @@ export function AdminDashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   // The one order the activity log shows; undefined is every order.
   const [activityOrderId, setActivityOrderId] = useState<Id<"orders">>();
+  // The searched brand or creator, kept while one of their orders is open.
+  const [person, setPerson] = useState<Person>();
 
   const viewLabel =
     SECTIONS.flatMap((section) => section.items).find(
@@ -122,6 +125,9 @@ export function AdminDashboard() {
   function show(next: View | null, orderId?: Id<"orders">) {
     setView(next);
     setActivityOrderId(orderId);
+    if (orderId === undefined) {
+      setPerson(undefined);
+    }
     setMenuOpen(false);
   }
 
@@ -241,11 +247,23 @@ export function AdminDashboard() {
         ) : (
           <div className="mx-auto max-w-5xl">
             {view === "activity" ? (
-              <ActivityLog
-                key={activityOrderId ?? "all"}
-                onShowAll={() => show("activity")}
-                orderId={activityOrderId}
-              />
+              activityOrderId === undefined ? (
+                <PersonSearch
+                  onSelect={setPerson}
+                  onShowActivity={setActivityOrderId}
+                  person={person}
+                >
+                  <ActivityLog onShowAll={() => show("activity")} />
+                </PersonSearch>
+              ) : (
+                <ActivityLog
+                  backLabel={person && `Back to ${person.name}'s orders`}
+                  key={activityOrderId}
+                  // Not `show`, which would forget the searched person.
+                  onShowAll={() => setActivityOrderId(undefined)}
+                  orderId={activityOrderId}
+                />
+              )
             ) : view === "disputes" ? (
               <DisputeList />
             ) : view === "ledger" ? (

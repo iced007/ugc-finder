@@ -391,3 +391,114 @@ describe("listEvents", () => {
     ).toEqual({ page: [], isDone: true, continueCursor: "" });
   });
 });
+
+describe("listOrderNotes", () => {
+  test("lists both sides' notes for one order, newest first", async () => {
+    const { addOrder, admin, brand, creator } = await setup();
+    const orderId = await addOrder("in_progress");
+    const otherId = await addOrder("in_progress");
+    await brand.mutation(api.messages.send, { orderId, body: "Any update?" });
+    await creator.mutation(api.messages.send, { orderId, body: "Tomorrow." });
+    await brand.mutation(api.messages.send, { orderId: otherId, body: "Hi" });
+
+    const notes = await admin.query(api.admin.listOrderNotes, { orderId });
+
+    expect(notes).toEqual([
+      {
+        _id: expect.any(String),
+        createdAt: expect.any(Number),
+        body: "Tomorrow.",
+        side: "creator",
+        senderName: "Rima",
+      },
+      {
+        _id: expect.any(String),
+        createdAt: expect.any(Number),
+        body: "Any update?",
+        side: "brand",
+        // No brand profile, so the username stands in.
+        senderName: "shop",
+      },
+    ]);
+  });
+
+  test("is null to anyone but an admin", async () => {
+    const { t, addOrder, brand, creator } = await setup();
+    const orderId = await addOrder("in_progress");
+
+    for (const caller of [t, brand, creator]) {
+      expect(
+        await caller.query(api.admin.listOrderNotes, { orderId }),
+      ).toBeNull();
+    }
+  });
+
+  test("is empty for a malformed order ID", async () => {
+    const { admin } = await setup();
+
+    expect(
+      await admin.query(api.admin.listOrderNotes, { orderId: "not-an-id" }),
+    ).toEqual([]);
+  });
+});
+
+describe("searching by brand or creator", () => {
+  async function named() {
+    const context = await setup();
+    const { t, brandId } = context;
+    await t.run((ctx) =>
+      ctx.db.insert("brandProfiles", {
+        userId: brandId,
+        businessName: "Rongdhonu Beauty",
+        facebookPageUrl: "https://facebook.com/rongdhonu",
+        category: "beauty",
+      }),
+    );
+    return context;
+  }
+
+  test("finds creators and brands by name", async () => {
+    const { admin, brandId, creatorId } = await named();
+    const search = (name: string) =>
+      admin.query(api.admin.searchPeople, { name });
+
+    expect(await search(" rima ")).toEqual([
+      { side: "creator", userId: creatorId, name: "Rima" },
+    ]);
+    expect(await search("rongdhonu")).toEqual([
+      { side: "brand", userId: brandId, name: "Rongdhonu Beauty" },
+    ]);
+    expect(await search("nobody")).toEqual([]);
+    expect(await search("  ")).toEqual([]);
+  });
+
+  test("is null to anyone but an admin", async () => {
+    const { t, brand, creator } = await named();
+
+    for (const caller of [t, brand, creator]) {
+      expect(
+        await caller.query(api.admin.searchPeople, { name: "rima" }),
+      ).toBeNull();
+    }
+  });
+
+  test("lists only that person's orders", async () => {
+    const { t, addOrder, addUser, admin, brandId, creatorId } = await named();
+    const orderId = await addOrder("in_progress");
+    const otherCreatorId = await addUser({ role: "creator" });
+    const otherId = await addOrder("delivered");
+    await t.run((ctx) =>
+      ctx.db.patch("orders", otherId, { creatorId: otherCreatorId }),
+    );
+    const idsOf = async (side: "brand" | "creator", userId: Id<"users">) =>
+      (
+        await admin.query(api.admin.listOrders, {
+          party: { side, userId },
+          paginationOpts,
+        })
+      ).page.map((order) => order._id);
+
+    expect(await idsOf("creator", creatorId)).toEqual([orderId]);
+    expect(await idsOf("brand", brandId)).toEqual([otherId, orderId]);
+  });
+});

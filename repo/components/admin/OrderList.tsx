@@ -25,11 +25,16 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
 
 const taka = (amount: number) => `৳${amount.toLocaleString("en-US")}`;
 
-/** Every order, newest first, optionally in one status. */
+/**
+ * Every order, newest first, optionally in one status. With `party`, only that
+ * brand's or creator's orders.
+ */
 export function OrderList({
   onShowActivity,
+  party,
 }: {
   onShowActivity: (orderId: Id<"orders">) => void;
+  party?: { side: "brand" | "creator"; userId: Id<"users"> };
 }) {
   // "" is every status.
   const [status, setStatus] = useState<Status | "">("");
@@ -39,13 +44,13 @@ export function OrderList({
     loadMore,
   } = usePaginatedQuery(
     api.admin.listOrders,
-    { status: status || undefined },
+    { status: status || undefined, party },
     { initialNumItems: ADMIN_PAGE_SIZE },
   );
 
   return (
     <div className="space-y-4">
-      <label className="block">
+      <label className="block" hidden={party !== undefined}>
         <span className="text-ink text-sm font-semibold">Status</span>
         <select
           className="border-line bg-paper text-ink mt-2 block min-h-11 w-full rounded-xl border px-3 text-base sm:w-72 sm:text-sm"
