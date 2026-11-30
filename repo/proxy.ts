@@ -4,7 +4,7 @@ import {
 } from "@/lib/convexAuth";
 
 const protectedPaths = ["/dashboard", "/onboarding", "/brand", "/creator", "/admin"];
-const authPaths = ["/signin", "/signup"];
+const authPaths = ["/signin", "/signup", "/forgot-password"];
 
 function matchesPath(pathname: string, path: string) {
   return pathname === path || pathname.startsWith(`${path}/`);
