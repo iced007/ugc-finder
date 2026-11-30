@@ -10,6 +10,8 @@ import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
+  AUTO_APPROVE_DAYS,
+  AUTO_APPROVE_REMINDER_DAYS,
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
   ORDER_TEXT_MAX_CHARS,
@@ -375,18 +377,71 @@ function DisputeReminder({
   );
 }
 
+function taka(amount: number) {
+  return `৳${amount.toLocaleString("en-US")}`;
+}
+
+/** Fetches a short-lived link on tap, which saves the original file. */
+function DownloadOriginal({ orderId }: { orderId: Id<"orders"> }) {
+  const getDownloadUrl = useAction(api.deliveryActions.getDownloadUrl);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function download() {
+    setError(null);
+    setBusy(true);
+    try {
+      const { url, expiresAt } = await getDownloadUrl({ orderId });
+      // A slow or suspended page can get here after the link has expired.
+      if (Date.now() >= expiresAt) {
+        setError("The download link expired. Try again.");
+        return;
+      }
+      // Sent as an attachment, so the page stays where it is.
+      window.location.assign(url);
+    } catch (caught) {
+      console.error(caught);
+      setError(messageFor(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <button
+        className={primaryButton}
+        disabled={busy}
+        onClick={download}
+        type="button"
+      >
+        {busy ? "Preparing…" : "Download original"}
+      </button>
+      {error && (
+        <p role="alert" className="text-danger text-sm break-words">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
- * The brand's decision on a sent video. Drafts can be approved or disputed,
- * each confirmed inline; any version can get changes while free ones are left.
+ * The brand's decision on a sent video: approve it or dispute it, each
+ * confirmed first, or ask for changes while free revisions are left. Approving
+ * a delivered video also pays the creator.
  */
 function ReviewActions({
   orderId,
   isDraft,
+  payout,
   used,
   maxFree,
 }: {
   orderId: Id<"orders">;
   isDraft: boolean;
+  /** The creator's share, once loaded. */
+  payout: number | undefined;
   used: number;
   maxFree: number;
 }) {
@@ -507,15 +562,14 @@ function ReviewActions({
     <div className="border-line space-y-3 border-t pt-4">
       {(step === "choose" || step === "remind") && (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          {isDraft && (
-            <button
-              className={primaryButton}
-              onClick={() => show("approve")}
-              type="button"
-            >
-              Approve draft
-            </button>
-          )}
+          <button
+            className={primaryButton}
+            disabled={!isDraft && payout === undefined}
+            onClick={() => show("approve")}
+            type="button"
+          >
+            {isDraft ? "Approve draft" : "Approve and pay"}
+          </button>
           {used < maxFree ? (
             <button
               className={secondaryButton}
@@ -530,15 +584,13 @@ function ReviewActions({
               wasn&apos;t followed.
             </p>
           )}
-          {isDraft && (
-            <button
-              className={secondaryButton}
-              onClick={() => show(used < maxFree ? "remind" : "reason")}
-              type="button"
-            >
-              Open a dispute
-            </button>
-          )}
+          <button
+            className={secondaryButton}
+            onClick={() => show(used < maxFree ? "remind" : "reason")}
+            type="button"
+          >
+            Open a dispute
+          </button>
         </div>
       )}
       {step === "remind" && (
@@ -552,7 +604,9 @@ function ReviewActions({
       )}
       {step === "approve" &&
         confirmRow(
-          "The creator will post it next. This can't be undone.",
+          isDraft || payout === undefined
+            ? "The creator will post it next. This can't be undone."
+            : `Releases ${taka(payout)} to the creator and unlocks the original file.`,
           "Yes, approve",
           () => send(() => approve({ orderId })),
         )}
@@ -587,6 +641,71 @@ function ReviewActions({
   );
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * When the brand's decision will be made for it. The brand's line turns into an
+ * amber, then a red, reminder as that day gets closer.
+ */
+export function AutoApproveNotice({
+  autoApproveAt,
+  viewer,
+  what,
+}: {
+  autoApproveAt: number | undefined;
+  viewer: "brand" | "creator";
+  /** What happens then, for example "the draft is approved". */
+  what: string;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+
+  // Rechecked while the page stays open, and again when it is shown again.
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const first = window.setTimeout(refresh, 0);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [autoApproveAt]);
+
+  if (autoApproveAt === undefined) {
+    return null;
+  }
+
+  const [firstReminder, lastReminder] = AUTO_APPROVE_REMINDER_DAYS;
+  // Days since the decision started.
+  const day = (now - autoApproveAt) / DAY_MS + AUTO_APPROVE_DAYS;
+  const daysLeft = Math.max(1, Math.ceil((autoApproveAt - now) / DAY_MS));
+  const date = dateFormat.format(autoApproveAt);
+
+  if (viewer === "creator") {
+    return (
+      <p className="text-ink-soft text-sm">
+        If the brand doesn&apos;t answer, {what} on {date}.
+      </p>
+    );
+  }
+  if (day >= lastReminder) {
+    return (
+      <p className="text-danger text-sm font-semibold">Last day to review</p>
+    );
+  }
+  if (day >= firstReminder) {
+    return (
+      <p className="rounded-lg bg-amber-100 p-3 text-sm font-semibold text-amber-900">
+        Reminder: {daysLeft} days left to review
+      </p>
+    );
+  }
+  return (
+    <p className="text-ink-soft text-sm">
+      If you don&apos;t answer, {what} on {date}.
+    </p>
+  );
+}
+
 /**
  * The order's video on both order pages: the creator's uploader, every sent
  * version, where the review stands and the brand's decision.
@@ -608,6 +727,9 @@ export function DeliveryPanel({
     api.deliveries.disputeForOrder,
     status === "disputed" ? { orderId } : "skip",
   );
+  // For the amounts named to each side.
+  const order = useQuery(api.orders.getMine, { orderId });
+  const payout = order ? order.price - order.platformFee : undefined;
   const isCreator = viewer === "creator";
   const isRevision = status === "revision_requested";
   const canUpload = isCreator && (status === "in_progress" || isRevision);
@@ -630,8 +752,8 @@ export function DeliveryPanel({
     message = "Draft approved";
   } else if (status === "in_progress" && !isCreator) {
     message = "No draft yet";
-  } else if (status === "delivered" && !isCreator) {
-    message = "Approving this video comes in a later update.";
+  } else if (status === "paid_out" && isCreator && payout !== undefined) {
+    message = `Paid ${taka(payout)}`;
   }
 
   return (
@@ -666,11 +788,26 @@ export function DeliveryPanel({
           ))}
         </ul>
       )}
+      {!isCreator && deliveries?.canDownload && (
+        <DownloadOriginal orderId={orderId} />
+      )}
+      {isReview && (
+        <AutoApproveNotice
+          autoApproveAt={deliveries?.autoApproveAt}
+          viewer={viewer}
+          what={
+            status === "delivered"
+              ? "the video is approved and the creator is paid"
+              : "the draft is approved"
+          }
+        />
+      )}
       {!isCreator && isReview && deliveries && (
         <ReviewActions
           isDraft={status === "draft_submitted"}
           maxFree={deliveries.maxFreeRevisions}
           orderId={orderId}
+          payout={payout}
           used={deliveries.revisionsUsed}
         />
       )}

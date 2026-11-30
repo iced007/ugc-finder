@@ -50,9 +50,19 @@ export async function presignPut(
   return signed.url;
 }
 
-export async function presignGet(key: string): Promise<string> {
+/** With `downloadName`, R2 sends the file as an attachment of that name. */
+export async function presignGet(
+  key: string,
+  downloadName?: string,
+): Promise<string> {
   const { client, url } = connect(key);
   url.searchParams.set("X-Amz-Expires", String(PLAYBACK_URL_TTL_SECONDS));
+  if (downloadName !== undefined) {
+    url.searchParams.set(
+      "response-content-disposition",
+      `attachment; filename="${downloadName}"`,
+    );
+  }
   const signed = await client.sign(url.toString(), {
     method: "GET",
     aws: { signQuery: true },

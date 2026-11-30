@@ -11,6 +11,7 @@ import {
 } from "react";
 import { z } from "zod";
 
+import { AutoApproveNotice } from "@/components/orders/DeliveryPanel";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
@@ -718,6 +719,18 @@ export function PostPanel({
               kind="removal"
               label="removal screenshots"
               orderId={orderId}
+            />
+          )}
+          {(status === "posted" ||
+            (status === "live_period" && post.insightsAt !== undefined)) && (
+            <AutoApproveNotice
+              autoApproveAt={data?.autoApproveAt}
+              viewer={viewer}
+              what={
+                status === "posted"
+                  ? "the post is confirmed"
+                  : "the order is completed and the final payment is released"
+              }
             />
           )}
           {viewer === "creator" &&

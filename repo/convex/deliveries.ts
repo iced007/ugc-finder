@@ -8,9 +8,11 @@ import {
   internalQuery,
   mutation,
   query,
+  type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
 import {
+  AUTO_APPROVE_DAYS,
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
   MAX_FREE_REVISIONS,
@@ -19,7 +21,7 @@ import {
   UPLOAD_URL_TTL_SECONDS,
 } from "./lib/config";
 import { requireRole } from "./lib/roles";
-import { transition } from "./orderMachine";
+import { transition, type OrderActor } from "./orderMachine";
 
 type VideoContentType = (typeof SAMPLE_CONTENT_TYPES)[number];
 
@@ -128,10 +130,26 @@ export function deliveryAccess(
   }
 }
 
+/** The file name a download is saved as, from the brief's title. */
+function downloadName(title: string, version: number, contentType: string) {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-/, "")
+    .slice(0, 40)
+    .replace(/-$/, "");
+  const extension = isVideoContentType(contentType)
+    ? EXTENSIONS[contentType]
+    : "mp4";
+
+  return `${slug || "video"}-v${version}.${extension}`;
+}
+
 /**
  * Sent versions of an order's video, newest first, each with the changes asked
  * for it, and the free revisions used, for the order's brand or creator. Null
- * for anyone else. Storage keys stay on the server.
+ * for anyone else. Storage keys stay on the server. `canDownload` is true only
+ * for a brand that may have the original file.
  */
 export const listForOrder = query({
   args: { orderId: v.string() },
@@ -151,7 +169,12 @@ export const listForOrder = query({
       .order("desc")
       .collect();
 
+    // Creators keep their own copy, so only the brand downloads.
+    const isBrand = order.brandId === (await getAuthUserId<"users">(ctx));
+
     return {
+      canDownload: isBrand && deliveryAccess(order, "brand") === "original",
+      autoApproveAt: order.autoApproveAt,
       revisionsUsed: order.revisionsUsed,
       maxFreeRevisions: MAX_FREE_REVISIONS,
       versions: rows
@@ -199,17 +222,39 @@ export const disputeForOrder = query({
   },
 });
 
-/** The brand accepts a draft, which the creator then posts. */
+/**
+ * Approves a delivered video and pays the creator in the same step. Callers
+ * check who may approve it.
+ */
+export async function approveDelivered(
+  ctx: MutationCtx,
+  orderId: Id<"orders">,
+  actor: OrderActor,
+) {
+  await transition(ctx, orderId, "approved", actor, {
+    autoApproveAt: undefined,
+  });
+  await transition(ctx, orderId, "paid_out", "system");
+}
+
+/**
+ * The brand accepts a draft, which the creator then posts, or a delivered
+ * video, which pays the creator.
+ */
 export const approve = mutation({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
     const { order } = await requireBrandOrder(ctx, orderId);
 
-    if (order.status !== "draft_submitted") {
+    if (order.status === "delivered") {
+      await approveDelivered(ctx, orderId, "brand");
+    } else if (order.status === "draft_submitted") {
+      await transition(ctx, orderId, "draft_approved", "brand", {
+        autoApproveAt: undefined,
+      });
+    } else {
       throw new ConvexError("This draft is not waiting for your review.");
     }
-
-    await transition(ctx, orderId, "draft_approved", "brand");
   },
 });
 
@@ -255,6 +300,7 @@ export const requestChanges = mutation({
     });
     await transition(ctx, order._id, "revision_requested", "brand", {
       revisionsUsed: order.revisionsUsed + 1,
+      autoApproveAt: undefined,
     });
   },
 });
@@ -283,7 +329,9 @@ export const openDispute = mutation({
       createdAt: Date.now(),
     });
     // Throws for a status that cannot be disputed, which undoes the insert.
-    await transition(ctx, order._id, "disputed", "brand");
+    await transition(ctx, order._id, "disputed", "brand", {
+      autoApproveAt: undefined,
+    });
   },
 });
 
@@ -315,6 +363,34 @@ export const getForPlayback = internalQuery({
       delivery,
       order: { status, orderType, brandId, creatorId },
       viewer: user === null ? null : { userId: user._id, role: user.role },
+    };
+  },
+});
+
+/**
+ * The key and file name of the newest sent version, for the order's brand, or
+ * null while it may not have the original.
+ */
+export const getForDownload = internalQuery({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const { order } = await requireBrandOrder(ctx, orderId);
+    const rows = await deliveriesOf(ctx, orderId).order("desc").collect();
+    const latest = rows.find((row) => row.status === "ready");
+
+    if (deliveryAccess(order, "brand") !== "original" || !latest) {
+      return null;
+    }
+
+    const brief = await ctx.db.get("briefs", order.briefId);
+
+    return {
+      key: latest.originalKey,
+      name: downloadName(
+        brief?.title ?? "",
+        latest.version,
+        latest.contentType,
+      ),
     };
   },
 });
@@ -427,11 +503,17 @@ export const submit = internalMutation({
     requireAwaitingVideo(order);
 
     await ctx.db.patch("deliveries", deliveryId, { status: "ready" });
+    // The brand's time to answer starts now.
+    const autoApproveAt = Date.now() + AUTO_APPROVE_DAYS * 24 * 60 * 60 * 1000;
     await transition(
       ctx,
       order._id,
       order.orderType === "deliver_to_brand" ? "delivered" : "draft_submitted",
       "creator",
+      { autoApproveAt },
     );
+    await ctx.scheduler.runAt(autoApproveAt, internal.orderTimers.autoApprove, {
+      orderId: order._id,
+    });
   },
 });

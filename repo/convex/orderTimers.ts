@@ -4,8 +4,11 @@
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
-import { internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { internalMutation, type MutationCtx } from "./_generated/server";
+import { approveDelivered } from "./deliveries";
 import { transition } from "./orderMachine";
+import { completePost, confirmPost } from "./posts";
 import { receiveShipment } from "./shipments";
 
 /** Expires a paid order the creator never answered; refunds in full. */
@@ -72,5 +75,63 @@ export const expireDelivery = internalMutation({
     }
 
     await transition(ctx, orderId, "expired", "system");
+  },
+});
+
+/** The order, if a brand decision on it is due now, otherwise null. */
+async function dueDecision(ctx: MutationCtx, orderId: Id<"orders">) {
+  const order = await ctx.db.get("orders", orderId);
+
+  return order?.autoApproveAt !== undefined && order.autoApproveAt <= Date.now()
+    ? order
+    : null;
+}
+
+/** Approves a draft or delivered video the brand never answered. */
+export const autoApprove = internalMutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await dueDecision(ctx, orderId);
+
+    if (order?.status === "draft_submitted") {
+      await transition(ctx, orderId, "draft_approved", "system", {
+        autoApproveAt: undefined,
+      });
+    } else if (order?.status === "delivered") {
+      await approveDelivered(ctx, orderId, "system");
+    }
+  },
+});
+
+/** Confirms a post the brand never answered; releases the upfront share. */
+export const autoConfirmPost = internalMutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await dueDecision(ctx, orderId);
+
+    if (order?.status === "posted") {
+      await confirmPost(ctx, order, "system");
+    }
+  },
+});
+
+/** Completes a live post whose insights the brand never answered. */
+export const autoComplete = internalMutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await dueDecision(ctx, orderId);
+
+    if (order?.status !== "live_period") {
+      return;
+    }
+
+    const post = await ctx.db
+      .query("posts")
+      .withIndex("by_order", (q) => q.eq("orderId", orderId))
+      .first();
+
+    if (post?.insightsAt !== undefined) {
+      await completePost(ctx, order, "system");
+    }
   },
 });
