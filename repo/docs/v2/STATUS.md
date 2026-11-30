@@ -110,6 +110,8 @@ Specs: `docs/v2/tasks/phase-5/task-5.N.md`; the phase decisions are at the top o
 
 ## Phase 6: Admin dashboard
 
+Specs: `docs/v2/tasks/phase-6/task-6.N.md`; the phase decisions are at the top of `task-6.1.md`. Run 6.1 to 6.4 in order, one per session; they share `convex/admin.ts` and the admin dashboard.
+
 - [ ] 6.1 Lists and filters for orders, users and creators
 - [ ] 6.2 Ledger view and totals
 - [ ] 6.3 Dispute handling: freeze, then refund, partial refund, revision or release

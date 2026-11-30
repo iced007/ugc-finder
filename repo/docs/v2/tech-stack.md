@@ -91,6 +91,8 @@ Every business number lives in one place, never inline.
 | `PROOF_MAX_BYTES` / `MAX_PROOF_IMAGES` | 5 MB / 3 per submission | Phase 5 (5.4) |
 | `AUTO_APPROVE_REMINDER_DAYS` | `[3, 6]` (days after a brand decision starts) | Phase 5 (5.7) |
 | `MAX_NOTES_PER_ORDER` | 200 | Phase 5 (5.9) |
+| `ADMIN_PAGE_SIZE` | 20 (rows per page in admin lists) | Phase 6 (6.1) |
+| `LEDGER_RANGE_DAYS` | `[7, 30]` (ledger totals ranges; "All time" is the default) | Phase 6 (6.2) |
 
 Values are starting guesses. Fee, upfront percent and stay-up days need testing with real users.
 
@@ -100,20 +102,20 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 
 | Table | Fields | Indexes | Status |
 | --- | --- | --- | --- |
-| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?` | `by_username` | `role?` and `username?` built. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only |
+| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?` | `by_username` | `role?` and `username?` built. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only. Planned (6.1): index `by_role` for the admin user list |
 | `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`), `approvedByAdmin` | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
 | `brandProfiles` | `userId`, `businessName`, `facebookPageUrl`, `category` | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
 | `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?` | `by_brand` | built |
 | `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed` | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
-| `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order` | built |
+| `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order`, `by_actor` | built. Planned (6.4): `by_actor` for the admin activity log |
 | `shipments` | `orderId`, `courier` (`pathao`, `steadfast`, `redx`), `trackingNumber`, `recipientPhone?` (Pathao only), `trackingLink?` (Steadfast only), `stage` (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`), `stages[]` (`stage`, `at`), `shippedAt`, `autoReceiveAt?`, `problemReportedAt?`, `receivedAt?` | `by_order` | built |
-| `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order` | built |
+| `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order`, `by_type` | built. Planned (6.2): `by_type` for the admin ledger view |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `notes?`, `createdAt` | `by_order` | planned (5.1). At most one `pending` row per order; a new upload replaces it. `version` counts `ready` rows |
 | `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned (5.3) |
 | `posts` | `orderId`, `platform` (`PLATFORMS`, `v.union`), `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?`, `insightsKeys?`, `insightsAt?`, `removalKeys?`, `removedAt?`, `removalStatus?` (`pending`, `approved`, `rejected`), `removalRejectReason?`, `removalReviewedAt?` | `by_order`, `by_removalStatus` | planned (5.4; 5.5 fills the insights and removal fields; 5.10 adds the removal review fields. `removedAt` is when the brand reported it). `liveUntil` = `postedAt` + `STAY_UP_DAYS`, set when the post is confirmed |
 | `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned (5.9) |
-| `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | planned (5.2 opens; 6.3 resolves and uses `fromStatus` to go back) |
+| `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | built (5.2 opens). Planned (6.3): an admin resolves it and `resolution` holds the admin's note. The outcome and amounts are not copied here: the `orderEvents` row and ledger entries written with it record them |
 
 `orders.autoApproveAt` (Phase 5, 5.7) is the time the brand's current decision happens automatically: draft review (`draft_submitted`, `delivered`), post confirmation (`posted`) or completion (`live_period` after insights). It is cleared when the brand acts or opens a dispute.
 
@@ -170,7 +172,7 @@ All status changes go through one module, `convex/orderMachine.ts` (started in 3
 
 - **Actors.** The machine takes an actor: a role (`brand`, `creator`, `admin`) or `system` for scheduled and chained moves ("auto" below). Callers still check that the user owns the order. Every transition writes an `orderEvents` row.
 - **Delivery deadline.** `deliveryDeadline` = the later of the brief's `deadline` and the start time (acceptance, or receipt for shipped products) plus `MIN_DELIVERY_DAYS`. The brand's date is kept, but the creator always gets at least that many days.
-- **Disputes.** Moves into `disputed` are in the machine now; moves out of `disputed` arrive in 6.3.
+- **Disputes.** Moves into `disputed` are in the machine now. `disputed` is the freeze: no timer and no brand or creator move applies to it. **planned (6.3)** An admin resolves it with one of four outcomes: refund, partial refund, another revision or release (rows below).
 
 ### Statuses
 
@@ -205,7 +207,10 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 | `live_period` | `removed_early` | admin | Approves the brand's removal report, sent with a screenshot (**planned (5.11)**; until then a report only waits). Ledger `refund` of the remaining hold. The creator can dispute |
 | `delivered` | `approved` | brand or auto | Auto after `autoApproveDays` |
 | `approved` | `paid_out` | auto | Immediately. Ledger `release` of `price - platformFee` and `fee` |
-| `disputed` | `refunded`, or back to the status it came from, or `paid_out` / `completed` | admin | Refund, partial refund, another revision, or release |
+| `disputed` | `refunded` | admin | **planned (6.3)** Refund: ledger `refund` of what is held. Partial refund: ledger `refund` of the admin's amount, then `release` and `fee` of the rest (money rules) |
+| `disputed` | `revision_requested` | admin | **planned (6.3)** Another revision, with the admin's note as the feedback. Does not count against `MAX_FREE_REVISIONS` |
+| `disputed` | `draft_approved` | admin | **planned (6.3)** Release, `post_on_page` and `both`: the creator posts and is paid through the post flow |
+| `disputed` | `approved` | admin | **planned (6.3)** Release, `deliver_to_brand`: then `paid_out` at once, as for a brand approval |
 
 Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always sees "Request changes" and "Open a dispute" next to the countdown.
 
@@ -216,7 +221,8 @@ Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always s
 - `platformFee = round(price * PLATFORM_FEE_PERCENT / 100)`, fixed when the order is created.
 - `post_on_page` and `both` (`splitPayout` in `convex/lib/orderRules.ts`): `upfrontRelease = floor((price - platformFee) * UPFRONT_PERCENT / 100)` and `upfrontFee = floor(platformFee * UPFRONT_PERCENT / 100)`, paid at `posted` to `live_period`; `finalRelease = price - platformFee - upfrontRelease` and `finalFee = platformFee - upfrontFee`, paid at `live_period` to `completed`. At ৳999 (fee 200): 399 + 100, then 400 + 100.
 - `deliver_to_brand`: `approved` to `paid_out` releases `price - platformFee` and records `fee` = `platformFee`.
-- `declined`, `expired`, `cancelled` and `removed_early` refund whatever is still held (no entry when nothing is). Entries are written by `convex/orderMachine.ts` through `addEntry` in `convex/lib/ledger.ts`, which skips zero amounts, allows one `hold` per order and rejects any entry larger than what remains.
+- `declined`, `expired`, `cancelled` and `removed_early` refund whatever is still held (no entry when nothing is). **planned (6.3)** So does `refunded`, unless the admin gives a partial amount.
+- **planned (6.3)** Partial refund (`partialRefundSplit` in `convex/lib/orderRules.ts`): the admin's `refundAmount` is whole taka from 1 to what is held minus 1. Of the rest, `fee = round(rest * platformFee / price)` and `release = rest - fee`. At ৳999 (fee 200) with a refund of 499: rest 500, fee 100, release 400. Entries are written by `convex/orderMachine.ts` through `addEntry` in `convex/lib/ledger.ts`, which skips zero amounts, allows one `hold` per order and rejects any entry larger than what remains.
 - The sum of an order's `release`, `fee` and `refund` entries never exceeds its `hold`.
 
 ## 8. Payments
@@ -257,3 +263,5 @@ Creators who take items or don't deliver are suspended. Tracking numbers and ord
 - Are 14 stay-up days and a 50/50 split right? Test with real brands and creators.
 - `posted` has no "reject the post" move: a brand who thinks the link or screenshot is wrong can only let it auto-confirm. Add a `posted` to `disputed` move?
 - If the creator never sends the insights screenshot after `liveUntil`, the final share stays held. Should it auto-release, or go to admin?
+- Admin ledger totals (6.2) read every ledger entry on each load. Past a few thousand entries this needs a running totals table.
+- Should an admin be able to freeze an order that no brand has disputed (for example a creator's complaint, or a disputed post at `posted`)? Phase 6 resolves only brand-opened disputes.
