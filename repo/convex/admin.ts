@@ -4,9 +4,12 @@ import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { LEDGER_RANGE_DAYS } from "./lib/config";
+import { approveDelivered } from "./deliveries";
+import { LEDGER_RANGE_DAYS, ORDER_TEXT_MAX_CHARS } from "./lib/config";
 import { ledgerTotals, type LedgerType } from "./lib/ledger";
+import { partialRefundSplit } from "./lib/orderRules";
 import { requireRole } from "./lib/roles";
+import { transition } from "./orderMachine";
 import { orderStatus } from "./schema";
 
 // usePaginatedQuery cannot take null, so non-admins get a finished page.
@@ -36,6 +39,17 @@ function brandProfileOf(ctx: QueryCtx, userId: Id<"users">) {
     .query("brandProfiles")
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .unique();
+}
+
+/** An order's newest sent video, if any. */
+async function latestDelivery(ctx: QueryCtx, orderId: Id<"orders">) {
+  const deliveries = await ctx.db
+    .query("deliveries")
+    .withIndex("by_order", (q) => q.eq("orderId", orderId))
+    .order("desc")
+    .collect();
+
+  return deliveries.find((row) => row.status === "ready");
 }
 
 /** What to call a user who has no profile. */
@@ -177,6 +191,155 @@ export const listLedger = query({
     );
 
     return { ...result, page };
+  },
+});
+
+/**
+ * Open disputes, oldest first, with what an admin needs to decide one, or null
+ * if not admin. No storage keys.
+ */
+export const listDisputes = query({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await isAdmin(ctx))) {
+      return null;
+    }
+
+    const disputes = await ctx.db
+      .query("disputes")
+      .withIndex("by_status", (q) => q.eq("status", "open"))
+      .collect();
+    const rows = await Promise.all(
+      disputes.map(async (dispute) => {
+        const order = await ctx.db.get("orders", dispute.orderId);
+
+        if (order === null) {
+          return null;
+        }
+
+        const brief = await ctx.db.get("briefs", order.briefId);
+        const brand = await brandProfileOf(ctx, order.brandId);
+        const creator = await creatorProfileOf(ctx, order.creatorId);
+        const latest = await latestDelivery(ctx, order._id);
+
+        return {
+          disputeId: dispute._id,
+          orderId: order._id,
+          reason: dispute.reason,
+          fromStatus: dispute.fromStatus,
+          createdAt: dispute.createdAt,
+          orderType: order.orderType,
+          price: order.price,
+          platformFee: order.platformFee,
+          held: (await ledgerTotals(ctx, order._id)).remaining,
+          revisionsUsed: order.revisionsUsed,
+          title: brief?.title ?? "",
+          requirements: brief?.requirements ?? "",
+          businessName:
+            brand?.businessName ?? (await fallbackName(ctx, order.brandId)),
+          displayName:
+            creator?.displayName ?? (await fallbackName(ctx, order.creatorId)),
+          delivery: latest
+            ? {
+                deliveryId: latest._id,
+                version: latest.version,
+                notes: latest.notes,
+              }
+            : null,
+        };
+      }),
+    );
+
+    return rows.filter((row) => row !== null);
+  },
+});
+
+/**
+ * Ends an open dispute: a full or partial refund, another revision (the note is
+ * the feedback, and no free revision is used) or a release to the creator.
+ */
+export const resolveDispute = mutation({
+  args: {
+    disputeId: v.id("disputes"),
+    outcome: v.union(
+      v.literal("refund"),
+      v.literal("partial_refund"),
+      v.literal("revision"),
+      v.literal("release"),
+    ),
+    note: v.string(),
+    refundAmount: v.optional(v.number()),
+  },
+  handler: async (ctx, { disputeId, outcome, refundAmount, ...args }) => {
+    await requireRole(ctx, ["admin"]);
+
+    const dispute = await ctx.db.get("disputes", disputeId);
+    const order = dispute && (await ctx.db.get("orders", dispute.orderId));
+
+    if (dispute?.status !== "open" || order?.status !== "disputed") {
+      throw new ConvexError("This dispute is already closed.");
+    }
+
+    const note = args.note.trim();
+
+    if (note === "") {
+      throw new ConvexError("Write a note about the decision.");
+    }
+    if (note.length > ORDER_TEXT_MAX_CHARS) {
+      throw new ConvexError(
+        `The note must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
+      );
+    }
+    if (outcome === "partial_refund" && refundAmount === undefined) {
+      throw new ConvexError("Enter the amount to refund.");
+    }
+    if (outcome !== "partial_refund" && refundAmount !== undefined) {
+      throw new ConvexError("Only a partial refund takes an amount.");
+    }
+
+    if (outcome === "refund" || outcome === "partial_refund") {
+      if (refundAmount !== undefined) {
+        const { remaining } = await ledgerTotals(ctx, order._id);
+
+        // The machine's own check, with a message the admin gets to see.
+        try {
+          const { price, platformFee } = order;
+          partialRefundSplit(price, platformFee, remaining, refundAmount);
+        } catch (error) {
+          throw new ConvexError((error as Error).message);
+        }
+      }
+      await transition(
+        ctx,
+        order._id,
+        "refunded",
+        "admin",
+        undefined,
+        refundAmount,
+      );
+    } else if (outcome === "revision") {
+      const latest = await latestDelivery(ctx, order._id);
+
+      if (latest === undefined) {
+        throw new ConvexError("There is no video to revise.");
+      }
+      await ctx.db.insert("revisions", {
+        orderId: order._id,
+        deliveryId: latest._id,
+        feedback: note,
+        createdAt: Date.now(),
+      });
+      await transition(ctx, order._id, "revision_requested", "admin");
+    } else if (order.orderType === "deliver_to_brand") {
+      await approveDelivered(ctx, order._id, "admin");
+    } else {
+      await transition(ctx, order._id, "draft_approved", "admin");
+    }
+
+    await ctx.db.patch("disputes", disputeId, {
+      status: "resolved",
+      resolution: note,
+    });
   },
 });
 

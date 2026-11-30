@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Doc } from "./_generated/dataModel";
 import { MAX_FREE_REVISIONS } from "./lib/config";
+import { ledgerTotals } from "./lib/ledger";
 import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
 
@@ -61,6 +62,11 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["live_period", "removed_early", ["admin"]],
   ["delivered", "approved", ["brand", "system"], "deliver_to_brand"],
   ["approved", "paid_out", ["system"], "deliver_to_brand"],
+  ["disputed", "refunded", ["admin"]],
+  ["disputed", "revision_requested", ["admin"]],
+  ["disputed", "draft_approved", ["admin"], "post_on_page"],
+  ["disputed", "draft_approved", ["admin"], "both"],
+  ["disputed", "approved", ["admin"], "deliver_to_brand"],
 ];
 
 async function createOrder({
@@ -111,7 +117,10 @@ async function createOrder({
       to: OrderStatus,
       actor: OrderActor,
       fields?: Parameters<typeof transition>[4],
-    ) => t.run((ctx) => transition(ctx, orderId, to, actor, fields)),
+      refundAmount?: number,
+    ) =>
+      t.run((ctx) => transition(ctx, orderId, to, actor, fields, refundAmount)),
+    totals: () => t.run((ctx) => ledgerTotals(ctx, orderId)),
     order: () => t.run((ctx) => ctx.db.get("orders", orderId)),
     events: () =>
       t.run((ctx) =>
@@ -224,16 +233,28 @@ describe("order state machine", () => {
     expect((await order())?.revisionsUsed).toBe(MAX_FREE_REVISIONS);
   });
 
-  test.each(["post_on_page", "deliver_to_brand", "both"] as const)(
-    "nothing moves a %s order out of disputed",
-    async (orderType) => {
+  test.each([
+    ["post_on_page", "draft_approved"],
+    ["deliver_to_brand", "approved"],
+    ["both", "draft_approved"],
+  ] as const)(
+    "only an admin moves a %s order out of disputed",
+    async (orderType, release) => {
       const { move, events } = await createOrder({
         status: "disputed",
         orderType,
       });
+      const allowed: OrderStatus[] = [
+        "refunded",
+        "revision_requested",
+        release,
+      ];
 
       for (const to of STATUSES) {
         for (const actor of ACTORS) {
+          if (actor === "admin" && allowed.includes(to)) {
+            continue;
+          }
           await expect(move(to, actor)).rejects.toThrow(
             `This order can't move from disputed to ${to}.`,
           );
@@ -242,6 +263,46 @@ describe("order state machine", () => {
       expect(await events()).toEqual([]);
     },
   );
+
+  test.each([
+    [undefined, { refunded: 1000, released: 0, fees: 0, remaining: 0 }],
+    [500, { refunded: 500, released: 400, fees: 100, remaining: 0 }],
+  ])("a disputed refund of %s empties the hold", async (amount, expected) => {
+    const { move, totals } = await createOrder({ status: "disputed" });
+
+    await move("refunded", "admin", undefined, amount);
+
+    expect(await totals()).toMatchObject(expected);
+  });
+
+  test.each([0, 1000, 1.5])(
+    "rejects a partial refund of %s",
+    async (amount) => {
+      const { move, order, totals } = await createOrder({ status: "disputed" });
+
+      await expect(
+        move("refunded", "admin", undefined, amount),
+      ).rejects.toThrow(
+        "The refund must be a whole amount from 1 to 999 taka.",
+      );
+      expect((await order())?.status).toBe("disputed");
+      expect(await totals()).toMatchObject({ refunded: 0, remaining: 1000 });
+    },
+  );
+
+  test("a disputed revision ignores the free limit", async () => {
+    const { move, order } = await createOrder({
+      status: "disputed",
+      revisionsUsed: MAX_FREE_REVISIONS,
+    });
+
+    await move("revision_requested", "admin");
+
+    expect(await order()).toMatchObject({
+      status: "revision_requested",
+      revisionsUsed: MAX_FREE_REVISIONS,
+    });
+  });
 
   test("saves fields with the new status", async () => {
     const { move, order } = await createOrder({ status: "paid_in_escrow" });
