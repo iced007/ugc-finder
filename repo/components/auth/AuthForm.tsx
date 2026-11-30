@@ -56,7 +56,7 @@ type UserError = {
   retryAfterMs?: number;
 };
 
-function errorMessage(userError: UserError, wrongCredentials?: string) {
+export function errorMessage(userError: UserError, wrongCredentials?: string) {
   switch (userError.error) {
     case "INVALID_EMAIL":
       return "Enter a valid email address.";
@@ -102,7 +102,7 @@ function errorMessage(userError: UserError, wrongCredentials?: string) {
 
 type FieldProps = ComponentProps<"input"> & { id: string; label: string };
 
-function Field({ children, label, ...input }: FieldProps) {
+export function Field({ children, label, ...input }: FieldProps) {
   return (
     <div>
       <label className="block text-sm font-medium text-ink" htmlFor={input.id}>
@@ -130,7 +130,7 @@ type FormShellProps = {
   onSubmit: () => Promise<void>;
 };
 
-function FormShell(props: FormShellProps) {
+export function FormShell(props: FormShellProps) {
   const { children, error, pending } = props;
 
   return (
@@ -345,7 +345,14 @@ function EmailSignInForm() {
         onChange={(event) => setPassword(event.target.value)}
         type="password"
         value={password}
-      />
+      >
+        <Link
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline underline-offset-4"
+          href="/forgot-password"
+        >
+          Forgot password?
+        </Link>
+      </Field>
     </FormShell>
   );
 }
