@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
+import { deliveryAccess } from "./deliveries";
 import {
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
@@ -71,6 +72,7 @@ async function setup() {
     addOrder,
     rows,
     orderId,
+    brandId,
     brand: t.withIdentity({ subject: brandId }),
     creator: t.withIdentity({ subject: creatorId }),
     file: {
@@ -269,5 +271,164 @@ describe("deliveries", () => {
       expect(await caller.query(list, { orderId })).toBeNull();
     }
     expect(await brand.query(list, { orderId: "bad-id" })).toBeNull();
+  });
+});
+
+describe("deliveryAccess", () => {
+  test.each([
+    ["in_progress", "post_on_page", null],
+    ["cancelled", "post_on_page", null],
+    ["draft_submitted", "post_on_page", "preview"],
+    ["disputed", "post_on_page", "preview"],
+    ["live_period", "post_on_page", "preview"],
+    ["paid_out", "deliver_to_brand", "original"],
+    ["completed", "both", "original"],
+    // More cells of the section 6 table.
+    ["delivered", "deliver_to_brand", "preview"],
+    ["revision_requested", "both", "preview"],
+    ["draft_approved", "both", "preview"],
+    ["approved", "deliver_to_brand", "original"],
+    ["completed", "post_on_page", "preview"],
+    ["removed_early", "post_on_page", null],
+  ] as const)("brand at %s (%s) gets %s", (status, orderType, file) => {
+    const order = { status, orderType };
+
+    expect(deliveryAccess(order, "brand")).toBe(file);
+    expect(deliveryAccess(order, "creator")).toBe("original");
+    expect(deliveryAccess(order, "admin")).toBe("original");
+  });
+});
+
+describe("reviews", () => {
+  test("approve takes only the brand's own submitted draft", async () => {
+    const { t, addUser, addOrder, brand, creator } = await setup();
+    const orderId = await addOrder({ status: "draft_submitted" });
+    const delivered = await addOrder({
+      status: "delivered",
+      orderType: "deliver_to_brand",
+    });
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const { approve } = api.deliveries;
+
+    await expect(creator.mutation(approve, { orderId })).rejects.toThrow(
+      "You do not have permission to do that.",
+    );
+    await expect(other.mutation(approve, { orderId })).rejects.toThrow(
+      "Order not found.",
+    );
+    await expect(
+      brand.mutation(approve, { orderId: delivered }),
+    ).rejects.toThrow("This draft is not waiting for your review.");
+
+    await brand.mutation(approve, { orderId });
+
+    await t.run(async (ctx) => {
+      const order = await ctx.db.get("orders", orderId);
+      expect(order?.status).toBe("draft_approved");
+      expect(await ctx.db.query("orderEvents").collect()).toMatchObject([
+        { orderId, from: "draft_submitted", to: "draft_approved" },
+      ]);
+    });
+  });
+
+  test("openDispute saves the reason and where the order was", async () => {
+    const setUp = await setup();
+    const { t, addUser, addOrder, brand, brandId, creator } = setUp;
+    const orderId = await addOrder({ status: "draft_submitted" });
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const { openDispute } = api.deliveries;
+    const args = { orderId, reason: " Wrong product " };
+    const disputes = () => t.run((ctx) => ctx.db.query("disputes").collect());
+
+    await expect(creator.mutation(openDispute, args)).rejects.toThrow(
+      "You do not have permission to do that.",
+    );
+    await expect(other.mutation(openDispute, args)).rejects.toThrow(
+      "Order not found.",
+    );
+    const rejected = [
+      [{ reason: "   " }, "Write the reason for the dispute."],
+      [{ reason: "a".repeat(1001) }, "1000 characters or fewer"],
+      // The default order is still in_progress.
+      [{ orderId: setUp.orderId }, "can't move from in_progress to disputed"],
+    ] as const;
+    for (const [change, message] of rejected) {
+      await expect(
+        brand.mutation(openDispute, { ...args, ...change }),
+      ).rejects.toThrow(message);
+    }
+    expect(await disputes()).toEqual([]);
+
+    await brand.mutation(openDispute, args);
+
+    expect(await disputes()).toMatchObject([
+      {
+        orderId,
+        openedBy: brandId,
+        fromStatus: "draft_submitted",
+        reason: "Wrong product",
+        status: "open",
+      },
+    ]);
+    const order = await t.run((ctx) => ctx.db.get("orders", orderId));
+    expect(order?.status).toBe("disputed");
+  });
+
+  test("disputeForOrder shows the newest dispute to the parties only", async () => {
+    const { t, addUser, addOrder, brand, brandId, creator } = await setup();
+    const orderId = await addOrder({ status: "draft_submitted" });
+    const query = api.deliveries.disputeForOrder;
+    expect(await brand.query(query, { orderId })).toBeNull();
+
+    await t.run((ctx) =>
+      ctx.db.insert("disputes", {
+        orderId,
+        openedBy: brandId,
+        fromStatus: "delivered",
+        reason: "Older",
+        status: "resolved",
+        createdAt: Date.now(),
+      }),
+    );
+    await brand.mutation(api.deliveries.openDispute, {
+      orderId,
+      reason: "Newer",
+    });
+
+    for (const caller of [brand, creator]) {
+      expect(await caller.query(query, { orderId })).toStrictEqual({
+        reason: "Newer",
+        status: "open",
+        createdAt: expect.any(Number),
+      });
+    }
+    const otherBrand = t.withIdentity({ subject: await addUser("brand") });
+    const otherCreator = t.withIdentity({ subject: await addUser("creator") });
+    for (const caller of [t, otherBrand, otherCreator]) {
+      expect(await caller.query(query, { orderId })).toBeNull();
+    }
+    expect(await brand.query(query, { orderId: "bad-id" })).toBeNull();
+  });
+
+  // Only refusals: signing a URL needs R2 credentials.
+  test("getPlaybackUrl refuses outsiders and unsent versions", async () => {
+    const { t, addUser, brand, creator, orderId, file } = await setup();
+    const { insertPending, submit } = internal.deliveries;
+    const { deliveryId } = await creator.mutation(insertPending, file);
+    const play = (caller: typeof creator | typeof t) =>
+      expect(
+        caller.action(api.deliveryActions.getPlaybackUrl, { deliveryId }),
+      ).rejects.toThrow("This video is not available.");
+
+    await play(creator);
+    await creator.mutation(submit, { deliveryId });
+
+    await play(t);
+    await play(t.withIdentity({ subject: await addUser("brand") }));
+    await play(t.withIdentity({ subject: await addUser("creator") }));
+    await t.run((ctx) =>
+      ctx.db.patch("orders", orderId, { status: "cancelled" }),
+    );
+    await play(brand);
   });
 });

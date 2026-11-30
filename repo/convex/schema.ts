@@ -188,4 +188,16 @@ export default defineSchema({
     notes: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_order", ["orderId"]),
+  disputes: defineTable({
+    orderId: v.id("orders"),
+    openedBy: v.id("users"),
+    // Where the order was, so an admin can send it back there (6.3).
+    fromStatus: orderStatus,
+    reason: v.string(),
+    status: v.union(v.literal("open"), v.literal("resolved")),
+    resolution: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_order", ["orderId"])
+    .index("by_status", ["status"]),
 });

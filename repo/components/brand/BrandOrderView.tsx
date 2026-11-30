@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 
+import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
 import { api } from "@/convex/_generated/api";
@@ -36,6 +37,15 @@ const BEFORE_SHIPMENT: string[] = [
   "draft",
   "awaiting_payment",
   "paid_in_escrow",
+];
+// No video yet: the order has not reached in_progress.
+const BEFORE_PRODUCTION: string[] = [
+  ...BEFORE_SHIPMENT,
+  "awaiting_shipment",
+  "shipped",
+  "received",
+  "declined",
+  "cancelled",
 ];
 
 const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
@@ -190,6 +200,15 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
               : STATUS_LABELS[order.status]}
           </p>
         </section>
+      )}
+
+      {!BEFORE_PRODUCTION.includes(order.status) && (
+        <DeliveryPanel
+          orderId={id}
+          orderType={order.orderType}
+          status={order.status}
+          viewer="brand"
+        />
       )}
 
       {SHIPPED_PRODUCTS.includes(order.productType) &&
