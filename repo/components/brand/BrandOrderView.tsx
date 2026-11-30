@@ -23,7 +23,7 @@ const REFUND_RULES = [
   "Creator declines, never accepts, never delivers or misses a deadline: full refund.",
   "Delivered but ignores the brief: an admin decides on a refund or another revision round.",
   "Brief followed but you just dislike it: the money goes to the creator.",
-  "Post removed during the live period: the amount still held comes back to you.",
+  "Post removed during the live period: report it, and if an admin approves, the amount still held comes back to you.",
 ];
 
 // Bangladesh-first: the viewer's own time zone must not shift the time.

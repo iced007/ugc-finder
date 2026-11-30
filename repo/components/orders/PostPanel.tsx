@@ -539,7 +539,7 @@ function CompletePost({
   );
 }
 
-/** The brand reports the post removed early, with screenshots as proof. */
+/** The brand reports the post removed early, for an admin to decide. */
 function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
   const upload = useUploadScreenshots(orderId);
   const reportRemoval = useAction(api.posts.reportRemoval);
@@ -594,7 +594,8 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
       />
       {step === "confirm" && timeline && (
         <p className="text-ink text-sm">
-          Refunds {taka(timeline.money.remaining)} to you
+          An admin will review this. If approved,{" "}
+          {taka(timeline.money.remaining)} is refunded to you.
         </p>
       )}
       {progress && <p className="text-ink-soft text-sm">{progress}</p>}
@@ -613,7 +614,7 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
           {sending
             ? "Sending…"
             : step === "confirm"
-              ? "Yes, report removed"
+              ? "Yes, send report"
               : "Continue"}
         </button>
         <button
@@ -658,6 +659,8 @@ export function PostPanel({
   const toSubmit =
     viewer === "creator" && status === "draft_approved" ? platforms : undefined;
   const ended = useHasPassed(post?.liveUntil);
+  // A waiting removal report holds the order: no confirming, no countdown.
+  const reviewing = post?.removalStatus === "pending";
 
   if (!post && !toSubmit) {
     return null;
@@ -693,10 +696,19 @@ export function PostPanel({
               Post completed. The final payment was released to the creator.
             </p>
           )}
-          {status === "removed_early" && post.removedAt !== undefined && (
+          {status === "removed_early" && (
             <p className="text-ink text-sm font-semibold">
-              Reported removed on {dateTimeFormat.format(post.removedAt)}. The
-              amount still held was refunded to the brand.
+              Removal approved. The amount still held was refunded to the brand.
+            </p>
+          )}
+          {post.removalStatus === "pending" && (
+            <p className="text-ink text-sm font-semibold">
+              Removal reported. An admin is reviewing it.
+            </p>
+          )}
+          {post.removalStatus === "rejected" && (
+            <p className="text-ink text-sm font-semibold [overflow-wrap:anywhere] whitespace-pre-line">
+              Removal report rejected: {post.removalRejectReason}
             </p>
           )}
           <Screenshots
@@ -721,24 +733,27 @@ export function PostPanel({
               orderId={orderId}
             />
           )}
-          {(status === "posted" ||
-            (status === "live_period" && post.insightsAt !== undefined)) && (
-            <AutoApproveNotice
-              autoApproveAt={data?.autoApproveAt}
-              viewer={viewer}
-              what={
-                status === "posted"
-                  ? "the post is confirmed"
-                  : "the order is completed and the final payment is released"
-              }
-            />
-          )}
+          {!reviewing &&
+            (status === "posted" ||
+              (status === "live_period" && post.insightsAt !== undefined)) && (
+              <AutoApproveNotice
+                autoApproveAt={data?.autoApproveAt}
+                viewer={viewer}
+                what={
+                  status === "posted"
+                    ? "the post is confirmed"
+                    : "the order is completed and the final payment is released"
+                }
+              />
+            )}
           {viewer === "creator" &&
             status === "live_period" &&
             post.liveUntil !== undefined &&
             (post.insightsAt !== undefined ? (
               <p className="text-ink text-sm">
-                Insights sent. Waiting for the brand to confirm.
+                {reviewing
+                  ? "Insights sent."
+                  : "Insights sent. Waiting for the brand to confirm."}
               </p>
             ) : ended ? (
               <InsightsForm orderId={orderId} />
@@ -747,7 +762,7 @@ export function PostPanel({
                 Keep the post up until {dateTimeFormat.format(post.liveUntil)}
               </p>
             ))}
-          {viewer === "brand" && status === "live_period" && (
+          {viewer === "brand" && status === "live_period" && !reviewing && (
             <>
               {post.insightsAt !== undefined ? (
                 <CompletePost

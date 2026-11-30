@@ -6,6 +6,7 @@ import {
   CreatorReviewList,
   type ReviewTab,
 } from "@/components/admin/CreatorReviewList";
+import { RemovalReportList } from "@/components/admin/RemovalReportList";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { APP_NAME } from "@/lib/config";
 
@@ -16,6 +17,7 @@ const ICON_PATHS = {
   waiting: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2",
   approved: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-4-9 3 3 5-6",
   samples: "M4 5h16v14H4zM10 9l5 3-5 3z",
+  removals: "M12 3 2 20h20L12 3Zm0 7v4m0 3v.010",
 };
 
 function Icon({
@@ -41,10 +43,12 @@ function Icon({
   );
 }
 
+type View = ReviewTab | "removals";
+
 const SECTIONS: {
   title: string;
   menu: string;
-  items: { id: ReviewTab; label: string }[];
+  items: { id: View; label: string }[];
 }[] = [
   {
     title: "Creator Management",
@@ -59,6 +63,11 @@ const SECTIONS: {
     menu: "Samples",
     items: [{ id: "samples", label: "New samples" }],
   },
+  {
+    title: "Order Management",
+    menu: "Orders",
+    items: [{ id: "removals", label: "Removal reports" }],
+  },
 ];
 
 const NAV_ITEM =
@@ -66,7 +75,7 @@ const NAV_ITEM =
 
 export function AdminDashboard() {
   // null is the index with the management cards.
-  const [view, setView] = useState<ReviewTab | null>(null);
+  const [view, setView] = useState<View | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const viewLabel =
@@ -74,7 +83,7 @@ export function AdminDashboard() {
       (item) => item.id === view,
     )?.label ?? "Index";
 
-  function show(next: ReviewTab | null) {
+  function show(next: View | null) {
     setView(next);
     setMenuOpen(false);
   }
@@ -194,7 +203,11 @@ export function AdminDashboard() {
           </div>
         ) : (
           <div className="mx-auto max-w-5xl">
-            <CreatorReviewList activeTab={view} onTabChange={setView} />
+            {view === "removals" ? (
+              <RemovalReportList />
+            ) : (
+              <CreatorReviewList activeTab={view} onTabChange={setView} />
+            )}
           </div>
         )}
       </main>
