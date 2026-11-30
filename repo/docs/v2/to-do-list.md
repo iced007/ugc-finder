@@ -29,7 +29,31 @@ Known gaps that are deliberate for now, with the reason and a way to close each 
 **Not recommended:** scraping public tracking pages or using unofficial endpoints (see above).
 
 
-BRANDS CANNOT SET PRICE FOR THEIR BRIEFS
+
+
+
+
+
+
+## BRANDS CANNOT SET PRICE FOR THEIR BRIEFS
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## L.2 Email links work only in the browser that started the flow
 
 **What:** Convex Auth v2 sends a link (not a code) to validate an email and to reset a password. The link works only in the browser where the user started sign-up or reset, and a reset link expires after 10 minutes. Neither can be configured.

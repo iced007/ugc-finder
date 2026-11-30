@@ -15,6 +15,7 @@ Effort: S = a few days, M = about a week, L = one to two weeks. What is done is 
 | 6 | Admin dashboard | M | |
 | 7 | Polish and demo-readiness | M | |
 | 8 | Real-world validation (optional) | | |
+| 9 | Social connections and verified analytics | L | specs ready; decisions answered |
 
 ---
 
@@ -162,6 +163,27 @@ Accepting and declining move to Phase 4, because the state machine has the creat
 
 ---
 
+## Phase 9: Social connections and verified analytics (L)
+
+**Goal:** brands judge creators on real numbers. A creator can connect an Instagram professional account and a Facebook Page through Meta's official login, and the creator's profile shows **Verified** metrics next to clearly labeled **Self-reported** ones.
+
+- Optional for creators. Connecting happens on Meta's own pages; the platform never asks for a Meta password.
+- Instagram (Creator or Business accounts) through Instagram API with Instagram Login. Facebook Pages through Facebook Login for Business, with a Page picker.
+- Encrypted tokens, daily sync with backoff, needs-reauth handling, Instagram token refresh.
+- Metrics: followers, average Reel views, engagement rate, average reach, recent content with per-post metrics (Instagram); followers and 28-day Page metrics (Facebook). Unavailable metrics are never shown as 0.
+- Creator page `/creator/social` to connect, hide, refresh, reconnect and disconnect. Social Analytics Preview on the public profile: identity and followers for everyone, performance for signed-in brands.
+- Data deletion callback, purge of broken connections, a privacy page, and an App Review package.
+
+**Depends on:** Phases 1 and 2, and 4.1 (test runner). Recommended after Phase 5 (decision D11).
+**Manual steps:** a Meta developer app (Business type) with tester accounts and six Convex env vars (task 9.1).
+**External blocker:** real creators can connect only after Meta App Review, Advanced Access and Business Verification, which needs a registered business. Until then the feature works in Development mode for tester accounts.
+**Changes a rule:** AGENTS.md allows Meta APIs for profile analytics only; proof of posting stays manual (task 9.0).
+**Demo:** a tester creator connects Instagram and a Facebook Page, and a brand sees the Verified block with metrics and recent content on the creator's profile.
+
+Specs: [tasks/phase-9/](tasks/phase-9/task-9.0.md). Research, API limits and open decisions: [social-integration.md](social-integration.md).
+
+---
+
 ## If time runs short
 
 1. Phases 0 to 2: a creator marketplace with a directory.
@@ -174,4 +196,5 @@ Accepting and declining move to Phase 4, because the state machine has the creat
 - **Video upload and playback** is where time is most likely lost. It is built early, in Phase 2.
 - **State machine bugs** around money. Write the tests before the UI (Phase 4).
 - **Scope creep.** Ad management, scripts and content calendars stay out.
-- **Proof of posting is manual.** No scraping or Meta API checks in this version.
+- **Proof of posting is manual.** No scraping or Meta API checks in this version. (Phase 9 uses Meta APIs only for creator profile analytics.)
+- **Meta approval (Phase 9).** App Review and Business Verification decide whether real creators can connect. Build and demo in Development mode first.
