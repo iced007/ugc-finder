@@ -21,6 +21,8 @@ const TABS = [
   { id: "samples", label: "New samples" },
 ] as const;
 
+export type ReviewTab = (typeof TABS)[number]["id"];
+
 type Decision = "approved" | "declined";
 
 function ReviewButtons({
@@ -288,12 +290,15 @@ function NewSamples() {
   );
 }
 
-export function CreatorReviewList() {
-  const [activeTab, setActiveTab] =
-    useState<(typeof TABS)[number]["id"]>("waiting");
-
+export function CreatorReviewList({
+  activeTab,
+  onTabChange,
+}: {
+  activeTab: ReviewTab;
+  onTabChange: (tab: ReviewTab) => void;
+}) {
   return (
-    <section className="mt-6">
+    <section>
       <div className="flex gap-2">
         {TABS.map((tab) => (
           <button
@@ -304,7 +309,7 @@ export function CreatorReviewList() {
                 ? "bg-ink text-canvas"
                 : "border border-line"
             }`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => onTabChange(tab.id)}
             type="button"
           >
             {tab.label}
