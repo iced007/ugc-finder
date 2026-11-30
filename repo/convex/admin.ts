@@ -1,8 +1,15 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 
+import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { ledgerTotals } from "./lib/ledger";
 import { requireRole } from "./lib/roles";
+import { orderStatus } from "./schema";
+
+// usePaginatedQuery cannot take null, so non-admins get a finished page.
+const EMPTY_PAGE = { page: [], isDone: true, continueCursor: "" };
 
 async function isAdmin(ctx: QueryCtx) {
   const userId = await getAuthUserId<"users">(ctx);
@@ -13,6 +20,139 @@ async function isAdmin(ctx: QueryCtx) {
 
   return (await ctx.db.get("users", userId))?.role === "admin";
 }
+
+function creatorProfileOf(ctx: QueryCtx, userId: Id<"users">) {
+  return ctx.db
+    .query("creatorProfiles")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .unique();
+}
+
+function brandProfileOf(ctx: QueryCtx, userId: Id<"users">) {
+  return ctx.db
+    .query("brandProfiles")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .unique();
+}
+
+/** What to call a user who has no profile. */
+async function fallbackName(ctx: QueryCtx, userId: Id<"users">) {
+  return (await ctx.db.get("users", userId))?.username ?? "No profile";
+}
+
+/**
+ * All orders, or those in one status, newest first. An empty page if not admin.
+ */
+export const listOrders = query({
+  args: {
+    status: v.optional(orderStatus),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { status, paginationOpts }) => {
+    if (!(await isAdmin(ctx))) {
+      return EMPTY_PAGE;
+    }
+
+    const orders =
+      status === undefined
+        ? ctx.db.query("orders")
+        : ctx.db
+            .query("orders")
+            .withIndex("by_status", (q) => q.eq("status", status));
+    const result = await orders.order("desc").paginate(paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (order) => {
+        const brief = await ctx.db.get("briefs", order.briefId);
+        const brand = await brandProfileOf(ctx, order.brandId);
+        const creator = await creatorProfileOf(ctx, order.creatorId);
+
+        return {
+          _id: order._id,
+          status: order.status,
+          orderType: order.orderType,
+          price: order.price,
+          held: (await ledgerTotals(ctx, order._id)).remaining,
+          createdAt: order._creationTime,
+          title: brief?.title ?? "",
+          businessName:
+            brand?.businessName ?? (await fallbackName(ctx, order.brandId)),
+          displayName:
+            creator?.displayName ?? (await fallbackName(ctx, order.creatorId)),
+        };
+      }),
+    );
+
+    return { ...result, page };
+  },
+});
+
+/** The part of a user's profile the admin list shows, or null. */
+async function profileSummary(ctx: QueryCtx, { _id, role }: Doc<"users">) {
+  if (role === "creator") {
+    const profile = await creatorProfileOf(ctx, _id);
+
+    return (
+      profile && {
+        displayName: profile.displayName,
+        pricePerVideo: profile.pricePerVideo,
+        approved: profile.approvedByAdmin,
+      }
+    );
+  }
+
+  if (role === "brand") {
+    const profile = await brandProfileOf(ctx, _id);
+
+    return profile && { businessName: profile.businessName };
+  }
+
+  return null;
+}
+
+/**
+ * All users, or those with one role ("none" is no role yet), newest first. An
+ * empty page if not admin.
+ */
+export const listUsers = query({
+  args: {
+    role: v.optional(
+      v.union(
+        v.literal("creator"),
+        v.literal("brand"),
+        v.literal("admin"),
+        v.literal("none"),
+      ),
+    ),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { role, paginationOpts }) => {
+    if (!(await isAdmin(ctx))) {
+      return EMPTY_PAGE;
+    }
+
+    const users =
+      role === undefined
+        ? ctx.db.query("users")
+        : ctx.db
+            .query("users")
+            .withIndex("by_role", (q) =>
+              q.eq("role", role === "none" ? undefined : role),
+            );
+    const result = await users.order("desc").paginate(paginationOpts);
+    const page = await Promise.all(
+      result.page.map(async (user) => ({
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        createdAt: user._creationTime,
+        profile: await profileSummary(ctx, user),
+      })),
+    );
+
+    return { ...result, page };
+  },
+});
 
 /** Creator profiles by approval state with ready samples, or null if not admin. */
 export const listCreators = query({

@@ -1,7 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-const orderStatus = v.union(
+export const orderStatus = v.union(
   v.literal("draft"),
   v.literal("awaiting_payment"),
   v.literal("paid_in_escrow"),
@@ -43,7 +43,9 @@ export default defineSchema({
     // Verified address, copied from the auth email component.
     email: v.optional(v.string()),
     name: v.optional(v.string()),
-  }).index("by_username", ["username"]),
+  })
+    .index("by_username", ["username"])
+    .index("by_role", ["role"]),
   creatorProfiles: defineTable({
     userId: v.id("users"),
     displayName: v.string(),
