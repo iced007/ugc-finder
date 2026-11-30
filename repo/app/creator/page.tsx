@@ -22,6 +22,7 @@ export default async function CreatorPage() {
   const profile = await fetchQuery(api.creatorProfiles.getMine, {}, { token });
 
   const orders = await fetchQuery(api.orders.listForCreator, {}, { token });
+  const earnings = await fetchQuery(api.earnings.getMine, {}, { token });
 
   return (
     <DashboardShell role="creator">
@@ -39,6 +40,9 @@ export default async function CreatorPage() {
           />
           <Link className="grid rounded-2xl" href="/creator/orders">
             <StatCard label="Orders" value={String(orders?.length ?? 0)} />
+          </Link>
+          <Link className="grid rounded-2xl" href="/creator/earnings">
+            <StatCard label="Earnings" value={`৳${(earnings?.paid ?? 0).toLocaleString("en-US")}`} />
           </Link>
         </div>
       </div>
