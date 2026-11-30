@@ -10,6 +10,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
 import { APP_NAME } from "@/lib/config";
+import { STATUS_LABELS } from "@/lib/orderStatus";
 
 const noteSchema = z
   .string()
@@ -98,15 +99,27 @@ type Note = NonNullable<
   FunctionReturnType<typeof api.messages.listForOrder>
 >["notes"][number];
 
-/** The conversation as bubbles, the caller's own on the right. */
-function MessageList({ notes }: { notes: Note[] }) {
+/** A timeline change, shown between the messages. */
+type Update = { key: string; label: string; createdAt: number };
+
+/**
+ * Messages as bubbles, the caller's own on the right, with the order's timeline
+ * changes between them in time order.
+ */
+function MessageList({ notes, updates }: { notes: Note[]; updates: Update[] }) {
   const list = useRef<HTMLDivElement>(null);
 
   // Keeps the newest message in view without moving the page.
   useEffect(() => {
     const element = list.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [notes.length]);
+  }, [notes.length, updates.length]);
+
+  // A stable sort, so changes made in the same instant keep their order.
+  const entries = [
+    ...updates.map((update) => ({ ...update, note: null })),
+    ...notes.map((note) => ({ createdAt: note.createdAt, note })),
+  ].sort((a, b) => a.createdAt - b.createdAt);
 
   return (
     <div
@@ -116,32 +129,44 @@ function MessageList({ notes }: { notes: Note[] }) {
       role="log"
       tabIndex={0}
     >
+      {entries.map((entry) => {
+        if (entry.note === null) {
+          return (
+            <p className="text-ink-soft text-center text-xs" key={entry.key}>
+              <span className="text-ink font-semibold">{entry.label}</span> ·{" "}
+              {dateTimeFormat.format(entry.createdAt)}
+            </p>
+          );
+        }
+        const { note } = entry;
+
+        return (
+          <div
+            className={`flex flex-col ${note.fromMe ? "items-end" : "items-start"}`}
+            key={note._id}
+          >
+            {/* Plain text: React escapes it, and line breaks are kept. */}
+            <p
+              className={`max-w-[85%] rounded-2xl px-4 py-2 [overflow-wrap:anywhere] whitespace-pre-wrap ${
+                note.fromMe
+                  ? "bg-ink text-canvas rounded-br-sm"
+                  : "bg-line/60 text-ink rounded-bl-sm"
+              }`}
+            >
+              {note.body}
+            </p>
+            <p className="text-ink-soft mt-1 text-xs">
+              {note.fromMe ? "You" : SIDE_LABELS[note.side]} ·{" "}
+              {dateTimeFormat.format(note.createdAt)}
+            </p>
+          </div>
+        );
+      })}
       {notes.length === 0 && (
-        <p className="text-ink-soft flex h-full items-center justify-center text-center">
+        <p className="text-ink-soft py-2 text-center">
           No messages yet. Ask about the brief here.
         </p>
       )}
-      {notes.map((note) => (
-        <div
-          className={`flex flex-col ${note.fromMe ? "items-end" : "items-start"}`}
-          key={note._id}
-        >
-          {/* Plain text: React escapes it, and line breaks are kept. */}
-          <p
-            className={`max-w-[85%] rounded-2xl px-4 py-2 [overflow-wrap:anywhere] whitespace-pre-wrap ${
-              note.fromMe
-                ? "bg-ink text-canvas rounded-br-sm"
-                : "bg-line/60 text-ink rounded-bl-sm"
-            }`}
-          >
-            {note.body}
-          </p>
-          <p className="text-ink-soft mt-1 text-xs">
-            {note.fromMe ? "You" : SIDE_LABELS[note.side]} ·{" "}
-            {dateTimeFormat.format(note.createdAt)}
-          </p>
-        </div>
-      ))}
     </div>
   );
 }
@@ -155,10 +180,26 @@ export function OrderNotes({
   viewer: "brand" | "creator";
 }) {
   const data = useQuery(api.messages.listForOrder, { orderId });
+  const timeline = useQuery(api.orders.getTimeline, { orderId });
 
   if (!data) {
     return null;
   }
+
+  const updates: Update[] = timeline
+    ? [
+        {
+          key: "created",
+          label: "Order created",
+          createdAt: timeline._creationTime,
+        },
+        ...timeline.events.map((event, index) => ({
+          key: `event-${index}`,
+          label: STATUS_LABELS[event.to],
+          createdAt: event.createdAt,
+        })),
+      ]
+    : [];
 
   return (
     <section className="border-line bg-paper space-y-3 rounded-2xl border p-5 text-sm sm:p-8">
@@ -170,7 +211,7 @@ export function OrderNotes({
           About this order only. Keep payments on {APP_NAME}.
         </p>
       </div>
-      <MessageList notes={data.notes} />
+      <MessageList notes={data.notes} updates={updates} />
       {data.open ? (
         <NoteForm orderId={orderId} />
       ) : (
