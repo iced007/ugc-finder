@@ -174,4 +174,18 @@ export default defineSchema({
     amount: v.number(),
     createdAt: v.number(),
   }).index("by_order", ["orderId"]),
+  deliveries: defineTable({
+    orderId: v.id("orders"),
+    originalKey: v.string(),
+    // Same file as originalKey until watermarked previews (7.4).
+    previewKey: v.string(),
+    // Counts ready rows only.
+    version: v.number(),
+    contentType: v.string(),
+    sizeBytes: v.number(),
+    durationSeconds: v.number(),
+    status: v.union(v.literal("pending"), v.literal("ready")),
+    notes: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_order", ["orderId"]),
 });

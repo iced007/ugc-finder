@@ -10,6 +10,12 @@ export const SAMPLE_MAX_SECONDS = 90;
 export const SAMPLE_CONTENT_TYPES = ["video/mp4", "video/quicktime"] as const;
 export const MAX_SAMPLES_PER_CREATOR = 6;
 
+// Order videos. Types are SAMPLE_CONTENT_TYPES.
+export const DELIVERY_MAX_BYTES = 300 * 1024 * 1024;
+export const DELIVERY_MAX_SECONDS = 180;
+// Delivery notes, revision feedback, dispute reasons and order notes.
+export const ORDER_TEXT_MAX_CHARS = 1000;
+
 export const UPLOAD_URL_TTL_SECONDS = 600;
 export const PLAYBACK_URL_TTL_SECONDS = 300;
 
