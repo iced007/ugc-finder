@@ -3,9 +3,11 @@
 import { useMutation, useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 
+import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { STATUS_LABELS } from "@/lib/orderStatus";
 
 const ORDER_TYPE_LABELS = {
   post_on_page: "Post on your page",
@@ -94,7 +96,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
     }
   }
 
-  let statusLine = `Status: ${order.status.replaceAll("_", " ")}`;
+  let statusLine = STATUS_LABELS[order.status];
 
   if (order.status === "in_progress" && order.deliveryDeadline !== undefined) {
     statusLine = `Due ${dateTimeFormat.format(order.deliveryDeadline)}`;
@@ -102,8 +104,6 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
     statusLine = "Waiting for the brand to ship the product";
   } else if (order.status === "declined") {
     statusLine = "You declined this order";
-  } else if (order.status === "awaiting_payment") {
-    statusLine = "Waiting for brand payment";
   }
 
   return (
@@ -150,6 +150,8 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
           )}
         </div>
       </section>
+
+      <OrderTimeline orderId={orderId} status={order.status} />
 
       {order.status === "paid_in_escrow" ? (
         <section className={`${cardClass} space-y-4`}>

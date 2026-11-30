@@ -24,6 +24,7 @@ import type * as lib_r2 from "../lib/r2.js";
 import type * as lib_roles from "../lib/roles.js";
 import type * as lib_validation from "../lib/validation.js";
 import type * as orderMachine from "../orderMachine.js";
+import type * as orderTimers from "../orderTimers.js";
 import type * as orders from "../orders.js";
 import type * as r2Check from "../r2Check.js";
 import type * as sampleActions from "../sampleActions.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   "lib/roles": typeof lib_roles;
   "lib/validation": typeof lib_validation;
   orderMachine: typeof orderMachine;
+  orderTimers: typeof orderTimers;
   orders: typeof orders;
   r2Check: typeof r2Check;
   sampleActions: typeof sampleActions;
