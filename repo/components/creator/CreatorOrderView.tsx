@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
+import { OrderNotes } from "@/components/orders/OrderNotes";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { PostPanel } from "@/components/orders/PostPanel";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
@@ -170,6 +171,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
       </section>
 
       <OrderTimeline orderId={orderId} status={order.status} />
+      {order.status !== "draft" && <OrderNotes orderId={id} />}
 
       {order.status === "paid_in_escrow" ? (
         <section className={`${cardClass} space-y-4`}>

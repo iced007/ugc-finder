@@ -232,4 +232,11 @@ export default defineSchema({
     removalKeys: v.optional(v.array(v.string())),
     removedAt: v.optional(v.number()),
   }).index("by_order", ["orderId"]),
+  // Notes between an order's brand and creator.
+  messages: defineTable({
+    orderId: v.id("orders"),
+    senderId: v.id("users"),
+    body: v.string(),
+    createdAt: v.number(),
+  }).index("by_order", ["orderId"]),
 });
