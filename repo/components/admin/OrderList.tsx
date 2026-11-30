@@ -4,7 +4,7 @@ import { usePaginatedQuery } from "convex/react";
 import { useState } from "react";
 
 import { api } from "@/convex/_generated/api";
-import type { Doc } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { ADMIN_PAGE_SIZE } from "@/convex/lib/config";
 import { STATUS_LABELS } from "@/lib/orderStatus";
 
@@ -26,7 +26,11 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
 const taka = (amount: number) => `৳${amount.toLocaleString("en-US")}`;
 
 /** Every order, newest first, optionally in one status. */
-export function OrderList() {
+export function OrderList({
+  onShowActivity,
+}: {
+  onShowActivity: (orderId: Id<"orders">) => void;
+}) {
   // "" is every status.
   const [status, setStatus] = useState<Status | "">("");
   const {
@@ -92,6 +96,13 @@ export function OrderList() {
                   </div>
                 ))}
               </dl>
+              <button
+                className="border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold sm:w-auto"
+                onClick={() => onShowActivity(order._id)}
+                type="button"
+              >
+                Activity
+              </button>
             </li>
           ))}
         </ul>
