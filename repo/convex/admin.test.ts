@@ -1,9 +1,12 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import type { FunctionArgs } from "convex/server";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
+import { addEntry, type LedgerType } from "./lib/ledger";
+import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -68,12 +71,7 @@ async function setup() {
         status,
         revisionsUsed: 0,
       });
-      await ctx.db.insert("ledgerEntries", {
-        orderId,
-        type: "hold",
-        amount: 999,
-        createdAt: Date.now(),
-      });
+      await addEntry(ctx, orderId, "hold", 999);
       await ctx.db.insert("deliveries", {
         orderId,
         originalKey: "secret-key",
@@ -88,10 +86,17 @@ async function setup() {
       return orderId;
     });
 
+  const record = (orderId: Id<"orders">, type: LedgerType, amount: number) =>
+    t.run((ctx) => addEntry(ctx, orderId, type, amount));
+  const move = (orderId: Id<"orders">, to: OrderStatus, actor: OrderActor) =>
+    t.run((ctx) => transition(ctx, orderId, to, actor));
+
   return {
     t,
     addUser,
     addOrder,
+    record,
+    move,
     brandId,
     creatorId,
     admin: t.withIdentity({ subject: adminId }),
@@ -107,10 +112,90 @@ describe("admin lists", () => {
     const empty = { page: [], isDone: true, continueCursor: "" };
 
     for (const caller of [brand, creator, t]) {
-      for (const list of [api.admin.listOrders, api.admin.listUsers]) {
+      for (const list of [
+        api.admin.listOrders,
+        api.admin.listUsers,
+        api.admin.listLedger,
+        api.admin.listEvents,
+      ]) {
         expect(await caller.query(list, { paginationOpts })).toEqual(empty);
       }
+      expect(await caller.query(api.admin.ledgerSummary, {})).toBeNull();
     }
+  });
+});
+
+describe("ledger", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("totals a posted order and a declined one", async () => {
+    const { admin, addOrder, record } = await setup();
+    const posted = await addOrder("live_period");
+    await record(posted, "release", 399);
+    await record(posted, "fee", 100);
+    await record(await addOrder("declined"), "refund", 999);
+
+    expect(await admin.query(api.admin.ledgerSummary, {})).toEqual({
+      paidIn: 1998,
+      released: 399,
+      fees: 100,
+      refunded: 999,
+      heldNow: 500,
+      orders: 2,
+    });
+  });
+
+  test("counts old entries only in ranges that reach them", async () => {
+    // Faked before setup: a clock faked after the first write is not seen.
+    const now = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now - 10 * 24 * 60 * 60 * 1000);
+    const { admin, addOrder } = await setup();
+    await addOrder("in_progress");
+    vi.setSystemTime(now);
+    await addOrder("in_progress");
+    const summary = (days?: number) =>
+      admin.query(api.admin.ledgerSummary, { days });
+
+    const both = { paidIn: 1998, orders: 2, heldNow: 1998 };
+    expect(await summary()).toMatchObject(both);
+    expect(await summary(30)).toMatchObject(both);
+    expect(await summary(7)).toMatchObject({
+      paidIn: 999,
+      orders: 1,
+      heldNow: 1998,
+    });
+    await expect(summary(5)).rejects.toThrow("Unknown range.");
+  });
+
+  test("lists one type of entry, newest first", async () => {
+    const { admin, addOrder, record } = await setup();
+    const older = await addOrder("live_period");
+    await record(older, "fee", 100);
+    const newer = await addOrder("completed");
+    await record(newer, "fee", 200);
+
+    const { page } = await admin.query(api.admin.listLedger, {
+      type: "fee",
+      paginationOpts,
+    });
+    const all = await admin.query(api.admin.listLedger, { paginationOpts });
+
+    expect(page).toEqual(
+      [
+        { orderId: newer, amount: 200, status: "completed" },
+        { orderId: older, amount: 100, status: "live_period" },
+      ].map((row) => ({
+        ...row,
+        _id: expect.any(String),
+        type: "fee",
+        createdAt: expect.any(Number),
+        title: "Face wash review",
+      })),
+    );
+    expect(all.page).toHaveLength(4);
   });
 });
 
@@ -225,5 +310,195 @@ describe("listUsers", () => {
       { role: "admin", profile: null },
     ]);
     expect(JSON.stringify(all.page)).not.toContain("secret-key");
+  });
+});
+
+describe("listEvents", () => {
+  // Two orders moved by the creator, the brand and the system.
+  async function moved() {
+    const context = await setup();
+    const { addOrder, move } = context;
+    const first = await addOrder("in_progress");
+    const second = await addOrder("delivered");
+    await move(first, "draft_submitted", "creator");
+    await move(second, "approved", "brand");
+    await move(second, "paid_out", "system");
+    await move(first, "draft_approved", "brand");
+    const list = async (
+      args: Omit<
+        FunctionArgs<typeof api.admin.listEvents>,
+        "paginationOpts"
+      > = {},
+    ) =>
+      (
+        await context.admin.query(api.admin.listEvents, {
+          ...args,
+          paginationOpts,
+        })
+      ).page;
+
+    return { ...context, first, second, list };
+  }
+
+  test("lists every change newest first", async () => {
+    const { first, second, list } = await moved();
+
+    const page = await list();
+
+    expect(page).toMatchObject([
+      { orderId: first, to: "draft_approved", actor: "brand" },
+      { orderId: second, to: "paid_out", actor: "system" },
+      { orderId: second, to: "approved", actor: "brand" },
+      { orderId: first, to: "draft_submitted", actor: "creator" },
+    ]);
+    expect(page[3]).toEqual({
+      _id: expect.any(String),
+      createdAt: expect.any(Number),
+      orderId: first,
+      from: "in_progress",
+      to: "draft_submitted",
+      actor: "creator",
+      title: "Face wash review",
+      // No brand profile, so the username stands in.
+      businessName: "shop",
+      displayName: "Rima",
+    });
+  });
+
+  test("filters by actor, by order and by both", async () => {
+    const { first, list } = await moved();
+
+    expect(await list({ actor: "system" })).toMatchObject([
+      { actor: "system" },
+    ]);
+    expect(await list({ orderId: first })).toMatchObject([
+      { orderId: first, actor: "brand" },
+      { orderId: first, actor: "creator" },
+    ]);
+    expect(await list({ orderId: first, actor: "brand" })).toMatchObject([
+      { orderId: first, actor: "brand" },
+    ]);
+  });
+
+  test("is an empty page for a malformed order ID", async () => {
+    const { admin } = await moved();
+
+    expect(
+      await admin.query(api.admin.listEvents, {
+        orderId: "not-an-id",
+        paginationOpts,
+      }),
+    ).toEqual({ page: [], isDone: true, continueCursor: "" });
+  });
+});
+
+describe("listOrderNotes", () => {
+  test("lists both sides' notes for one order, newest first", async () => {
+    const { addOrder, admin, brand, creator } = await setup();
+    const orderId = await addOrder("in_progress");
+    const otherId = await addOrder("in_progress");
+    await brand.mutation(api.messages.send, { orderId, body: "Any update?" });
+    await creator.mutation(api.messages.send, { orderId, body: "Tomorrow." });
+    await brand.mutation(api.messages.send, { orderId: otherId, body: "Hi" });
+
+    const notes = await admin.query(api.admin.listOrderNotes, { orderId });
+
+    expect(notes).toEqual([
+      {
+        _id: expect.any(String),
+        createdAt: expect.any(Number),
+        body: "Tomorrow.",
+        side: "creator",
+        senderName: "Rima",
+      },
+      {
+        _id: expect.any(String),
+        createdAt: expect.any(Number),
+        body: "Any update?",
+        side: "brand",
+        // No brand profile, so the username stands in.
+        senderName: "shop",
+      },
+    ]);
+  });
+
+  test("is null to anyone but an admin", async () => {
+    const { t, addOrder, brand, creator } = await setup();
+    const orderId = await addOrder("in_progress");
+
+    for (const caller of [t, brand, creator]) {
+      expect(
+        await caller.query(api.admin.listOrderNotes, { orderId }),
+      ).toBeNull();
+    }
+  });
+
+  test("is empty for a malformed order ID", async () => {
+    const { admin } = await setup();
+
+    expect(
+      await admin.query(api.admin.listOrderNotes, { orderId: "not-an-id" }),
+    ).toEqual([]);
+  });
+});
+
+describe("searching by brand or creator", () => {
+  async function named() {
+    const context = await setup();
+    const { t, brandId } = context;
+    await t.run((ctx) =>
+      ctx.db.insert("brandProfiles", {
+        userId: brandId,
+        businessName: "Rongdhonu Beauty",
+        facebookPageUrl: "https://facebook.com/rongdhonu",
+        category: "beauty",
+      }),
+    );
+    return context;
+  }
+
+  test("finds creators and brands by name", async () => {
+    const { admin, brandId, creatorId } = await named();
+    const search = (name: string) =>
+      admin.query(api.admin.searchPeople, { name });
+
+    expect(await search(" rima ")).toEqual([
+      { side: "creator", userId: creatorId, name: "Rima" },
+    ]);
+    expect(await search("rongdhonu")).toEqual([
+      { side: "brand", userId: brandId, name: "Rongdhonu Beauty" },
+    ]);
+    expect(await search("nobody")).toEqual([]);
+    expect(await search("  ")).toEqual([]);
+  });
+
+  test("is null to anyone but an admin", async () => {
+    const { t, brand, creator } = await named();
+
+    for (const caller of [t, brand, creator]) {
+      expect(
+        await caller.query(api.admin.searchPeople, { name: "rima" }),
+      ).toBeNull();
+    }
+  });
+
+  test("lists only that person's orders", async () => {
+    const { t, addOrder, addUser, admin, brandId, creatorId } = await named();
+    const orderId = await addOrder("in_progress");
+    const otherCreatorId = await addUser({ role: "creator" });
+    const otherId = await addOrder("delivered");
+    await t.run((ctx) =>
+      ctx.db.patch("orders", otherId, { creatorId: otherCreatorId }),
+    );
+    const idsOf = async (side: "brand" | "creator", userId: Id<"users">) =>
+      (
+        await admin.query(api.admin.listOrders, {
+          party: { side, userId },
+          paginationOpts,
+        })
+      ).page.map((order) => order._id);
+
+    expect(await idsOf("creator", creatorId)).toEqual([orderId]);
+    expect(await idsOf("brand", brandId)).toEqual([otherId, orderId]);
   });
 });

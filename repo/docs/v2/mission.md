@@ -33,6 +33,8 @@ The platform sits in the middle and makes the deal trustworthy.
 | `deliver_to_brand` | The finished video file, for the brand's own ads |
 | `both` | The post, plus the original file once the order completes |
 
+**Campaigns (Phase 10).** A brand can also post a campaign at its own price and let creators apply, or invite them. Each creator is paid either a fixed price earned day by day while the post is up (plus an optional bonus at a view target) or per 1,000 views, measured through the Meta API. Creators who complete more orders rank higher and are shown to brands first.
+
 **Trust is the product.** Brands know their money is safe and the post will go live and stay up. Creators know they will be paid.
 
 ## Who it is for
@@ -53,7 +55,7 @@ It is portfolio-first. It may or may not become a business, but it must show ful
 ## Non-goals (for now)
 
 - Native mobile apps. The site is web-first and mobile-friendly.
-- Automatic checking of live posts through the Meta API. Proof of posting is manual.
+- Automatic checking of live posts through the Meta API for direct-hire orders. Their proof of posting is manual. (Campaign orders are checked through the API, Phase 10.)
 - Real money. Payments are simulated until the legal side is checked (Digital Commerce Operation Guidelines 2021).
 - Ad management, script writing and content calendars (possible later upsells).
 - Markets outside Bangladesh.

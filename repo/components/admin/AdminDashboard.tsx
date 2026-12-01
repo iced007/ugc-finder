@@ -2,14 +2,19 @@
 
 import { useState } from "react";
 
+import { ActivityLog } from "@/components/admin/ActivityLog";
 import {
   CreatorReviewList,
   type ReviewTab,
 } from "@/components/admin/CreatorReviewList";
+import { DisputeList } from "@/components/admin/DisputeList";
+import { LedgerView } from "@/components/admin/LedgerView";
 import { OrderList } from "@/components/admin/OrderList";
+import { type Person, PersonSearch } from "@/components/admin/PersonSearch";
 import { RemovalReportList } from "@/components/admin/RemovalReportList";
 import { UserList } from "@/components/admin/UserList";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import type { Id } from "@/convex/_generated/dataModel";
 import { APP_NAME } from "@/lib/config";
 
 const ICON_PATHS = {
@@ -23,6 +28,9 @@ const ICON_PATHS = {
   orders: "M6 4h12v16H6zM9 9h6m-6 4h6m-6 4h3",
   users:
     "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10c0-4 3-6 7-6s7 2 7 6m1-10a3 3 0 0 0 0-6m2 16c0-3-1-4.500-3-5.500",
+  ledger: "M3 6h18v12H3zm9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  disputes: "M5 21V4m0 1h13l-3 4 3 4H5",
+  activity: "M3 12h4l3-8 4 16 3-8h4",
 };
 
 function Icon({
@@ -48,7 +56,14 @@ function Icon({
   );
 }
 
-type View = ReviewTab | "orders" | "removals" | "users";
+type View =
+  | ReviewTab
+  | "activity"
+  | "disputes"
+  | "ledger"
+  | "orders"
+  | "removals"
+  | "users";
 
 const SECTIONS: {
   title: string;
@@ -73,13 +88,20 @@ const SECTIONS: {
     menu: "Orders",
     items: [
       { id: "orders", label: "All orders" },
+      { id: "disputes", label: "Disputes" },
       { id: "removals", label: "Removal reports" },
+      { id: "activity", label: "Activity log" },
     ],
   },
   {
     title: "User Management",
     menu: "Users",
     items: [{ id: "users", label: "All users" }],
+  },
+  {
+    title: "Money",
+    menu: "Money",
+    items: [{ id: "ledger", label: "Ledger" }],
   },
 ];
 
@@ -90,14 +112,22 @@ export function AdminDashboard() {
   // null is the index with the management cards.
   const [view, setView] = useState<View | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  // The one order the activity log shows; undefined is every order.
+  const [activityOrderId, setActivityOrderId] = useState<Id<"orders">>();
+  // The searched brand or creator, kept while one of their orders is open.
+  const [person, setPerson] = useState<Person>();
 
   const viewLabel =
     SECTIONS.flatMap((section) => section.items).find(
       (item) => item.id === view,
     )?.label ?? "Index";
 
-  function show(next: View | null) {
+  function show(next: View | null, orderId?: Id<"orders">) {
     setView(next);
+    setActivityOrderId(orderId);
+    if (orderId === undefined) {
+      setPerson(undefined);
+    }
     setMenuOpen(false);
   }
 
@@ -216,8 +246,32 @@ export function AdminDashboard() {
           </div>
         ) : (
           <div className="mx-auto max-w-5xl">
-            {view === "orders" ? (
-              <OrderList />
+            {view === "activity" ? (
+              activityOrderId === undefined ? (
+                <PersonSearch
+                  onSelect={setPerson}
+                  onShowActivity={setActivityOrderId}
+                  person={person}
+                >
+                  <ActivityLog onShowAll={() => show("activity")} />
+                </PersonSearch>
+              ) : (
+                <ActivityLog
+                  backLabel={person && `Back to ${person.name}'s orders`}
+                  key={activityOrderId}
+                  // Not `show`, which would forget the searched person.
+                  onShowAll={() => setActivityOrderId(undefined)}
+                  orderId={activityOrderId}
+                />
+              )
+            ) : view === "disputes" ? (
+              <DisputeList />
+            ) : view === "ledger" ? (
+              <LedgerView />
+            ) : view === "orders" ? (
+              <OrderList
+                onShowActivity={(orderId) => show("activity", orderId)}
+              />
             ) : view === "users" ? (
               <UserList />
             ) : view === "removals" ? (

@@ -11,7 +11,7 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Framework | Next.js, App Router | 16.4.6 | Uses `proxy.ts`, not `middleware.ts`. `cacheComponents` and `partialPrefetching` are on in `next.config.ts` |
 | UI runtime | React | 19.3.0 | |
 | Language | TypeScript, strict | ^5 | |
-| Styling | Tailwind CSS | 4.3.3 | No theme file. Neutral `stone` grays, `emerald-700` accent |
+| Styling | Tailwind CSS | 4.3.3 | Tokens in `app/globals.css` (`@theme`); rules in `docs/v2/brand.md` |
 | Backend and DB | Convex | ^1.50.0 | Database, server functions, scheduled functions, realtime |
 | Auth | Convex Auth v2: Email + Password and Google; legacy Username + Password sign-in kept | ^2.1.0 | Docs: https://docs.convex.dev/auth/convex-auth (v2 only). Email and Google are planned (auth phase A) |
 | Email | Resend via `@convex-dev/resend` | planned (A.1) | Auth emails only: sign-up validation link and password reset. Keys in Convex env vars |
@@ -93,6 +93,20 @@ Every business number lives in one place, never inline.
 | `MAX_NOTES_PER_ORDER` | 200 | Phase 5 (5.9) |
 | `ADMIN_PAGE_SIZE` | 20 (rows per page in admin lists) | Phase 6 (6.1) |
 | `LEDGER_RANGE_DAYS` | `[7, 30]` (ledger totals ranges; "All time" is the default) | Phase 6 (6.2) |
+| `CAMPAIGN_PRICE_MIN_TAKA` / `CAMPAIGN_PRICE_MAX_TAKA` | 500 / 100000 (fixed price, bonus and max price each) | planned, Phase 10 (10.1) |
+| `CAMPAIGN_PAY_DAYS_MIN` / `CAMPAIGN_PAY_DAYS_MAX` | 7 / 60 | planned, Phase 10 (10.1) |
+| `CAMPAIGN_MAX_SLOTS` | 20 (creators per campaign) | planned, Phase 10 (10.1) |
+| `CAMPAIGN_VIEW_TARGET_MIN` / `CAMPAIGN_VIEW_TARGET_MAX` | 1000 / 10000000 | planned, Phase 10 (10.1) |
+| `CAMPAIGN_RATE_PER_1K_MIN_TAKA` / `CAMPAIGN_RATE_PER_1K_MAX_TAKA` | 10 / 1000 | planned, Phase 10 (10.1) |
+| `CAMPAIGN_PAGE_SIZE` | 12 (open campaigns per page for creators) | planned, Phase 10 (10.4) |
+| `MAX_APPLICATIONS_PER_DAY` / `APPLICATION_PITCH_MAX_CHARS` | 10 / 500 | planned, Phase 10 (10.4) |
+| `CAMPAIGN_SYNC_INTERVAL_HOURS` / `CAMPAIGN_SYNC_BATCH_SIZE` / `CAMPAIGN_SYNC_CRON_MINUTES` | 24 / 25 / 30 | planned, Phase 10 (10.8) |
+| `CAMPAIGN_REMOVAL_CONFIRM_CHECKS` / `CAMPAIGN_MISSING_RECHECK_MINUTES` | 2 / 60 (missing on this many checks in a row, this far apart, means removed) | planned, Phase 10 (10.8) |
+| `CAMPAIGN_REAUTH_GRACE_DAYS` | 7 (a broken connection for this long counts as a removal) | planned, Phase 10 (10.8) |
+| `CAMPAIGN_AFTERCARE_DAYS` / `CAMPAIGN_AFTERCARE_INTERVAL_DAYS` | 90 / 7 | planned, Phase 10 (10.9) |
+| `WITHDRAW_MIN_TAKA` | 1000 (wallet balance needed to withdraw) | planned, Phase 10 (10.10) |
+| `RANK_THRESHOLDS` | `[10, 20, 40, 80, 160]` (completed orders for ranks 1 to 5; under 10 is "New") | planned, Phase 10 (10.12) |
+| `CAMPAIGN_SUGGESTION_COUNT` / `CAMPAIGN_SUGGESTION_SCAN_LIMIT` | 6 / 500 (top matches shown per campaign; profiles scanned) | planned, Phase 10 (10.14) |
 
 Values are starting guesses. Fee, upfront percent and stay-up days need testing with real users.
 
@@ -116,6 +130,17 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `posts` | `orderId`, `platform` (`PLATFORMS`, `v.union`), `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?`, `insightsKeys?`, `insightsAt?`, `removalKeys?`, `removedAt?`, `removalStatus?` (`pending`, `approved`, `rejected`), `removalRejectReason?`, `removalReviewedAt?` | `by_order`, `by_removalStatus` | planned (5.4; 5.5 fills the insights and removal fields; 5.10 adds the removal review fields. `removedAt` is when the brand reported it). `liveUntil` = `postedAt` + `STAY_UP_DAYS`, set when the post is confirmed |
 | `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned (5.9) |
 | `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | built (5.2 opens). Planned (6.3): an admin resolves it and `resolution` holds the admin's note. The outcome and amounts are not copied here: the `orderEvents` row and ledger entries written with it record them |
+
+| `campaigns` | `brandId`, `briefId`, `title`, `platforms[]` (`instagram`, `facebook`), `slots`, `defaultPayModel` (`fixed_bonus`, `pay_per_view`), `defaultTerms` (`campaignTerms`, below), `applyBy`, `status` (`open`, `closed`, `cancelled`), `createdAt` | `by_brand`, `by_status_and_applyBy` | planned (10.1) |
+| `applications` | `campaignId`, `creatorId` (users), `pitch`, `sampleId?`, `status` (`applied`, `accepted`, `rejected`, `withdrawn`), `rejectNote?`, `orderId?`, `createdAt` | `by_campaign`, `by_creator`, `by_campaign_and_creator` | planned (10.4) |
+| `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`), `createdAt` | `by_creator` | planned (10.10). Simulated: a row means "sent", no real money moves |
+
+**Planned (Phase 10) fields on existing tables:**
+
+- `campaignTerms` (an object validator exported from `convex/schema.ts`): `payDays`, `viewTarget?`, and either `fixedPrice` + `bonus?` (`fixed_bonus`; `bonus` needs `viewTarget`) or `maxPrice` + `ratePer1k` (`pay_per_view`; with `viewTarget` set, `ratePer1k` = `floor(maxPrice * 1000 / viewTarget)`). (10.1)
+- `orders`: `campaignId?`, `payModel?` (`fixed_bonus`, `pay_per_view`; missing means a direct-hire order), `terms?` (`campaignTerms`, copied at creation and never edited). For a campaign order `price` is the hold: `fixedPrice + (bonus ?? 0)` or `maxPrice`. Index `by_campaign`. (10.5)
+- `posts`: `source?` (`manual`, `api`; missing means `manual`), `connectionId?`, `mediaExternalId?`, `views?`, `lastSeenAt?`, `missingChecks?`, `nextCheckAt?`, `aftercareUntil?`. Index `by_nextCheckAt`. For an `api` post `postUrl` is the media permalink and `proofKeys` is `[]`. (10.6; `connectionId` in 10.7)
+- `creatorProfiles`: `preferredPayModel?` (`fixed_bonus`, `pay_per_view`, `either`; missing means `either`) (10.3); `removalMarks?` (10.8) and `completedOrders?` (10.12), missing means 0.
 
 `orders.autoApproveAt` (Phase 5, 5.7) is the time the brand's current decision happens automatically: draft review (`draft_submitted`, `delivered`), post confirmation (`posted`) or completion (`live_period` after insights). It is cleared when the brand acts or opens a dispute.
 
@@ -225,6 +250,33 @@ Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always s
 - **planned (6.3)** Partial refund (`partialRefundSplit` in `convex/lib/orderRules.ts`): the admin's `refundAmount` is whole taka from 1 to what is held minus 1. Of the rest, `fee = round(rest * platformFee / price)` and `release = rest - fee`. At ৳999 (fee 200) with a refund of 499: rest 500, fee 100, release 400. Entries are written by `convex/orderMachine.ts` through `addEntry` in `convex/lib/ledger.ts`, which skips zero amounts, allows one `hold` per order and rejects any entry larger than what remains.
 - The sum of an order's `release`, `fee` and `refund` entries never exceeds its `hold`.
 
+### Campaign orders (planned, Phase 10)
+
+A campaign order is a `post_on_page` order with `payModel` and `terms` set. It uses every row above up to `posted`. Its post is picked from the creator's connected account (10.7), and a daily API check pays it (10.8). It never uses `splitPayout`, and no brand confirms its post or its completion.
+
+| From | To | Who | Condition and effect |
+| --- | --- | --- | --- |
+| `posted` | `live_period` | system | Campaign orders only, after the API finds the media on the creator's connected account. No ledger entry. `liveUntil` = `postedAt` + `payDays` |
+| `live_period` | `completed` | system | Campaign orders only. A check after `liveUntil` found the media, or (`pay_per_view`) the max price is earned, or the connection stayed broken for `CAMPAIGN_REAUTH_GRACE_DAYS` and `lastSeenAt` ≥ `liveUntil`. Ledger `refund` of whatever is still held |
+| `live_period` | `removed_early` | system | Campaign orders only. The media was missing on `CAMPAIGN_REMOVAL_CONFIRM_CHECKS` checks in a row, or the connection stayed broken for `CAMPAIGN_REAUTH_GRACE_DAYS` with `lastSeenAt` < `liveUntil`. Ledger `refund` of whatever is still held. Adds 1 to `creatorProfiles.removalMarks` |
+
+The brand's `posted` to `live_period` and `live_period` to `completed` rows and the admin's `removed_early` row stay for direct-hire orders only.
+
+**Earning in the live period.** No status changes. `payCampaign(ctx, orderId)` in `convex/orderMachine.ts` works out the gross earned so far and writes `release` and `fee` for the difference from what was already paid (`release + fee` in the ledger). It is safe to call again.
+
+- `daysLive` = whole days from `postedAt` to the earlier of `lastSeenAt` and `liveUntil`, capped at `payDays`.
+- `fixed_bonus`: `floor(fixedPrice * daysLive / payDays)`, plus `bonus` once `views >= viewTarget`. Stored `views` never go down, so the bonus is counted once.
+- `pay_per_view`: `min(maxPrice, floor(views * ratePer1k / 1000))`, or `maxPrice` once `views >= viewTarget`.
+- Each payment's fee (`campaignTranche`): `fee = round(gross * platformFee / price)`, `release = gross - fee`. `platformFee` = `platformFeeFor(price)`, fixed at creation.
+- The checks never pay for days after `lastSeenAt`. A paused check (broken connection) pays the missed days later if the media is found again.
+
+Worked examples (fee 20%):
+
+- `fixed_bonus` ৳7,000 over 14 days, bonus ৳3,000 at 50,000 views. Hold ৳10,000, fee ৳2,000. Day 9: views pass 50,000, so 4,500 + 3,000 earned. Media gone on day 12, last seen at day 11: earned 5,500 + 3,000 = ৳8,500 (release 6,800, fee 1,700), refund ৳1,500.
+- `pay_per_view` max ৳5,000, target 100,000 views, so ৳50 per 1,000. 60,000 views when the 14 pay days end: earned ৳3,000 (release 2,400, fee 600), refund ৳2,000.
+
+**Wallet (planned, 10.10).** A creator's wallet balance is the sum of `release` entries on their orders minus their `withdrawals`. Withdrawing takes the whole balance and needs at least `WITHDRAW_MIN_TAKA`. It applies to direct-hire earnings too.
+
 ## 8. Payments
 
 - **Stage A (this build): simulated escrow.** A ledger in Convex records every movement. No real money, no real keys, no payment SDKs.
@@ -251,6 +303,8 @@ Physical products (`productType` on the brief):
 
 Proof of posting is manual: post link and screenshot at `posted`, an insights screenshot at the end of the live period, brand confirmation for each, admin spot-checks. No scraping, no Meta API. Creators get a reminder about each platform's paid-partnership labeling rules.
 
+**Campaign orders (planned, Phase 10)** are the one exception: proof comes only from the Meta API, never screenshots. The creator picks the post from their connected Instagram or Facebook account, and a daily check reads its views and whether it still exists (section 7, "Campaign orders"; social-integration.md section 20). Creators agree, when they apply and when they accept, to keep the video up at all times, even after the pay days end. A video removed during the pay days ends the order with a refund of the rest; one removed in the `CAMPAIGN_AFTERCARE_DAYS` after completion moves no money. Both add a "Removed a campaign video" mark to the creator's profile. Rank is not affected.
+
 Creators who take items or don't deliver are suspended. Tracking numbers and order records are kept as evidence.
 
 ## 10. Open questions
@@ -264,4 +318,7 @@ Creators who take items or don't deliver are suspended. Tracking numbers and ord
 - `posted` has no "reject the post" move: a brand who thinks the link or screenshot is wrong can only let it auto-confirm. Add a `posted` to `disputed` move?
 - If the creator never sends the insights screenshot after `liveUntil`, the final share stays held. Should it auto-release, or go to admin?
 - Admin ledger totals (6.2) read every ledger entry on each load. Past a few thousand entries this needs a running totals table.
+- Phase 10: should new creators (rank "New") get a boost so ranked creators don't take every campaign? Ranks currently sort the directory and applicant lists only.
+- Phase 10: a creator who thinks the API wrongly marked a video removed has no dispute move. Admins handle it by hand for now.
+- Phase 10: the wallet's withdrawal is simulated and instant. A real payout needs Stage B (section 8) and an admin payout queue.
 - Should an admin be able to freeze an order that no brand has disputed (for example a creator's complaint, or a disputed post at `posted`)? Phase 6 resolves only brand-opened disputes.

@@ -1,6 +1,6 @@
-# UGC Marketplace: agent rules
+# JORA: agent rules
 
-Bangladesh-first marketplace where brands hire UGC creators to post on their own pages and pay through the platform. All project docs are in `docs/v2/`. Ignore `docs/*.md` outside `v2/`; they are the old version. `docs/tasks/` holds the finished Phase 0, 1 and bug-fix specs as history only.
+JORA is a Bangladesh-first marketplace where brands hire UGC creators to post on their own pages and pay through the platform. All project docs are in `docs/v2/`. Ignore `docs/*.md` outside `v2/`; they are the old version. `docs/tasks/` holds the finished Phase 0, 1 and bug-fix specs as history only.
 
 | File | Read it for |
 | --- | --- |
@@ -10,6 +10,7 @@ Bangladesh-first marketplace where brands hire UGC creators to post on their own
 | `docs/v2/known-issues.md` | Only the issues that name a file in your spec's **Files** (find them with grep; see below) |
 | `docs/v2/mission.md`, `docs/v2/roadmap.md` | Product context; rarely needed for a task |
 | `docs/v2/tasks/task-template.md` | Writing a new spec |
+| `docs/v2/brand.md` | Colours, type, logo and copy rules for any UI task |
 
 ## Start of every session
 

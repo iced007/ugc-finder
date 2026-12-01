@@ -1,32 +1,47 @@
-import { placeholderCreators } from "@/lib/placeholder-creators";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
-import { VideoFrame } from "./CreatorCards";
+const STEPS = [
+  { title: "Find a creator", line: "Browse creators by platform, audience and price." },
+  { title: "Agree the brief", line: "Share what you need and agree the price and timeline." },
+  { title: "Get your content", line: "Review the draft, ask for changes and see it go live." },
+];
+
+// Desktop places 1 and 3 on the left and 2 on the right; phones keep DOM order 1, 2, 3.
+const STEP_PLACEMENT = ["lg:col-start-1 lg:row-start-1", "lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:self-center", "lg:col-start-1 lg:row-start-2"];
 
 export function Hero() {
-  const [first, second, third] = placeholderCreators;
-
   return (
-    <section className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-14 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.15fr_1fr] lg:py-28">
-      <div>
-        <h1 className="text-[2.75rem] font-extrabold sm:text-6xl lg:text-[4.25rem] [font-stretch:120%]">
-          Get a UGC video for your product, from ৳5,000.
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-8 text-ink-soft sm:text-xl">
-          Brands pay safely for creator-made content, and creators get paid for work they are proud to make.
-        </p>
-        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-          <a className="flex min-h-12 items-center justify-center rounded-full bg-ink px-7 py-3 font-semibold text-canvas transition-colors hover:bg-ink/85" href="/signup">
-            I&apos;m a brand
-          </a>
-          <a className="flex min-h-12 items-center justify-center rounded-full border border-ink/30 px-7 py-3 font-semibold text-ink transition-colors hover:border-ink" href="/signup">
-            I&apos;m a creator
-          </a>
+    <section className="bg-canvas">
+      <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-14 sm:grid-cols-3 sm:px-8 sm:py-20 lg:grid-cols-[1fr_minmax(0,34rem)_1fr] lg:gap-x-10 lg:gap-y-6 lg:py-28">
+        <div className="mb-8 text-center sm:col-span-3 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mb-0 lg:self-center">
+          <p className="text-sm font-medium text-accent-ink">Where brands meet creators.</p>
+          <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl lg:text-6xl">Great brands deserve great creators.</h1>
+          <p className="mx-auto mt-6 max-w-xl text-lg text-ink-soft">
+            Discover creators, collaborate on content and grow your brand. JORA makes every collaboration simpler.
+          </p>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button href="/creators" size="lg">
+              Find creators
+            </Button>
+            <Button href="/signup" size="lg" variant="secondary">
+              Join as a creator
+            </Button>
+          </div>
         </div>
-      </div>
-      <div aria-hidden="true" className="relative mx-auto flex w-full max-w-xs items-start sm:max-w-md justify-center gap-3 sm:gap-4">
-        <VideoFrame className="mt-10 w-1/2 sm:w-1/3" creator={first} stickerDelay={300} />
-        <VideoFrame className="w-1/2 sm:w-1/3" creator={second} stickerDelay={450} />
-        <VideoFrame className="mt-20 hidden w-1/3 sm:block" creator={third} stickerDelay={600} />
+
+        {STEPS.map((step, index) => (
+          <Card key={step.title} className={`p-5 ${STEP_PLACEMENT[index]}`} raised>
+            <p aria-hidden="true" className="font-display text-3xl font-extrabold text-accent">
+              {index + 1}
+            </p>
+            <h2 className="mt-2 font-display text-lg font-bold">
+              <span className="sr-only">Step {index + 1}: </span>
+              {step.title}
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">{step.line}</p>
+          </Card>
+        ))}
       </div>
     </section>
   );

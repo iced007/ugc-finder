@@ -1,32 +1,42 @@
 import type { Metadata } from "next";
-import { Anek_Bangla, Hind_Siliguri } from "next/font/google";
+import { Hind_Siliguri, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { APP_NAME } from "@/lib/config";
 import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth";
 import "./globals.css";
 
-const anek = Anek_Bangla({
-  variable: "--font-anek",
-  subsets: ["latin", "bengali"],
-  axes: ["wdth"],
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
 });
 
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+// Bangla only: Plus Jakarta Sans and Inter have no Bengali glyphs.
 const hind = Hind_Siliguri({
   variable: "--font-hind",
-  subsets: ["latin", "bengali"],
-  weight: ["400", "500", "600", "700"],
+  subsets: ["bengali"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} | Bangladesh UGC marketplace`,
-  description: "A marketplace where brands hire talented UGC creators.",
+  title: {
+    default: `${APP_NAME} | Better connections. Better content.`,
+    template: `%s | ${APP_NAME}`,
+  },
+  description:
+    "JORA brings Bangladeshi brands and UGC creators together. Find creators, agree a brief and get content made.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${anek.variable} ${hind.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${inter.variable} ${hind.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <Suspense

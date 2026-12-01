@@ -1,1 +1,1 @@
-export const APP_NAME = "UGC Marketplace";
+export const APP_NAME = "JORA";

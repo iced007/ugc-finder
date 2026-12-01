@@ -20,12 +20,17 @@ Creators can connect an **Instagram professional account** (Creator or Business)
 - The platform never asks for an Instagram or Facebook password. Sign-in happens on Meta's own pages (OAuth).
 - Numbers the creator types in themselves (the existing `creatorProfiles.socialAccounts`) stay, labeled **Self-reported** (section 15).
 - Out of scope: TikTok and YouTube connections, personal Facebook profiles, follower demographics, follower growth charts, ads data, publishing to Meta, comment moderation, and checking order posts through the API. Proof of posting stays manual (tech-stack.md section 9).
+- **Phase 10 changes this for campaign orders only:** their post is picked from the connected account and checked daily through the API (section 20). Direct-hire orders keep manual proof.
 
 ## 2. What changes in the project rules
 
 AGENTS.md says "Do not build scraping or Meta API checks". That line is about proof of posting on orders. This phase uses the Meta API for something else, profile analytics, so AGENTS.md needs one new rule (task 9.0, after the owner approves decision D1):
 
 > Meta APIs are used only to read a creator's own connected account metrics for the profile (Phase 9). Proof of posting on orders stays manual: no scraping and no Meta API checks of order posts.
+
+**Phase 10 (task 10.0)** replaces that rule with:
+
+> Meta APIs are used to read a creator's own connected account metrics for the profile (Phase 9) and, for campaign orders only, to check the campaign post's views and that it still exists (Phase 10). Direct-hire orders keep manual proof of posting: no scraping and no Meta API checks of their posts.
 
 No new npm dependency is needed. Meta calls use `fetch`, and token encryption uses Web Crypto (`crypto.subtle`), which Convex functions already have.
 
@@ -71,6 +76,8 @@ One Meta app of type **Business**, owned by the platform. Products: **Instagram*
 | `public_profile` | Facebook Login | Needs Advanced Access before external users can log in | none |
 
 Do not request anything else. Meta: asking for unneeded permissions "is a common reason for rejection". **[Confirmed]**
+
+**Phase 10 adds one request:** `pages_manage_engagement`, only if 9.1 rows V20 and V21 show it is what `/{video-id}/video_insights` needs for Facebook video and Reel views. If those rows say Not available, campaigns allow Instagram only (section 20).
 
 Not requested: `pages_read_user_content`, `pages_manage_engagement` (Meta lists it for `/{video-id}/video_insights`, see section 7), `business_management`, `instagram_business_content_publish`, `instagram_business_manage_comments`, `instagram_business_manage_messages`, and all ads permissions.
 
@@ -237,7 +244,7 @@ Error classes used by `convex/lib/meta.ts`:
 
 **[Confirmed]** unless marked. Sources: Platform Terms and Developer Policies, both updated 3 February 2026.
 
-- **Use only for the stated purpose.** Data may be used only as disclosed in the privacy policy and the App Review submission (Terms 3.a.viii, 4.c). Using it for something new needs a new review (3.a.vii). Here the purpose is "show the creator's own account performance to brands on the creator's profile, with the creator's consent".
+- **Use only for the stated purpose.** Data may be used only as disclosed in the privacy policy and the App Review submission (Terms 3.a.viii, 4.c). Using it for something new needs a new review (3.a.vii). Here the purpose is "show the creator's own account performance to brands on the creator's profile, with the creator's consent". **Phase 10 adds a second purpose:** "measure the views of a post the creator chose for a paid campaign, to calculate the creator's pay, with the creator's consent". It must be in the privacy policy and in the App Review use-case text for each permission (9.13), or real creators cannot use campaigns.
 - **No selling or sharing.** No selling, licensing or transferring Platform Data (3.a.iv). Never share access tokens, app secrets or Meta user IDs (6.a.iv).
 - **Delete when not needed.** Delete data as soon as reasonably possible when it is no longer needed, or when the user asks, and give an easy way to ask (3.d.i). Phase 9: disconnect deletes everything at once (section 13). A connection that has been broken for `SOCIAL_PURGE_AFTER_DAYS` loses its metrics and media (9.12).
 - **Privacy policy** must say what is collected, why, and how to request deletion (4.b).
@@ -501,6 +508,10 @@ Each row gets **Confirmed**, **Not available** or **Different** plus a one-line 
 | V17 | Instagram product settings: deauthorize URL and data deletion URL fields exist? Which secret signs them? | |
 | V18 | `appsecret_proof` accepted on `graph.instagram.com` and `graph.facebook.com` | |
 | V19 | The rate-limit headers present on Instagram and Page calls | |
+| V20 | Phase 10: Facebook Page video and Reel views by video ID (`/{video-id}/video_insights` or post insights): which metric, and which permission it needs | |
+| V21 | Phase 10: whether `pages_manage_engagement` can be granted with Facebook Login for Business in Development mode | |
+| V22 | Phase 10: `GET /{media-id}?fields=id,permalink,timestamp` and `/{media-id}/insights?metric=views` for one Reel older than `SOCIAL_MEDIA_FETCH_LIMIT` items | |
+| V23 | Phase 10: the exact error (code, subcode, HTTP status) for a deleted Instagram media ID and a deleted Facebook video, compared with an expired token | |
 
 ## 18. Decisions for the owner
 
@@ -576,3 +587,34 @@ Platform:
 - Developer Policies: https://developers.facebook.com/devpolicy/
 - Versioning: https://developers.facebook.com/docs/graph-api/guides/versioning
 - Graph API changelog: https://developers.facebook.com/docs/graph-api/changelog
+
+## 20. Campaign view checks (Phase 10)
+
+Specs: `docs/v2/tasks/phase-10/`. Money rules: tech-stack.md section 7, "Campaign orders".
+
+### What is checked
+
+| Platform | Picking the post | Daily check | Confirms |
+| --- | --- | --- | --- |
+| Instagram | The creator picks from `socialMedia` rows of kind `reel` or `video` on their connection, published after the draft was approved | `GET /{media-id}?fields=id,permalink,timestamp`, then `GET /{media-id}/insights?metric=views` | V22, V23 |
+| Facebook | The creator picks a Page video or Reel from a list fetched at that moment | Video views by video ID (metric and permission from V20) | V20, V21, V23 |
+
+- The check calls the media ID directly, never through `/me/media`, because `socialMedia` keeps only the newest `SOCIAL_MEDIA_FETCH_LIMIT` items. Campaign checks don't write `socialMedia`.
+- `views` is "Metric in development" and can lag up to 48 hours **[Confirmed]**. Pay uses the newest value; a lower value than last time is ignored (views never go down in our records).
+- Facebook is allowed in a campaign's `platforms` only if V20 and V21 are Confirmed. Otherwise the campaign form offers Instagram only and the spec says to stop and ask.
+
+### Telling "deleted" from "broken"
+
+| Result | Meaning | What happens |
+| --- | --- | --- |
+| Media found | Live | `lastSeenAt` = now, `missingChecks` = 0, views stored, `payCampaign` runs |
+| The V23 "deleted media" error, while the token works | Missing | `missingChecks` + 1 and a recheck after `CAMPAIGN_MISSING_RECHECK_MINUTES`. At `CAMPAIGN_REMOVAL_CONFIRM_CHECKS` the order goes to `removed_early` |
+| `auth` / `permission` error, or the connection is `needs_reauth` | Paused | No pay, no missing count. The creator's order page asks them to reconnect. Broken for `CAMPAIGN_REAUTH_GRACE_DAYS` (counted from `lastSeenAt`) ends the order: `completed` if the post was last seen on or after `liveUntil`, otherwise `removed_early` |
+| `rate_limited` / `transient` | Retry | The next check uses the Phase 9 backoff |
+
+- If the creator disconnects the account during the pay days, the order is paused the same way. Disconnecting does not delete campaign posts' `views` and `lastSeenAt`, because the ledger depends on them; the token and `socialMedia` are deleted as before.
+- The data rules in section 9 still hold: no media files copied, no captions, only the numbers pay needs.
+
+### Policy
+
+A second stated purpose is added in section 9. App Review (9.13) must describe it, with a screencast of a campaign order's daily check, before real creators can use campaigns. Until then campaigns work only for tester accounts in Development mode (decision D12).
