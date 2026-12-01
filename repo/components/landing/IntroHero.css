@@ -1,0 +1,514 @@
+/* The landing intro: logo, push into the phone's record dot, the dot opens
+   into the map, brands post gigs, creators reply, then it settles into the
+   hero. Plays once. Every timed element carries `seq`; its resting style is
+   the final frame, so skipping, a repeat visit or reduced motion simply turn
+   the animations off. Timings live in IntroHero.tsx and docs/v2/brand.md. */
+
+.intro-root {
+  position: relative;
+  overflow: hidden;
+  height: 100svh;
+  min-height: 600px;
+  background: var(--color-canvas);
+}
+
+.intro-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--s, 1));
+}
+
+/* Map, pins and bubbles: moves to its resting place at the end. */
+.intro-group {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transform: var(--group-end, none);
+  animation: intro-settle 1.4s cubic-bezier(0.65, 0, 0.35, 1) 12.2s both;
+}
+
+.intro-mapbox {
+  position: absolute;
+  animation: intro-appear 0.01s linear 4.4s both;
+}
+
+.intro-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: intro-reveal 1.6s cubic-bezier(0.3, 0, 0.2, 1) 4.4s both;
+}
+
+.intro-disc {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+  animation: intro-disc 1.6s cubic-bezier(0.3, 0, 0.2, 1) 4.4s forwards;
+}
+
+.intro-logo {
+  position: absolute;
+  opacity: 0;
+  animation:
+    intro-zoom 2s cubic-bezier(0.7, 0, 0.25, 1) 2.4s both,
+    intro-flyout 1.6s cubic-bezier(0.5, 0, 0.75, 0) 4.4s forwards;
+}
+
+.intro-dot {
+  animation:
+    intro-blink 1.2s steps(1, end) 0.4s 2,
+    intro-hide 0.01s linear 4.4s forwards;
+}
+
+.intro-pin {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-canvas);
+  animation: intro-pin 0.4s ease-out var(--in) both;
+}
+
+.intro-pinCreator {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--color-canvas);
+  box-shadow: none;
+}
+
+.intro-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--color-canvas);
+  animation: intro-ring 2.2s ease-out infinite;
+}
+
+/* Speech bubbles */
+.intro-bubble {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-inter), var(--font-hind), system-ui, sans-serif;
+  color: var(--color-ink);
+  animation: intro-pop 0.5s ease-out var(--in) both;
+}
+
+.intro-leaves {
+  opacity: 0;
+  animation:
+    intro-pop 0.5s ease-out var(--in) both,
+    intro-out 0.4s ease-in var(--out) forwards;
+}
+
+.intro-brand {
+  width: 300px;
+  padding: 14px 16px 16px;
+  gap: 10px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  filter: drop-shadow(0 1px 1px rgb(37 41 37 / 0.06))
+    drop-shadow(0 10px 18px rgb(37 41 37 / 0.14));
+}
+
+.intro-creator {
+  width: 248px;
+  padding: 10px 12px 12px;
+  gap: 6px;
+  border-radius: var(--radius-card);
+  background: var(--color-accent-soft);
+  filter: drop-shadow(0 1px 1px rgb(37 41 37 / 0.06))
+    drop-shadow(0 8px 14px rgb(37 41 37 / 0.12));
+}
+
+.intro-phone.intro-brand {
+  width: 260px;
+  padding: 12px 14px 14px;
+  gap: 8px;
+}
+
+.intro-phone.intro-creator {
+  width: 180px;
+  padding: 8px 10px 10px;
+  gap: 5px;
+  border-radius: 14px;
+}
+
+.intro-tail {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+
+.intro-phone .intro-tail {
+  width: 14px;
+  height: 14px;
+}
+
+.intro-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.intro-phone .intro-head {
+  gap: 8px;
+}
+
+.intro-avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-canvas);
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.intro-creator .intro-avatar {
+  width: 26px;
+  height: 26px;
+  background: var(--color-ink);
+  font-size: 12px;
+}
+
+.intro-phone.intro-brand .intro-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+
+.intro-phone.intro-creator .intro-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.intro-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.intro-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.intro-creator .intro-name,
+.intro-phone.intro-brand .intro-name {
+  font-size: 13px;
+}
+
+.intro-phone.intro-creator .intro-name {
+  font-size: 12px;
+}
+
+.intro-meta {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-ink-soft);
+}
+
+.intro-tag {
+  flex: none;
+  padding: 5px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.intro-brand .intro-tag {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.intro-creator .intro-tag {
+  background: var(--color-card);
+  color: var(--color-accent-ink);
+}
+
+.intro-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.intro-creator .intro-text,
+.intro-phone.intro-brand .intro-text {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.intro-phone.intro-creator .intro-text {
+  font-size: 13px;
+}
+
+.intro-chip {
+  align-self: flex-start;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--color-sand);
+  color: var(--color-ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.intro-typing {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 60px;
+  height: 34px;
+  border-radius: 17px;
+  background: var(--color-accent-soft);
+  filter: drop-shadow(0 6px 10px rgb(37 41 37 / 0.12));
+  animation: intro-pop 0.3s ease-out var(--in) both;
+}
+
+.intro-typing.intro-leaves {
+  animation:
+    intro-pop 0.3s ease-out var(--in) both,
+    intro-out 0.2s ease-in var(--out) forwards;
+}
+
+.intro-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent-ink);
+  animation: intro-dots 1.2s ease-in-out infinite;
+}
+
+.intro-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.intro-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* Hero copy, scroll cue, header and the skip button */
+.intro-rise {
+  animation: intro-rise 0.6s ease-out var(--in) both;
+}
+
+.intro-cueArrow {
+  animation: intro-bob 1.6s ease-in-out infinite;
+}
+
+.intro-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  animation: intro-show 0.6s ease-out 12.8s both;
+}
+
+.intro-skip {
+  opacity: 0;
+  visibility: hidden;
+  animation:
+    intro-show 0.3s ease-out 0.3s both,
+    intro-vanish 0.3s ease-in 11.9s forwards;
+}
+
+.intro-skipped .intro-seq {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-root *,
+  .intro-root *::before,
+  .intro-root *::after {
+    animation: none !important;
+  }
+}
+
+@keyframes intro-settle {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes intro-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-reveal {
+  from {
+    clip-path: circle(var(--clip-from) at 50% 50%);
+  }
+  to {
+    clip-path: circle(var(--clip-to) at 50% 50%);
+  }
+}
+
+@keyframes intro-disc {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+@keyframes intro-zoom {
+  from {
+    opacity: 1;
+    transform: var(--logo-from);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes intro-flyout {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(var(--logo-out));
+  }
+}
+
+@keyframes intro-blink {
+  0% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-pin {
+  0% {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes intro-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes intro-dots {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+@keyframes intro-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes intro-show {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@keyframes intro-vanish {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

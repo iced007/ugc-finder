@@ -9,6 +9,8 @@ type LogoProps = {
   className?: string;
   /** True when visible text next to the logo already says JORA. */
   decorative?: boolean;
+  /** Class on the record dot, for the landing intro's blink. */
+  dotClassName?: string;
 };
 
 const INK = "#252925";
@@ -34,19 +36,19 @@ const DOT = { cx: 1284, cy: -460, r: 160 };
 // Centres the phone on the 1000-unit icon square.
 const ICON_TRANSFORM = "translate(500 500) scale(0.6) translate(-1284 500)";
 
-function Phone({ frame, dot }: { frame: string; dot: string }) {
+function Phone({ frame, dot, dotClassName }: { frame: string; dot: string; dotClassName?: string }) {
   return (
     <>
       <g fill="none" stroke={frame} strokeLinecap="round" strokeLinejoin="round">
         <path d={PHONE} strokeWidth={STROKE} />
         <path d={SPEAKER} strokeWidth={56} />
       </g>
-      <circle cx={DOT.cx} cy={DOT.cy} r={DOT.r} fill={dot} />
+      <circle className={dotClassName} cx={DOT.cx} cy={DOT.cy} r={DOT.r} fill={dot} />
     </>
   );
 }
 
-export function Logo({ variant = "wordmark", tone = "light", className, decorative = false }: LogoProps) {
+export function Logo({ variant = "wordmark", tone = "light", className, decorative = false, dotClassName }: LogoProps) {
   const a11y = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "JORA" };
 
   if (variant === "icon") {
@@ -78,7 +80,7 @@ export function Logo({ variant = "wordmark", tone = "light", className, decorati
         <path transform={`translate(${R_X} 0)`} d={R} />
         <path transform={`translate(${A_X} 0)`} d={A} />
       </g>
-      <Phone frame={letters} dot={tone === "mono" ? letters : TERRACOTTA} />
+      <Phone frame={letters} dot={tone === "mono" ? letters : TERRACOTTA} dotClassName={dotClassName} />
     </svg>
   );
 }

@@ -89,6 +89,7 @@ Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` 
 - **Shadow:** one, `--shadow-card: 0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12)`, for white cards raised on cream. Dashboards use `line` borders instead.
 - **Tap targets:** at least 44px; primary calls to action 48px. Usable at 360px with no horizontal scroll.
 - **Motion:** hover is a colour change; no scroll or entrance animations. Under `prefers-reduced-motion` everything rests.
+- **One exception, the landing intro** (`components/landing/IntroHero.tsx`): the record dot blinks, the camera pushes into it, the dot opens into a map of Bangladesh, brands post gigs and creators reply in speech bubbles, then it settles into the hero (map on the right, headline on the left, a scroll cue). About 14 seconds, once per browser session, with a "Skip intro" button. Skipping, a repeat visit and `prefers-reduced-motion` all show the final frame straight away. Nothing else on the site animates in.
 
 ## Logo
 
@@ -111,9 +112,11 @@ In running text the name is written **JORA**.
 
 JORA speaks like a helpful, trustworthy partner: simple, direct, friendly, confident and human. Sentence case everywhere; no exclamation marks, no emoji, no jargon or buzzwords, no aggressive sales lines, no exaggerated promises. Address the reader as "you"; the product is "we" only when it acts. Buttons start with a verb ("Find creators", "Send brief"), except the role choice ("I'm a brand", "I'm a creator").
 
+The landing intro's speech bubbles are the one place JORA is not the speaker: they are brands and creators talking, so they use lowercase texting style and Gen Z slang ("say less", "no cap", "lowkey perfect for my page fr"). Still no emoji, and every name and handle in them is made up.
+
 | Where | Line |
 | --- | --- |
-| Landing headline | Great brands deserve great creators. |
+| Landing headline | Better connections. Better content. |
 | Landing supporting text | Discover creators, collaborate on content and grow your brand. JORA makes every collaboration simpler. |
 | Creator-facing | Your content deserves opportunities. |
 | Brand-facing | Find the right creators for your next campaign. |
