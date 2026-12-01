@@ -151,3 +151,42 @@ describe("email sync", () => {
     );
   });
 });
+
+describe("Google sign-up", () => {
+  async function createWithGoogle(emailVerified: boolean) {
+    const { t } = await setup();
+    const userId = await t.mutation(internal.users.createUserGoogle, {
+      method: {
+        name: "google",
+        profile: {
+          id: "google-1",
+          email: "rahim@example.com",
+          emailVerified,
+          name: "Rahim Uddin",
+        },
+      },
+    });
+
+    return t.run((ctx) => ctx.db.get("users", userId));
+  }
+
+  test("a verified email is stored with the name", async () => {
+    const user = await createWithGoogle(true);
+
+    expect(user).toMatchObject({
+      email: "rahim@example.com",
+      name: "Rahim Uddin",
+    });
+    expect(user?.role).toBeUndefined();
+    expect(user?.username).toBeUndefined();
+  });
+
+  test("an unverified email is not stored", async () => {
+    const user = await createWithGoogle(false);
+
+    expect(user?.name).toBe("Rahim Uddin");
+    expect(user?.email).toBeUndefined();
+    expect(user?.role).toBeUndefined();
+    expect(user?.username).toBeUndefined();
+  });
+});

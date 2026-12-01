@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hind_Siliguri, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
+import { Logo } from "@/components/ui/Logo";
 import { APP_NAME } from "@/lib/config";
 import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth";
 import "./globals.css";
@@ -24,6 +25,8 @@ const hind = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
+  // Netlify sets URL at build; the share image needs an absolute address.
+  metadataBase: process.env.URL ? new URL(process.env.URL) : undefined,
   title: {
     default: `${APP_NAME} | Better connections. Better content.`,
     template: `%s | ${APP_NAME}`,
@@ -42,9 +45,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense
           fallback={
             <div
-              className="flex min-h-dvh flex-1 items-center justify-center text-sm text-ink-soft"
+              className="flex min-h-dvh flex-1 flex-col items-center justify-center gap-4 text-sm text-ink-soft"
               role="status"
             >
+              <Logo className="h-10 w-auto" decorative />
               Loading…
             </div>
           }

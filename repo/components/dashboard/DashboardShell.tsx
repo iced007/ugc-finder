@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { EmailWarning } from "@/components/account/EmailSettings";
 import { SignOutButton } from "@/components/auth/SignOutButton";
-import { APP_NAME } from "@/lib/config";
+import { Logo } from "@/components/ui/Logo";
 
 type DashboardShellProps = {
   role: "creator" | "brand";
@@ -32,7 +32,9 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
       <header className="border-b border-line bg-paper">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 truncate font-display text-lg font-extrabold [font-stretch:120%]"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-accent" />{APP_NAME}</p>
+            <Link className="inline-flex min-h-11 items-center" href={`/${role}`}>
+              <Logo className="h-8 w-auto" />
+            </Link>
             <p className="text-xs font-medium text-accent-ink">{ROLE_LABELS[role]} account</p>
           </div>
           <SignOutButton />

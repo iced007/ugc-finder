@@ -1,3 +1,4 @@
+import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 
@@ -65,6 +66,26 @@ export const createUserEmail = internalMutation({
     // The address is not verified yet, so onEmailSignIn syncs it again.
     await ctx.scheduler.runAfter(0, internal.users.syncEmail, { userId });
     return userId;
+  },
+});
+
+/** Creates the application user row for a new Google account. */
+export const createUserGoogle = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal("google"),
+      profile: vGoogleProfile,
+    }),
+  },
+  returns: v.id("users"),
+  handler: async (ctx, { method }) => {
+    const { email, emailVerified, name } = method.profile;
+
+    // An unverified address may belong to someone else, so it is not stored.
+    return await ctx.db.insert("users", {
+      email: emailVerified ? email : undefined,
+      name,
+    });
   },
 });
 
@@ -239,7 +260,9 @@ export const me = query({
 
     const user = await ctx.db.get("users", userId);
 
-    return user === null ? null : { _id: user._id, role: user.role };
+    return user === null
+      ? null
+      : { _id: user._id, role: user.role, username: user.username };
   },
 });
 

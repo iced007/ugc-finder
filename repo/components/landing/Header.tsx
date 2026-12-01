@@ -30,7 +30,7 @@ export function Header() {
     <header className="border-b border-line bg-canvas">
       <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-3 sm:px-8">
         <Link className="mr-auto inline-flex min-h-11 items-center px-1" href="/">
-          <Logo className="h-7 w-auto" />
+          <Logo className="h-8 w-auto sm:h-9" />
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-4 md:flex">

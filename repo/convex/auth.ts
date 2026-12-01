@@ -2,6 +2,7 @@ import { components, internal } from "./_generated/api";
 import { env } from "./_generated/server";
 import { setupConvexAuth } from "@convex-dev/auth/server";
 import { setupEmailPassword } from "@convex-dev/auth/methods/email-password/server";
+import { setupGoogle } from "@convex-dev/auth/methods/google/server";
 import { setupUsernamePassword } from "@convex-dev/auth/methods/username-password/server";
 
 const auth = setupConvexAuth({ component: components.auth });
@@ -44,3 +45,11 @@ export const {
   createUser: internal.users.createUserEmail,
   onSignIn: internal.users.onEmailSignIn,
 });
+
+export const { startSignInWithGoogle, completeSignInWithGoogle } = setupGoogle(
+  auth,
+  {
+    component: components.authGoogle,
+    allowedRedirectOrigins: [env.SITE_URL],
+  },
+).attachUserCallbacks({ createUser: internal.users.createUserGoogle });

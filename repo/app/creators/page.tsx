@@ -9,6 +9,7 @@ import {
   DirectoryFilters,
   readFilters,
 } from "@/components/directory/DirectoryFilters";
+import { Header } from "@/components/landing/Header";
 import { api } from "@/convex/_generated/api";
 
 type Filters = ReturnType<typeof readFilters>;
@@ -135,6 +136,7 @@ function Directory() {
 export default function CreatorsPage() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
+      <Header />
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
         <h1 className="mb-4 text-2xl font-semibold">Find creators</h1>
         <Suspense

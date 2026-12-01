@@ -14,8 +14,8 @@ import { type Person, PersonSearch } from "@/components/admin/PersonSearch";
 import { RemovalReportList } from "@/components/admin/RemovalReportList";
 import { UserList } from "@/components/admin/UserList";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { Logo } from "@/components/ui/Logo";
 import type { Id } from "@/convex/_generated/dataModel";
-import { APP_NAME } from "@/lib/config";
 
 const ICON_PATHS = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -192,7 +192,7 @@ export function AdminDashboard() {
           >
             <Icon className="size-6" name="menu" />
           </button>
-          <p className="font-display text-lg font-bold">{APP_NAME}</p>
+          <Logo className="h-9 w-auto" tone="dark" />
           <details className="relative lg:ml-auto">
             <summary
               aria-label="Account"
@@ -283,8 +283,8 @@ export function AdminDashboard() {
         )}
       </main>
 
-      <footer className="bg-ink px-5 py-4 text-sm text-canvas">
-        {APP_NAME}
+      <footer className="bg-ink px-5 py-4">
+        <Logo className="h-8 w-auto" tone="dark" />
       </footer>
     </div>
   );

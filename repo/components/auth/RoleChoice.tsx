@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api } from "@/convex/_generated/api";
+import { APP_NAME } from "@/lib/config";
 
 const choices = [
   {
@@ -21,13 +21,20 @@ const choices = [
 ];
 
 export function RoleChoice() {
-  const router = useRouter();
+  const role = useQuery(api.users.me)?.role;
   const setRole = useMutation(api.users.setRole);
   const [pendingRole, setPendingRole] = useState<"creator" | "brand" | null>(
     null,
   );
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A full page load: the client router can still hold the earlier redirect
+  // from /dashboard to this page. This also covers a role that was already set.
+  useEffect(() => {
+    if (role) {
+      window.location.replace(`/${role}`);
+    }
+  }, [role]);
 
   async function chooseRole(role: "creator" | "brand") {
     setError(null);
@@ -39,19 +46,14 @@ export function RoleChoice() {
       console.error(error);
       setError("We couldn't save your role. Please try again.");
       setPendingRole(null);
-      return;
     }
-
-    setPendingRole(null);
-    setSaved(true);
-    router.push("/dashboard");
   }
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink">
-          How will you use UGC Marketplace?
+          How will you use {APP_NAME}?
         </h1>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Choose the role that fits you. This can&apos;t be changed later.
@@ -62,7 +64,7 @@ export function RoleChoice() {
         {choices.map((choice) => (
           <button
             className="min-h-28 rounded-xl border border-line bg-paper px-5 py-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/50 disabled:cursor-not-allowed disabled:bg-line/40"
-            disabled={pendingRole !== null || saved}
+            disabled={pendingRole !== null || role !== undefined}
             key={choice.role}
             onClick={() => chooseRole(choice.role)}
             type="button"
@@ -77,10 +79,10 @@ export function RoleChoice() {
         ))}
       </div>
 
-      {saved ? (
+      {role ? (
         <p className="text-sm font-medium text-accent-ink" role="status">
           Role saved.{" "}
-          <Link className="underline underline-offset-4" href="/dashboard">
+          <Link className="underline underline-offset-4" href={`/${role}`}>
             Continue to your dashboard
           </Link>
         </p>

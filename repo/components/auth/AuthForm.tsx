@@ -11,6 +11,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { CardField, CardForm, Icon } from "@/components/auth/AuthCardFields";
+import { GoogleButton } from "@/components/auth/GoogleButton";
+import { GoogleCallback } from "@/components/auth/GoogleCallback";
 import { api } from "@/convex/_generated/api";
 import {
   type PendingSignUp,
@@ -462,7 +464,15 @@ function CardFace({ hidden, className = "", children }: CardFaceProps) {
       className={`flex min-h-100 flex-col justify-center rounded-md border border-line bg-paper px-6 py-10 [grid-area:1/1] backface-hidden transform-3d sm:px-9 ${className}`}
       inert={hidden}
     >
-      <div className="translate-z-9 backface-hidden">{children}</div>
+      <div className="translate-z-9 backface-hidden">
+        <GoogleButton />
+        <div className="my-5 flex items-center gap-3 text-sm text-ink-soft">
+          <span className="h-px flex-1 bg-line" />
+          or
+          <span className="h-px flex-1 bg-line" />
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
@@ -470,6 +480,8 @@ function CardFace({ hidden, className = "", children }: CardFaceProps) {
 /** One card for /signin and /signup: the switch flips it and updates the URL. */
 export function AuthForm() {
   const isSignUp = usePathname() === "/signup";
+  // Flipping the card changes the URL; the callback must not remount with it.
+  const [onSignInPage] = useState(!isSignUp);
 
   function flip() {
     window.history.replaceState(null, "", isSignUp ? "/signin" : "/signup");
@@ -477,6 +489,7 @@ export function AuthForm() {
 
   return (
     <div className="w-full max-w-110 text-center">
+      {onSignInPage ? <GoogleCallback /> : null}
       <p
         aria-hidden="true"
         className="flex justify-center gap-10 font-bold uppercase"
