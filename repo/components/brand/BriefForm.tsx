@@ -4,6 +4,8 @@ import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useSyncExternalStore } from "react";
 
+import { Button } from "@/components/ui/Button";
+import { inputClass } from "@/components/ui/Field";
 import { api } from "@/convex/_generated/api";
 import {
   BRIEF_TEMPLATES,
@@ -26,10 +28,8 @@ import {
 
 type TextField = "title" | "product" | "goals" | "tone" | "requirements";
 
-const inputClass =
-  "mt-2 min-h-11 w-full min-w-0 rounded-lg bg-paper border border-line px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/25";
 const cardClass =
-  "space-y-5 rounded-2xl border border-line bg-paper p-5 sm:p-8";
+  "space-y-5 rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
 const labelClass = "text-sm font-semibold text-ink";
 
 /** A local calendar date as the yyyy-mm-dd string a date input uses. */
@@ -50,7 +50,7 @@ const noDate = () => "";
 
 function FieldError({ message }: { message?: string }) {
   return message ? (
-    <span className="mt-1 block text-sm text-danger">{message}</span>
+    <span className="text-danger mt-1 block text-sm">{message}</span>
   ) : null;
 }
 
@@ -160,7 +160,7 @@ export function BriefForm() {
   return (
     <form className="space-y-6" onSubmit={handleSubmit} noValidate>
       <section className={cardClass}>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
+        <h1 className="text-ink text-2xl font-bold tracking-tight">
           New brief
         </h1>
         <fieldset>
@@ -172,7 +172,7 @@ export function BriefForm() {
             ].map((item) => (
               <button
                 aria-pressed={templateId === item.id}
-                className={`min-h-11 rounded-full border px-4 text-sm font-medium ${templateId === item.id ? "border-accent bg-accent-soft text-ink font-semibold" : "border-line bg-paper text-ink-soft"}`}
+                className={`min-h-11 rounded-full border px-4 text-sm font-medium ${templateId === item.id ? "border-primary bg-primary-soft text-primary font-semibold" : "border-line bg-card text-ink-soft"}`}
                 key={item.label}
                 onClick={() => chooseTemplate(item.id)}
                 type="button"
@@ -201,17 +201,17 @@ export function BriefForm() {
               >
                 <input
                   checked={productType === type.id}
-                  className="mt-1 size-4 shrink-0 accent-accent"
+                  className="accent-primary mt-1 size-4 shrink-0"
                   name="productType"
                   onChange={() => setProductType(type.id)}
                   type="radio"
                   value={type.id}
                 />
                 <span className="text-sm">
-                  <span className="block font-medium text-ink">
+                  <span className="text-ink block font-medium">
                     {type.label}
                   </span>
-                  <span className="block text-ink-soft">{type.hint}</span>
+                  <span className="text-ink-soft block">{type.hint}</span>
                 </span>
               </label>
             ))}
@@ -222,7 +222,7 @@ export function BriefForm() {
           <label className="block">
             <span className={labelClass}>Declared value (taka)</span>
             <input
-              className={inputClass}
+              className={`mt-2 min-w-0 ${inputClass}`}
               inputMode="numeric"
               onChange={(event) => setDeclaredValue(event.target.value)}
               value={declaredValue}
@@ -237,7 +237,7 @@ export function BriefForm() {
               <div className="flex items-end gap-2">
                 <input
                   aria-label={`Reference link ${index + 1}`}
-                  className={inputClass}
+                  className={`mt-2 min-w-0 ${inputClass}`}
                   onChange={(event) =>
                     setLinks(
                       links.map((item) =>
@@ -253,7 +253,7 @@ export function BriefForm() {
                 />
                 <button
                   aria-label={`Remove reference link ${index + 1}`}
-                  className="min-h-11 shrink-0 rounded-full border border-line px-4 text-sm font-medium text-ink-soft"
+                  className="border-line text-ink-soft min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium"
                   onClick={() => {
                     setLinks(links.filter((item) => item.id !== link.id));
                     // Errors are keyed by row position, which has just shifted.
@@ -269,7 +269,7 @@ export function BriefForm() {
           ))}
           {links.length < MAX_REFERENCE_LINKS && (
             <button
-              className="mt-2 min-h-11 rounded-full border border-line px-4 text-sm font-medium text-ink-soft"
+              className="border-line text-ink-soft mt-2 min-h-11 rounded-full border px-4 text-sm font-medium"
               onClick={() => {
                 setLinks([...links, { id: nextLinkId, url: "" }]);
                 setNextLinkId(nextLinkId + 1);
@@ -284,7 +284,7 @@ export function BriefForm() {
         <label className="block">
           <span className={labelClass}>Deadline</span>
           <input
-            className={inputClass}
+            className={`mt-2 min-w-0 ${inputClass}`}
             max={maxDate}
             min={minDate}
             onChange={(event) => setDeadline(event.target.value)}
@@ -296,15 +296,11 @@ export function BriefForm() {
       </section>
 
       <div className="flex flex-col items-start gap-3">
-        <button
-          className="min-h-11 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas disabled:opacity-50 sm:w-auto"
-          disabled={saving}
-          type="submit"
-        >
+        <Button className="w-full sm:w-auto" disabled={saving} type="submit">
           {saving ? "Saving…" : "Save brief"}
-        </button>
+        </Button>
         {serverError && (
-          <p className="max-w-full text-sm break-words text-danger">
+          <p className="text-danger max-w-full text-sm break-words">
             {serverError}
           </p>
         )}

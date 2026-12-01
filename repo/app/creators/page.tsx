@@ -9,6 +9,9 @@ import {
   DirectoryFilters,
   readFilters,
 } from "@/components/directory/DirectoryFilters";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { Header } from "@/components/landing/Header";
 import { api } from "@/convex/_generated/api";
 
@@ -37,21 +40,21 @@ function ResultsPage({
 
   if (result === undefined) {
     return (
-      <p className="col-span-full text-sm text-ink-soft">Loading creators…</p>
+      <p className="text-ink-soft col-span-full text-sm">Loading creators…</p>
     );
   }
 
   if (page === 0 && result.creators.length === 0) {
     return (
-      <div className="col-span-full rounded-xl border border-line bg-paper p-6 text-center">
+      <Card className="col-span-full p-6 text-center">
         <p>No creators match these filters</p>
         <Link
-          className="mt-2 inline-flex min-h-11 items-center font-medium text-accent-ink underline"
+          className="text-accent-ink mt-2 inline-flex min-h-11 items-center font-medium underline"
           href="/creators"
         >
           Reset filters
         </Link>
-      </div>
+      </Card>
     );
   }
 
@@ -63,37 +66,37 @@ function ResultsPage({
         )[0];
 
         return (
-          <Link
-            className="block min-w-0 rounded-xl border border-line bg-paper p-4 hover:border-accent"
+          <Card
+            className="min-w-0 p-4"
             href={`/creators/${creator.profileId}`}
             key={creator.profileId}
           >
             <h2 className="text-lg font-semibold break-words">
               {creator.displayName}
             </h2>
-            <p className="text-sm text-ink-soft capitalize">
+            <p className="text-ink-soft text-sm capitalize">
               {creator.categories.join(", ")}
             </p>
             <p className="mt-3 font-medium">
-              ৳{creator.pricePerVideo.toLocaleString("en-US")} per video
+              <Money amount={creator.pricePerVideo} /> per video
             </p>
             {top ? (
-              <p className="text-sm text-ink-soft">
+              <p className="text-ink-soft text-sm">
                 <span className="capitalize">{top.platform}</span>:{" "}
                 {top.followerCount.toLocaleString("en-US")} followers
               </p>
             ) : null}
-          </Link>
+          </Card>
         );
       })}
       {result.hasMore && onLoadMore ? (
-        <button
-          className="col-span-full min-h-11 justify-self-center rounded-full bg-ink px-6 text-sm font-semibold text-canvas hover:bg-ink/85"
+        <Button
+          className="col-span-full justify-self-center"
           onClick={onLoadMore}
-          type="button"
+          variant="secondary"
         >
           Load more
-        </button>
+        </Button>
       ) : null}
     </>
   );
@@ -135,12 +138,14 @@ function Directory() {
 
 export default function CreatorsPage() {
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="bg-canvas text-ink min-h-screen">
       <Header />
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        <h1 className="mb-4 text-2xl font-semibold">Find creators</h1>
+        <h1 className="mb-4 text-2xl font-bold tracking-tight">
+          Find the right creators for your next campaign.
+        </h1>
         <Suspense
-          fallback={<p className="text-sm text-ink-soft">Loading creators…</p>}
+          fallback={<p className="text-ink-soft text-sm">Loading creators…</p>}
         >
           <Directory />
         </Suspense>

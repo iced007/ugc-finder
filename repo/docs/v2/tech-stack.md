@@ -18,6 +18,7 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Form validation | Zod | ^4.6.7 | Forms only; Convex functions use Convex validators |
 | Tests | Vitest + convex-test | ^4.1.12 / ^0.0.75 | `npm test`; `edge-runtime` environment (`@edge-runtime/vm`). Vitest 5 needs `@types/node` 22+ |
 | Video storage | Cloudflare R2 | planned (Phase 2) | Private bucket, presigned URLs via `aws4fetch` |
+| Social APIs | Meta Graph API v27.0 (Instagram Login, Facebook Login for Business) | planned (Phase 9) | `fetch` only; see social-integration.md |
 | Hosting | Netlify (frontend), Convex cloud (backend) | | `netlify.toml` runs `npx convex deploy --cmd 'npm run build'` |
 
 Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), real payment processing.
@@ -93,6 +94,23 @@ Every business number lives in one place, never inline.
 | `MAX_NOTES_PER_ORDER` | 200 | Phase 5 (5.9) |
 | `ADMIN_PAGE_SIZE` | 20 (rows per page in admin lists) | Phase 6 (6.1) |
 | `LEDGER_RANGE_DAYS` | `[7, 30]` (ledger totals ranges; "All time" is the default) | Phase 6 (6.2) |
+| `CONNECTABLE_PLATFORMS` | `instagram`, `facebook` | planned, Phase 9 (9.2) |
+| `META_GRAPH_VERSION` | `v27.0` | planned, Phase 9 (9.2) |
+| `SOCIAL_CONNECT_ERROR_CODES` | `denied`, `expired`, `ineligible`, `missing_permissions`, `already_connected`, `different_account`, `no_pages`, `not_available`, `failed` | planned, Phase 9 (9.2) |
+| `SOCIAL_AUTH_SESSION_TTL_MINUTES` | 10 | planned, Phase 9 (9.2) |
+| `MAX_CONNECTIONS_PER_PLATFORM` | 1 | planned, Phase 9 (9.2) |
+| `SOCIAL_SYNC_CRON_MINUTES` / `SOCIAL_SYNC_BATCH_SIZE` | 30 / 10 | planned, Phase 9 (9.2) |
+| `SOCIAL_SYNC_LEASE_MINUTES` / `SOCIAL_SYNC_INTERVAL_HOURS` | 30 / 24 | planned, Phase 9 (9.2) |
+| `SOCIAL_RETRY_BACKOFF_MINUTES` | `[60, 240, 720, 1440]` | planned, Phase 9 (9.2) |
+| `SOCIAL_MAX_FAILURES` | 7 | planned, Phase 9 (9.2) |
+| `SOCIAL_MANUAL_REFRESH_COOLDOWN_MINUTES` | 60 | planned, Phase 9 (9.2) |
+| `IG_TOKEN_REFRESH_AFTER_DAYS` | 30 | planned, Phase 9 (9.2) |
+| `SOCIAL_MEDIA_FETCH_LIMIT` | 25 | planned, Phase 9 (9.2) |
+| `SOCIAL_METRIC_WINDOW_DAYS` / `SOCIAL_METRIC_SAMPLE_SIZE` | 90 / 12 | planned, Phase 9 (9.2) |
+| `SOCIAL_MIN_MEDIA_AGE_HOURS` / `SOCIAL_MIN_SAMPLE_ITEMS` | 48 / 3 | planned, Phase 9 (9.2) |
+| `SOCIAL_PUBLIC_MEDIA_COUNT` | 6 | planned, Phase 9 (9.2) |
+| `SOCIAL_STALE_AFTER_HOURS` | 72 | planned, Phase 9 (9.2) |
+| `SOCIAL_HIDE_AFTER_DAYS` / `SOCIAL_PURGE_AFTER_DAYS` | 30 / 90 | planned, Phase 9 (9.2) |
 | `CAMPAIGN_PRICE_MIN_TAKA` / `CAMPAIGN_PRICE_MAX_TAKA` | 500 / 100000 (fixed price, bonus and max price each) | planned, Phase 10 (10.1) |
 | `CAMPAIGN_PAY_DAYS_MIN` / `CAMPAIGN_PAY_DAYS_MAX` | 7 / 60 | planned, Phase 10 (10.1) |
 | `CAMPAIGN_MAX_SLOTS` | 20 (creators per campaign) | planned, Phase 10 (10.1) |
@@ -134,6 +152,13 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `campaigns` | `brandId`, `briefId`, `title`, `platforms[]` (`instagram`, `facebook`), `slots`, `defaultPayModel` (`fixed_bonus`, `pay_per_view`), `defaultTerms` (`campaignTerms`, below), `applyBy`, `status` (`open`, `closed`, `cancelled`), `createdAt` | `by_brand`, `by_status_and_applyBy` | planned (10.1) |
 | `applications` | `campaignId`, `creatorId` (users), `pitch`, `sampleId?`, `status` (`applied`, `accepted`, `rejected`, `withdrawn`), `rejectNote?`, `orderId?`, `createdAt` | `by_campaign`, `by_creator`, `by_campaign_and_creator` | planned (10.4) |
 | `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`), `createdAt` | `by_creator` | planned (10.10). Simulated: a row means "sent", no real money moves |
+| `socialAuthSessions` | `userId`, `platform` (`instagram`, `facebook`), `stateHash`, `expiresAt`, `usedAt?`, `status` (`started`, `awaiting_page`, `done`), `pages?` (array of `{ pageId, name, canAnalyze }`), `userTokenCipher?`, `userTokenIv?`, `keyVersion?`, `metaUserId?` | `by_stateHash`, `by_expiresAt`, `by_user` | planned (9.2) |
+| `socialConnections` | `creatorId`, `platform`, `externalId`, `metaUserId?` (Facebook), `handle` (Instagram username or Page name), `profileUrl`, `pictureUrl?`, `accountType?` (`business`, `creator`, `page`), `status` (`active`, `needs_reauth`), `reauthReason?` (`token_invalid`, `token_expired`, `missing_permission`, `account_unavailable`, `ineligible`), `showOnProfile` (boolean), `stats?` (object, below), `connectedAt`, `lastSyncAttemptAt?`, `lastSyncedAt?`, `syncStatus` (`pending`, `ok`, `failed`, `rate_limited`), `syncErrorClass?`, `failureCount`, `nextSyncAt`, `lastManualRefreshAt?` | `by_creator`, `by_platform_and_externalId`, `by_status_and_nextSyncAt`, `by_metaUserId` | planned (9.2). `stats` fields, all optional except `fetchedAt`: `followers`, `following`, `mediaCount` (Instagram); `followers`, `mediaViews28d`, `uniqueViewers28d`, `postEngagements28d`, `videoViews28d` (Facebook); `fetchedAt` |
+| `socialTokens` | `connectionId`, `kind` (`ig_user`, `fb_page`), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` | planned (9.2). Read only by internal functions |
+| `socialMedia` | `connectionId`, `externalId`, `kind` (`reel`, `video`, `image`, `carousel`, `post`), `permalink`, `thumbnailUrl?`, `publishedAt`, `views?`, `reach?`, `likes?`, `comments?`, `shares?`, `saves?`, `metricsFetchedAt?` | `by_connection_and_publishedAt`, `by_connection_and_externalId` | planned (9.2). At most `SOCIAL_MEDIA_FETCH_LIMIT` rows per connection. No captions or comment text |
+| `socialDeletionRequests` | `confirmationCode`, `platform`, `status` (`received`, `completed`), `deletedConnections` (number), `createdAt`, `completedAt?` | `by_code` | planned (9.2) |
+
+Deleting a user must also delete their `socialConnections`, `socialTokens` and `socialMedia` rows.
 
 **Planned (Phase 10) fields on existing tables:**
 
@@ -301,7 +326,7 @@ Physical products (`productType` on the brief):
 - Shipping happens only after payment and creator acceptance. The terms say the platform is not liable for lost items (needs a lawyer's check).
 - Tracking is manual: official courier links plus brand-updated progress; no courier APIs.
 
-Proof of posting is manual: post link and screenshot at `posted`, an insights screenshot at the end of the live period, brand confirmation for each, admin spot-checks. No scraping, no Meta API. Creators get a reminder about each platform's paid-partnership labeling rules.
+Proof of posting is manual: post link and screenshot at `posted`, an insights screenshot at the end of the live period, brand confirmation for each, admin spot-checks. No scraping, no Meta API. (Phase 9 reads Meta APIs only for profile analytics; see social-integration.md.) Creators get a reminder about each platform's paid-partnership labeling rules.
 
 **Campaign orders (planned, Phase 10)** are the one exception: proof comes only from the Meta API, never screenshots. The creator picks the post from their connected Instagram or Facebook account, and a daily check reads its views and whether it still exists (section 7, "Campaign orders"; social-integration.md section 20). Creators agree, when they apply and when they accept, to keep the video up at all times, even after the pay days end. A video removed during the pay days ends the order with a refund of the rest; one removed in the `CAMPAIGN_AFTERCARE_DAYS` after completion moves no money. Both add a "Removed a campaign video" mark to the creator's profile. Rank is not affected.
 

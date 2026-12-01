@@ -136,17 +136,17 @@ export function AdminDashboard() {
       {menuOpen && (
         <button
           aria-label="Close menu"
-          className="fixed inset-0 z-20 bg-ink/50 lg:hidden"
+          className="bg-ink/50 fixed inset-0 z-20 lg:hidden"
           onClick={() => setMenuOpen(false)}
           type="button"
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-60 flex-col overflow-y-auto border-r border-line bg-paper shadow-lg lg:flex ${menuOpen ? "flex" : "hidden"}`}
+        className={`border-line bg-card fixed inset-y-0 left-0 z-30 w-60 flex-col overflow-y-auto border-r shadow-lg lg:flex ${menuOpen ? "flex" : "hidden"}`}
         id="admin-menu"
       >
-        <div className="flex h-44 shrink-0 flex-col items-center justify-center gap-3 bg-ink px-4 text-canvas">
-          <span className="flex size-20 items-center justify-center rounded-full bg-accent font-display text-3xl font-bold text-paper uppercase">
+        <div className="bg-ink text-canvas flex h-44 shrink-0 flex-col items-center justify-center gap-3 px-4">
+          <span className="bg-accent font-display text-paper flex size-20 items-center justify-center rounded-full text-3xl font-bold uppercase">
             A
           </span>
           <p className="max-w-full truncate font-semibold">Admin</p>
@@ -168,7 +168,7 @@ export function AdminDashboard() {
                 <button
                   key={item.id}
                   aria-current={view === item.id ? "page" : undefined}
-                  className={`${NAV_ITEM} pl-10 aria-[current=page]:bg-accent-soft`}
+                  className={`${NAV_ITEM} aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary pl-10`}
                   onClick={() => show(item.id)}
                   type="button"
                 >
@@ -181,7 +181,7 @@ export function AdminDashboard() {
       </aside>
 
       <header>
-        <div className="flex min-h-16 items-center justify-between gap-3 bg-ink px-4 text-canvas">
+        <div className="bg-ink text-canvas flex min-h-16 items-center justify-between gap-3 px-4">
           <button
             aria-controls="admin-menu"
             aria-expanded={menuOpen}
@@ -200,12 +200,12 @@ export function AdminDashboard() {
             >
               <Icon className="size-7" name="account" />
             </summary>
-            <div className="absolute right-0 z-10 w-max rounded-lg border border-line bg-paper p-3 shadow-lg">
+            <div className="border-line bg-card absolute right-0 z-10 w-max rounded-(--radius-card) border p-3 shadow-lg">
               <SignOutButton />
             </div>
           </details>
         </div>
-        <div className="flex min-h-12 items-center gap-2 bg-accent-ink px-5 text-sm text-paper">
+        <div className="bg-accent-ink text-paper flex min-h-12 items-center gap-2 px-5 text-sm">
           <button
             className="min-h-11 min-w-11 text-left font-semibold"
             onClick={() => show(null)}
@@ -225,14 +225,14 @@ export function AdminDashboard() {
             {SECTIONS.map((section) => (
               <section
                 key={section.title}
-                className="rounded-lg border border-line bg-paper p-5 shadow-sm sm:p-8"
+                className="border-line bg-card rounded-(--radius-card) border p-5 shadow-sm sm:p-8"
               >
                 <h2 className="text-xl font-bold">{section.title}</h2>
                 <div className="mt-5 grid grid-cols-2 gap-4">
                   {section.items.map((item) => (
                     <button
                       key={item.id}
-                      className="flex flex-col items-center gap-3 rounded bg-canvas px-3 py-7 font-display text-lg font-semibold text-accent-ink transition-colors hover:bg-accent-soft"
+                      className="bg-canvas font-display text-accent-ink hover:bg-accent-soft flex flex-col items-center gap-3 rounded px-3 py-7 text-lg font-semibold transition-colors"
                       onClick={() => show(item.id)}
                       type="button"
                     >

@@ -190,3 +190,90 @@ describe("Google sign-up", () => {
     expect(user?.username).toBeUndefined();
   });
 });
+
+describe("profileStatus", () => {
+  async function setupRole(role: "creator" | "brand") {
+    const context = await setup();
+    const { t, userId, asUser } = context;
+    await t.run((ctx) => ctx.db.patch("users", userId, { role }));
+    const status = async () =>
+      (await asUser.query(api.users.profileStatus, {}))?.status;
+
+    return { ...context, status };
+  }
+
+  test("a signed-out caller gets null", async () => {
+    const { t } = await setup();
+
+    expect(await t.query(api.users.profileStatus, {})).toBeNull();
+  });
+
+  test("a user without a role is incomplete", async () => {
+    const { asUser } = await setup();
+
+    expect(await asUser.query(api.users.profileStatus, {})).toEqual({
+      status: "incomplete",
+    });
+  });
+
+  test("a brand is complete once the profile is saved", async () => {
+    const { t, userId, asUser, status } = await setupRole("brand");
+
+    expect(await status()).toBe("incomplete");
+    await t.run((ctx) =>
+      ctx.db.insert("brandProfiles", {
+        userId,
+        businessName: "Rahim Foods",
+        facebookPageUrl: "https://facebook.com/rahimfoods",
+        category: "food",
+      }),
+    );
+
+    expect(await asUser.query(api.users.profileStatus, {})).toEqual({
+      status: "complete",
+      role: "brand",
+    });
+  });
+
+  test("a creator needs a profile, a ready sample and approval", async () => {
+    const { t, userId, status } = await setupRole("creator");
+    const addSample = (creatorId: typeof userId, state: "pending" | "ready") =>
+      t.run((ctx) =>
+        ctx.db.insert("sampleVideos", {
+          creatorId,
+          key: `samples/${creatorId}/${state}`,
+          contentType: "video/mp4",
+          sizeBytes: 1000,
+          durationSeconds: 10,
+          status: state,
+          createdAt: 0,
+        }),
+      );
+
+    expect(await status()).toBe("incomplete");
+    const profileId = await t.run((ctx) =>
+      ctx.db.insert("creatorProfiles", {
+        userId,
+        displayName: "Rahim",
+        bio: "Food videos",
+        categories: ["food"],
+        pricePerVideo: 1000,
+        socialAccounts: [],
+        approvedByAdmin: false,
+      }),
+    );
+
+    // Neither an unfinished upload nor another creator's sample counts.
+    await addSample(userId, "pending");
+    await addSample(await t.run((ctx) => ctx.db.insert("users", {})), "ready");
+    expect(await status()).toBe("incomplete");
+
+    await addSample(userId, "ready");
+    expect(await status()).toBe("pending_review");
+
+    await t.run((ctx) =>
+      ctx.db.patch("creatorProfiles", profileId, { approvedByAdmin: true }),
+    );
+    expect(await status()).toBe("complete");
+  });
+});

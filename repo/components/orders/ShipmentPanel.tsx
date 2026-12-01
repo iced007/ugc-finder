@@ -5,6 +5,8 @@ import type { FunctionReturnType } from "convex/server";
 import { FormEvent, useLayoutEffect, useState } from "react";
 import { z } from "zod";
 
+import { buttonClass } from "@/components/ui/Button";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { SHIPMENT_TEXT_MAX_CHARS } from "@/convex/lib/config";
@@ -36,13 +38,15 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka",
 });
 
-const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
-const primaryButton =
-  "min-h-11 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas disabled:opacity-50 sm:w-auto";
-const secondaryButton =
-  "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink disabled:opacity-50 sm:w-auto";
+const cardClass =
+  "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
+const primaryButton = buttonClass({ className: "w-full sm:w-auto" });
+const secondaryButton = buttonClass({
+  variant: "secondary",
+  className: "w-full sm:w-auto",
+});
 const inputClass =
-  "mt-1 block min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm";
+  "mt-1 block min-h-11 w-full rounded-(--radius-control) border border-line bg-card px-3 text-sm";
 const labelClass = "block text-sm font-semibold text-ink";
 
 const shipSchema = z
@@ -191,7 +195,7 @@ function ShipForm({ orderId }: { orderId: Id<"orders"> }) {
               >
                 <input
                   checked={courier === id}
-                  className="accent-accent size-4 shrink-0"
+                  className="accent-primary size-4 shrink-0"
                   name="courier"
                   onChange={() => {
                     setCourier(id);
@@ -323,7 +327,18 @@ function CopyRow({ label, value }: { label: string; value: string }) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="min-w-0">
         <p className="text-ink-soft">{label}</p>
-        <p className="text-ink font-medium break-all">{value}</p>
+        {label === "Tracking link" ? (
+          <a
+            className="text-accent-ink font-medium break-all underline underline-offset-4"
+            href={value}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {value}
+          </a>
+        ) : (
+          <p className="text-ink font-medium break-all">{value}</p>
+        )}
       </div>
       <button
         className="border-line min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold"
@@ -352,10 +367,21 @@ function Tracking({
   const current = stageIndex(shipment.stage);
   const onTheWay = status === "shipped";
   const delivered = shipment.stage === "delivered";
+  const stageChip =
+    shipment.receivedAt !== undefined
+      ? { tone: "done" as const, label: "Received" }
+      : shipment.problemReportedAt !== undefined
+        ? { tone: "attention" as const, label: "Problem reported" }
+        : onTheWay
+          ? { tone: "progress" as const, label: "On the way" }
+          : { tone: "neutral" as const, label: "Waiting to ship" };
 
   return (
     <section className={`${cardClass} space-y-4 text-sm`}>
-      <h2 className="text-ink font-semibold">Shipment · {info.label}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-ink font-semibold">Shipment · {info.label}</h2>
+        <StatusChip tone={stageChip.tone}>{stageChip.label}</StatusChip>
+      </div>
       <div className="space-y-3">
         <CopyRow label={info.numberLabel} value={shipment.trackingNumber} />
         {shipment.recipientPhone !== undefined && (

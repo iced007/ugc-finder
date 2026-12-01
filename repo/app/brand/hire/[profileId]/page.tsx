@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { HireForm } from "@/components/brand/HireForm";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { Card } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { convexAuthNextjsAccessToken } from "@/lib/convexAuth";
@@ -34,9 +36,12 @@ export default async function HirePage({ params }: Props) {
       <h1 className="text-2xl font-semibold break-words">
         Hire {creator.displayName}
       </h1>
-      <p className="mt-1 text-sm text-ink-soft">
-        ৳{creator.pricePerVideo.toLocaleString("en-US")} per video
-      </p>
+      <Card className="mt-4 p-4">
+        <p className="text-ink-soft text-sm">Creator price</p>
+        <p className="text-lg font-semibold">
+          <Money amount={creator.pricePerVideo} /> per video
+        </p>
+      </Card>
       <HireForm
         briefs={briefs.map(({ _id, title }) => ({ _id, title }))}
         price={creator.pricePerVideo}

@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
+import { Button } from "@/components/ui/Button";
+
 const ICON_PATHS = {
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c1.5-3.5 4.5-5 8-5s6.500 1.500 8 5",
   at: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm0 0v1.500a2.500 2.500 0 0 0 5 0V12a9 9 0 1 0-4 7.500",
@@ -40,13 +42,13 @@ export function CardField({ children, icon, label, ...input }: CardFieldProps) {
       <div className="relative">
         <input
           aria-label={label}
-          className="h-12 w-full rounded border border-line bg-canvas pr-5 pl-14 text-base font-medium tracking-wide text-ink placeholder:text-ink-soft placeholder:transition-opacity focus:placeholder:opacity-0 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+          className="border-line bg-card text-ink placeholder:text-ink-soft h-12 w-full rounded-(--radius-control) border pr-5 pl-14 text-base font-medium tracking-wide placeholder:transition-opacity focus:placeholder:opacity-0 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
           placeholder={label}
           required
           {...input}
         />
         <Icon
-          className="pointer-events-none absolute top-3 left-4.5 size-6 text-accent-ink"
+          className="text-accent-ink pointer-events-none absolute top-3 left-4.5 size-6"
           name={icon}
         />
       </div>
@@ -83,18 +85,14 @@ export function CardForm(props: CardFormProps) {
       <div className="space-y-2 text-left">{props.children}</div>
 
       {props.error ? (
-        <p className="mt-4 text-sm font-medium text-danger" role="alert">
+        <p className="text-danger mt-4 text-sm font-medium" role="alert">
           {props.error}
         </p>
       ) : null}
 
-      <button
-        className="mt-6 min-h-11 rounded bg-ink px-8 text-[13px] font-semibold tracking-widest text-canvas uppercase shadow-lg shadow-ink/20 transition-all duration-200 hover:bg-accent-ink hover:text-paper focus-visible:bg-accent-ink active:bg-accent-ink disabled:pointer-events-none disabled:opacity-60"
-        disabled={props.pending}
-        type="submit"
-      >
+      <Button className="mt-6 w-full" disabled={props.pending} type="submit">
         {props.pending ? props.pendingLabel : props.submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

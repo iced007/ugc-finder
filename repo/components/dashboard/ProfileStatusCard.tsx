@@ -1,29 +1,37 @@
-import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { StatusChip } from "@/components/ui/StatusChip";
 
 type ProfileStatusCardProps = {
   role: "creator" | "brand";
-  hasProfile: boolean;
+  status: "incomplete" | "pending_review" | "complete";
 };
 
-export function ProfileStatusCard({ role, hasProfile }: ProfileStatusCardProps) {
+export function ProfileStatusCard({ role, status }: ProfileStatusCardProps) {
+  const ready = status !== "incomplete";
   const href = `/${role}/profile`;
-  const linkClass = "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold";
-
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-line bg-paper p-5 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 className="text-lg font-semibold">{hasProfile ? "Profile ready" : "Complete your profile"}</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          {hasProfile
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">
+            {ready ? "Profile ready" : "Complete your profile"}
+          </h2>
+          <StatusChip tone={ready ? "done" : "neutral"}>
+            {ready ? "Saved" : "Not finished"}
+          </StatusChip>
+        </div>
+        <p className="text-ink-soft mt-1 text-sm">
+          {ready
             ? "Your details are saved. You can update them any time."
             : role === "creator"
               ? "Add your bio, categories, price and social accounts so brands can find you."
               : "Add your business name, Facebook page and category to get started."}
         </p>
       </div>
-      <Link className={hasProfile ? `${linkClass} border border-line text-ink hover:border-ink` : `${linkClass} bg-ink text-canvas hover:bg-ink/85`} href={href}>
-        {hasProfile ? "Edit profile" : "Complete profile"}
-      </Link>
-    </section>
+      <Button href={href} variant={ready ? "secondary" : "primary"}>
+        {ready ? "Edit profile" : "Complete profile"}
+      </Button>
+    </Card>
   );
 }

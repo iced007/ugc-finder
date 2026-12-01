@@ -5,7 +5,11 @@ import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { Button } from "@/components/ui/Button";
+import { Money } from "@/components/ui/Money";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
+import { STATUS_TONES } from "@/lib/orderStatus";
 
 type Order = NonNullable<
   FunctionReturnType<typeof api.orders.listForCreator>
@@ -42,17 +46,13 @@ function statusLabel(order: Order) {
   return order.status.replaceAll("_", " ");
 }
 
-function taka(amount: number) {
-  return `৳${amount.toLocaleString("en-US")}`;
-}
-
 function OrderCard({ order }: { order: Order }) {
   const [open, setOpen] = useState(false);
   const briefId = useId();
 
   return (
-    <li className="min-w-0 rounded-2xl border border-line bg-paper p-4 [overflow-wrap:anywhere]">
-      <p className="text-sm text-ink-soft">{order.businessName}</p>
+    <li className="border-line bg-card min-w-0 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere]">
+      <p className="text-ink-soft text-sm">{order.businessName}</p>
       <h2 className="text-lg font-semibold">
         <Link
           className="flex min-h-11 items-center underline-offset-2 hover:underline"
@@ -61,11 +61,13 @@ function OrderCard({ order }: { order: Order }) {
           {order.title}
         </Link>
       </h2>
-      <span className="mt-1 inline-block rounded-full bg-pending-soft px-3 py-1 text-xs font-semibold text-pending">
-        {statusLabel(order)}
-      </span>
+      <div className="mt-1">
+        <StatusChip tone={STATUS_TONES[order.status]}>
+          {statusLabel(order)}
+        </StatusChip>
+      </div>
       {order.status === "awaiting_payment" && (
-        <p className="mt-2 text-sm text-ink-soft">
+        <p className="text-ink-soft mt-2 text-sm">
           You can accept or decline once the brand has paid.
         </p>
       )}
@@ -73,33 +75,38 @@ function OrderCard({ order }: { order: Order }) {
         <dt className="text-ink-soft">Order type</dt>
         <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
         <dt className="text-ink-soft">Price</dt>
-        <dd>{taka(order.price)}</dd>
+        <dd>
+          <Money amount={order.price} />
+        </dd>
         <dt className="text-ink-soft">Deadline</dt>
         <dd>{new Date(order.deadline).toLocaleDateString("en-GB")}</dd>
         <dt className="text-ink-soft">Product type</dt>
         <dd>
           {PRODUCT_TYPE_LABELS[order.productType]}
-          {order.declaredValue !== undefined &&
-            ` (declared value ${taka(order.declaredValue)})`}
+          {order.declaredValue !== undefined && (
+            <>
+              {" (declared value "}
+              <Money amount={order.declaredValue} />
+              {")"}
+            </>
+          )}
         </dd>
       </dl>
-      <Link
-        className="mt-3 flex min-h-11 w-full items-center justify-center rounded-full bg-ink px-4 text-sm font-semibold text-canvas"
-        href={`/creator/orders/${order._id}`}
-      >
+      <Button className="mt-3 w-full" href={`/creator/orders/${order._id}`}>
         Open order
-      </Link>
-      <button
+      </Button>
+      <Button
         aria-controls={briefId}
         aria-expanded={open}
-        className="mt-3 min-h-11 w-full rounded-full border border-line px-4 text-sm font-semibold sm:hidden"
+        className="mt-3 w-full sm:hidden"
         onClick={() => setOpen(!open)}
         type="button"
+        variant="secondary"
       >
         {open ? "Hide brief" : "Show brief"}
-      </button>
+      </Button>
       <div
-        className={`mt-3 space-y-3 border-t border-line pt-3 text-sm sm:block ${open ? "block" : "hidden"}`}
+        className={`border-line mt-3 space-y-3 border-t pt-3 text-sm sm:block ${open ? "block" : "hidden"}`}
         id={briefId}
       >
         {[
@@ -110,7 +117,7 @@ function OrderCard({ order }: { order: Order }) {
         ].map(([label, text]) => (
           <div key={label}>
             <h3 className="font-semibold">{label}</h3>
-            <p className="whitespace-pre-line text-ink-soft">{text}</p>
+            <p className="text-ink-soft whitespace-pre-line">{text}</p>
           </div>
         ))}
         {order.referenceLinks.length > 0 && (
@@ -141,12 +148,12 @@ export function IncomingOrderList() {
   const orders = useQuery(api.orders.listForCreator);
 
   if (orders === undefined) {
-    return <p className="mt-6 text-sm text-ink-soft">Loading orders…</p>;
+    return <p className="text-ink-soft mt-6 text-sm">Loading orders…</p>;
   }
 
   if (orders === null) {
     return (
-      <p className="mt-6 text-sm text-ink-soft">
+      <p className="text-ink-soft mt-6 text-sm">
         Please{" "}
         <Link
           className="inline-flex min-h-11 items-center font-semibold underline"
@@ -161,7 +168,7 @@ export function IncomingOrderList() {
 
   if (orders.length === 0) {
     return (
-      <p className="mt-6 rounded-2xl bg-paper p-4 text-sm text-ink-soft">
+      <p className="bg-paper text-ink-soft mt-6 rounded-2xl p-4 text-sm">
         No orders yet
       </p>
     );

@@ -11,12 +11,12 @@ const choices = [
   {
     role: "creator" as const,
     label: "I'm a creator",
-    description: "Show your work and get hired by brands.",
+    description: "Your content deserves opportunities.",
   },
   {
     role: "brand" as const,
     label: "I'm a brand",
-    description: "Find creators for your next campaign.",
+    description: "Find the right creators for your next campaign.",
   },
 ];
 
@@ -52,10 +52,10 @@ export function RoleChoice() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
+        <h1 className="text-ink text-2xl font-bold tracking-tight">
           How will you use {APP_NAME}?
         </h1>
-        <p className="mt-2 text-sm leading-6 text-ink-soft">
+        <p className="text-ink-soft mt-2 text-sm leading-6">
           Choose the role that fits you. This can&apos;t be changed later.
         </p>
       </div>
@@ -63,16 +63,16 @@ export function RoleChoice() {
       <div className="grid gap-3">
         {choices.map((choice) => (
           <button
-            className="min-h-28 rounded-xl border border-line bg-paper px-5 py-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/50 disabled:cursor-not-allowed disabled:bg-line/40"
+            className={`hover:border-ink min-h-28 w-full rounded-(--radius-card) border px-5 py-4 text-left transition-colors disabled:cursor-not-allowed ${(pendingRole ?? role) === choice.role ? "border-primary bg-primary-soft" : "border-line bg-card"}`}
             disabled={pendingRole !== null || role !== undefined}
             key={choice.role}
             onClick={() => chooseRole(choice.role)}
             type="button"
           >
-            <span className="block text-lg font-semibold text-ink">
+            <span className="text-ink block text-lg font-semibold">
               {pendingRole === choice.role ? "Saving…" : choice.label}
             </span>
-            <span className="mt-1 block text-sm leading-6 text-ink-soft">
+            <span className="text-ink-soft mt-1 block text-sm leading-6">
               {choice.description}
             </span>
           </button>
@@ -80,7 +80,7 @@ export function RoleChoice() {
       </div>
 
       {role ? (
-        <p className="text-sm font-medium text-accent-ink" role="status">
+        <p className="text-accent-ink text-sm font-medium" role="status">
           Role saved.{" "}
           <Link className="underline underline-offset-4" href={`/${role}`}>
             Continue to your dashboard
@@ -89,7 +89,7 @@ export function RoleChoice() {
       ) : null}
 
       {error ? (
-        <p className="text-sm font-medium text-danger" role="alert">
+        <p className="text-danger text-sm font-medium" role="alert">
           {error}
         </p>
       ) : null}

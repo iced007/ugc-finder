@@ -266,6 +266,81 @@ export const me = query({
   },
 });
 
+/** The caller's own profile completeness, for the badge shown across the site. */
+export const profileStatus = query({
+  args: {},
+  returns: v.union(
+    v.object({
+      status: v.union(
+        v.literal("incomplete"),
+        v.literal("pending_review"),
+        v.literal("complete"),
+      ),
+      role: v.optional(
+        v.union(v.literal("creator"), v.literal("brand"), v.literal("admin")),
+      ),
+    }),
+    v.null(),
+  ),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId<"users">(ctx);
+
+    if (userId === null) {
+      return null;
+    }
+
+    const user = await ctx.db.get("users", userId);
+
+    if (user === null) {
+      return null;
+    }
+
+    const { role } = user;
+    const incomplete = { status: "incomplete" as const, role };
+    const complete = { status: "complete" as const, role };
+
+    if (role === undefined) {
+      return incomplete;
+    }
+
+    // Admins have no profile to fill in.
+    if (role === "admin") {
+      return complete;
+    }
+
+    if (role === "brand") {
+      const brand = await ctx.db
+        .query("brandProfiles")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .unique();
+      return brand === null ? incomplete : complete;
+    }
+
+    const creator = await ctx.db
+      .query("creatorProfiles")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique();
+
+    if (creator === null) {
+      return incomplete;
+    }
+
+    const readySample = await ctx.db
+      .query("sampleVideos")
+      .withIndex("by_creator", (q) => q.eq("creatorId", userId))
+      .filter((q) => q.eq(q.field("status"), "ready"))
+      .first();
+
+    if (readySample === null) {
+      return incomplete;
+    }
+
+    return creator.approvedByAdmin
+      ? complete
+      : { status: "pending_review" as const, role };
+  },
+});
+
 export const setRole = mutation({
   args: { role: v.union(v.literal("creator"), v.literal("brand")) },
   handler: async (ctx, { role }) => {

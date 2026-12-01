@@ -9,8 +9,15 @@ import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { PostPanel } from "@/components/orders/PostPanel";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
 import { api } from "@/convex/_generated/api";
+import { Button } from "@/components/ui/Button";
+import { Money } from "@/components/ui/Money";
+import { StatusChip } from "@/components/ui/StatusChip";
 import type { Id } from "@/convex/_generated/dataModel";
-import { STATUS_LABELS } from "@/lib/orderStatus";
+import {
+  SIMULATED_PAYMENT_NOTE,
+  STATUS_LABELS,
+  STATUS_TONES,
+} from "@/lib/orderStatus";
 
 const ORDER_TYPE_LABELS = {
   post_on_page: "Post on your page",
@@ -49,11 +56,8 @@ const FROM_POSTING: string[] = [
   "removed_early",
 ];
 
-const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
-const primaryButton =
-  "min-h-11 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas disabled:opacity-50 sm:w-auto";
-const secondaryButton =
-  "min-h-11 w-full rounded-full border border-line px-6 py-3 text-sm font-semibold text-ink disabled:opacity-50 sm:w-auto";
+const cardClass =
+  "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
 
 /** The thrown message without the Convex request details around it. */
 function errorMessage(error: unknown, fallback: string) {
@@ -63,10 +67,6 @@ function errorMessage(error: unknown, fallback: string) {
       : null;
 
   return match?.[1] ?? fallback;
-}
-
-function taka(amount: number) {
-  return `৳${amount.toLocaleString("en-US")}`;
 }
 
 export function CreatorOrderView({ orderId }: { orderId: string }) {
@@ -82,13 +82,13 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
   useLayoutEffect(() => () => setBusy(null), []);
 
   if (order === undefined) {
-    return <p className="mt-6 text-sm text-ink-soft">Loading…</p>;
+    return <p className="text-ink-soft mt-6 text-sm">Loading…</p>;
   }
 
   if (order === null || order.viewer !== "creator") {
     return (
       <div className={`${cardClass} mt-6 text-center`}>
-        <p className="text-sm text-ink-soft">Order not found</p>
+        <p className="text-ink-soft text-sm">Order not found</p>
       </div>
     );
   }
@@ -128,15 +128,23 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
   return (
     <div className="mt-6 space-y-4">
       <section className={`${cardClass} [overflow-wrap:anywhere]`}>
-        <p className="text-sm text-ink-soft">{order.businessName}</p>
-        <h2 className="text-lg font-semibold text-ink">{order.title}</h2>
+        <p className="text-ink-soft text-sm">{order.businessName}</p>
+        <h2 className="text-ink text-lg font-semibold">{order.title}</h2>
+        <div className="mt-2">
+          <StatusChip tone={STATUS_TONES[order.status]}>
+            {statusLine}
+          </StatusChip>
+        </div>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-ink-soft">Order type</dt>
           <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
           <dt className="text-ink-soft">You receive</dt>
-          <dd>{taka(order.price - order.platformFee)}</dd>
+          <dd>
+            <Money amount={order.price - order.platformFee} />
+          </dd>
         </dl>
-        <div className="mt-3 space-y-3 border-t border-line pt-3 text-sm">
+        <p className="text-ink-soft mt-2 text-xs">{SIMULATED_PAYMENT_NOTE}</p>
+        <div className="border-line mt-3 space-y-3 border-t pt-3 text-sm">
           {[
             ["Product", order.product],
             ["Goals", order.goals],
@@ -145,7 +153,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
           ].map(([label, text]) => (
             <div key={label}>
               <h3 className="font-semibold">{label}</h3>
-              <p className="whitespace-pre-line text-ink-soft">{text}</p>
+              <p className="text-ink-soft whitespace-pre-line">{text}</p>
             </div>
           ))}
           {order.referenceLinks.length > 0 && (
@@ -176,54 +184,57 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
       {order.status === "paid_in_escrow" ? (
         <section className={`${cardClass} space-y-4`}>
           {order.acceptDeadline !== undefined && (
-            <p className="text-sm font-semibold text-ink">
+            <p className="text-ink text-sm font-semibold">
               Accept by {dateTimeFormat.format(order.acceptDeadline)}
             </p>
           )}
           <div className="flex flex-col items-start gap-3">
-            <button
-              className={primaryButton}
+            <Button
+              className="w-full sm:w-auto"
               disabled={busy !== null}
               onClick={() => run("accept")}
               type="button"
             >
               {busy === "accept" ? "Accepting…" : "Accept"}
-            </button>
+            </Button>
             {confirming ? (
               <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-                <p className="text-sm text-ink">
+                <p className="text-ink text-sm">
                   Are you sure? The brand gets a full refund.
                 </p>
-                <button
-                  className={secondaryButton}
+                <Button
+                  className="w-full sm:w-auto"
                   disabled={busy !== null}
                   onClick={() => run("decline")}
                   type="button"
+                  variant="secondary"
                 >
                   {busy === "decline" ? "Declining…" : "Yes, decline"}
-                </button>
-                <button
-                  className={secondaryButton}
+                </Button>
+                <Button
+                  className="w-full sm:w-auto"
                   disabled={busy !== null}
                   onClick={() => setConfirming(false)}
                   type="button"
+                  variant="secondary"
                 >
                   Keep order
-                </button>
+                </Button>
               </div>
             ) : (
-              <button
-                className={secondaryButton}
+              <Button
+                className="w-full sm:w-auto"
                 disabled={busy !== null}
                 onClick={() => setConfirming(true)}
                 type="button"
+                variant="secondary"
               >
                 Decline
-              </button>
+              </Button>
             )}
             {error && (
               <p
-                className="max-w-full text-sm break-words text-danger"
+                className="text-danger max-w-full text-sm break-words"
                 role="alert"
               >
                 {error}
@@ -233,7 +244,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
         </section>
       ) : (
         <section className={cardClass}>
-          <p className="text-sm break-words text-ink">{statusLine}</p>
+          <p className="text-ink text-sm break-words">{statusLine}</p>
         </section>
       )}
 
@@ -260,11 +271,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
 
       {SHIPPED_PRODUCTS.includes(order.productType) &&
         !BEFORE_SHIPMENT.includes(order.status) && (
-          <ShipmentPanel
-            orderId={id}
-            status={order.status}
-            viewer="creator"
-          />
+          <ShipmentPanel orderId={id} status={order.status} viewer="creator" />
         )}
     </div>
   );

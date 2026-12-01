@@ -19,12 +19,13 @@ export default async function BrandPage() {
   }
 
   const profile = await fetchQuery(api.brandProfiles.getMine, {}, { token });
+  const profileStatus = await fetchQuery(api.users.profileStatus, {}, { token });
 
   return (
     <DashboardShell role="brand">
       <h1 className="text-2xl font-semibold">Brand dashboard</h1>
       <div className="mt-6 space-y-4">
-        <ProfileStatusCard hasProfile={profile !== null} role="brand" />
+        <ProfileStatusCard role="brand" status={profileStatus?.status ?? "incomplete"} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard label="Business name" value={profile?.businessName ?? "Not set"} />
           <StatCard label="Category" value={profile?.category ?? "Not set"} />

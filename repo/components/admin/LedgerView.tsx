@@ -20,7 +20,7 @@ const RANGES = [
 ];
 
 const TYPE_LABELS: Record<EntryType, string> = {
-  hold: "Held",
+  hold: "On hold",
   release: "Released",
   fee: "Fee",
   refund: "Refund",
@@ -97,7 +97,7 @@ function Totals() {
             ["Fees earned", taka(summary.fees)],
             ["Released to creators", taka(summary.released)],
             ["Refunded to brands", taka(summary.refunded)],
-            ["Held in escrow now (all time)", taka(summary.heldNow)],
+            ["On hold now (all time)", taka(summary.heldNow)],
             ["Orders", summary.orders.toLocaleString("en-US")],
           ].map(([label, value]) => (
             <div

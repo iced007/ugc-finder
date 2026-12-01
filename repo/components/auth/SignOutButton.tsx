@@ -4,6 +4,8 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/Button";
+
 export function SignOutButton() {
   const { signOut } = useAuthActions();
   const router = useRouter();
@@ -29,16 +31,16 @@ export function SignOutButton() {
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <button
-        className="min-h-11 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-60"
+      <Button
         disabled={pending}
         onClick={handleSignOut}
         type="button"
+        variant="ghost"
       >
         {pending ? "Signing out…" : "Sign out"}
-      </button>
+      </Button>
       {error ? (
-        <p className="text-sm font-medium text-danger" role="alert">
+        <p className="text-danger text-sm font-medium" role="alert">
           {error}
         </p>
       ) : null}

@@ -13,6 +13,8 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 import { CardField, CardForm, Icon } from "@/components/auth/AuthCardFields";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { GoogleCallback } from "@/components/auth/GoogleCallback";
+import { Button } from "@/components/ui/Button";
+import { inputClass } from "@/components/ui/Field";
 import { api } from "@/convex/_generated/api";
 import {
   type PendingSignUp,
@@ -104,10 +106,10 @@ type FieldProps = ComponentProps<"input"> & { id: string; label: string };
 export function Field({ children, label, ...input }: FieldProps) {
   return (
     <div>
-      <label className="block text-sm font-medium text-ink" htmlFor={input.id}>
+      <label className="text-ink block text-sm font-medium" htmlFor={input.id}>
         {label}
         <input
-          className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-base text-ink transition outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:bg-line/40"
+          className={`mt-1.5 ${inputClass}`}
           name={input.id}
           required
           {...input}
@@ -144,10 +146,10 @@ export function FormShell(props: FormShellProps) {
       }}
     >
       <div>
-        <Heading className="text-2xl font-bold tracking-tight text-ink">
+        <Heading className="text-ink text-2xl font-bold tracking-tight">
           {props.title}
         </Heading>
-        <p className="mt-2 text-sm leading-6 text-ink-soft">
+        <p className="text-ink-soft mt-2 text-sm leading-6">
           {props.description}
         </p>
       </div>
@@ -155,18 +157,14 @@ export function FormShell(props: FormShellProps) {
       <div className="space-y-4">{children}</div>
 
       {error ? (
-        <p className="text-sm font-medium text-danger" role="alert">
+        <p className="text-danger text-sm font-medium" role="alert">
           {error}
         </p>
       ) : null}
 
-      <button
-        className="min-h-11 w-full rounded-full bg-ink px-5 py-3 text-sm font-semibold text-canvas transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:bg-ink/40"
-        disabled={pending}
-        type="submit"
-      >
+      <Button className="w-full" disabled={pending} type="submit">
         {pending ? props.pendingLabel : props.submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -289,7 +287,7 @@ function SignUpForm() {
 function ForgotPasswordLink() {
   return (
     <Link
-      className="inline-flex min-h-11 items-center text-sm font-medium transition-colors hover:text-accent-ink"
+      className="hover:text-accent-ink inline-flex min-h-11 items-center text-sm font-medium transition-colors"
       href="/forgot-password"
     >
       Forgot your password?
@@ -442,7 +440,7 @@ function SignInForm() {
     <>
       {byUsername ? <UsernameSignInForm /> : <EmailSignInForm />}
       <button
-        className="mt-2 min-h-11 w-full text-sm font-medium underline underline-offset-4 transition-colors hover:text-accent-ink"
+        className="text-accent-ink hover:text-ink mt-2 min-h-11 w-full text-sm font-medium underline underline-offset-4 transition-colors"
         onClick={() => setByUsername(!byUsername)}
         type="button"
       >
@@ -461,15 +459,15 @@ type CardFaceProps = {
 function CardFace({ hidden, className = "", children }: CardFaceProps) {
   return (
     <div
-      className={`flex min-h-100 flex-col justify-center rounded-md border border-line bg-paper px-6 py-10 [grid-area:1/1] backface-hidden transform-3d sm:px-9 ${className}`}
+      className={`border-line bg-card flex min-h-100 flex-col justify-center rounded-(--radius-card) border px-6 py-10 shadow-(--shadow-card) [grid-area:1/1] backface-hidden transform-3d sm:px-9 ${className}`}
       inert={hidden}
     >
       <div className="translate-z-9 backface-hidden">
         <GoogleButton />
-        <div className="my-5 flex items-center gap-3 text-sm text-ink-soft">
-          <span className="h-px flex-1 bg-line" />
+        <div className="text-ink-soft my-5 flex items-center gap-3 text-sm">
+          <span className="bg-line h-px flex-1" />
           or
-          <span className="h-px flex-1 bg-line" />
+          <span className="bg-line h-px flex-1" />
         </div>
         {children}
       </div>
@@ -505,9 +503,9 @@ export function AuthForm() {
         role="switch"
         type="button"
       >
-        <span className="relative block h-4 w-15 rounded-full bg-accent">
+        <span className="bg-accent relative block h-4 w-15 rounded-full">
           <span
-            className={`absolute -top-2.5 -left-2.5 flex size-9 items-center justify-center rounded-full bg-ink text-canvas transition-all duration-500 ${isSignUp ? "translate-x-11 -rotate-360" : "-rotate-90"}`}
+            className={`bg-ink text-canvas absolute -top-2.5 -left-2.5 flex size-9 items-center justify-center rounded-full transition-all duration-500 ${isSignUp ? "translate-x-11 -rotate-360" : "-rotate-90"}`}
           >
             {/* Drawn pointing up-right; rotation aims it at the active label. */}
             <Icon className="size-5" name="arrow" />
@@ -527,6 +525,11 @@ export function AuthForm() {
           </CardFace>
         </div>
       </div>
+      {isSignUp ? (
+        <p className="text-ink-soft mt-6 text-sm font-medium">
+          Your content deserves opportunities.
+        </p>
+      ) : null}
     </div>
   );
 }

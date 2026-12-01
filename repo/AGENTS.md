@@ -75,7 +75,8 @@ Next: <next unticked task in STATUS.md>
   - A query with no role check must have a doc comment starting `Public:` and return public fields only (approved creators; never user IDs or storage keys).
 - Validate every Convex function argument with Convex validators. Use Zod for form input.
 - Order status changes only through the single state machine module in `convex/`. Valid transitions are in `docs/v2/tech-stack.md` section 7.
-- `post_on_page` is the main order type. Payment is released in two parts: `upfrontPercent` when the brand confirms the post (`posted` to `live_period`), and the rest when the live period ends. A post removed early refunds the remaining held amount. Proof of posting is manual (post link, screenshots, brand confirmation). Do not build scraping or Meta API checks.
+- `post_on_page` is the main order type. Payment is released in two parts: `upfrontPercent` when the brand confirms the post (`posted` to `live_period`), and the rest when the live period ends. A post removed early refunds the remaining held amount. Proof of posting is manual (post link, screenshots, brand confirmation). Meta APIs are used only to read a creator's own connected account metrics for the profile (Phase 9). Proof of posting on orders stays manual: no scraping and no Meta API checks of order posts.
+- Social tokens are encrypted in `socialTokens`, read only by internal functions, and never returned, logged or sent to the client.
 - Never store video in Convex. Upload to R2 with presigned URLs; Convex holds metadata only.
 - The R2 bucket is always private. Never create a public URL. Create signed URLs only in a Convex action that checks role (and, for order videos, order status). Who gets what: `docs/v2/tech-stack.md` section 6.
 - Every limit, timer and money rule lives in `convex/lib/config.ts` (see tech-stack section 4). Never hard-code them. `lib/config.ts` holds only `APP_NAME`.

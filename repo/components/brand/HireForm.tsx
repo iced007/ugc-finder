@@ -7,14 +7,16 @@ import { FormEvent, useLayoutEffect, useState } from "react";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { Button } from "@/components/ui/Button";
+import { Money } from "@/components/ui/Money";
 import { PLATFORM_FEE_PERCENT } from "@/convex/lib/config";
 
 const ORDER_TYPES = [
   {
     id: "post_on_page",
-    label: "The creator posts the video on their own page",
+    label: "Post on your page",
   },
-  { id: "deliver_to_brand", label: "The creator sends you the video file" },
+  { id: "deliver_to_brand", label: "Video file for your ads" },
   { id: "both", label: "Both" },
 ] as const;
 
@@ -27,10 +29,11 @@ type Props = {
 };
 
 const cardClass =
-  "rounded-2xl border border-line bg-paper p-5 sm:p-8";
+  "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
 const legendClass = "text-sm font-semibold text-ink";
-const optionClass = "flex min-h-11 cursor-pointer items-center gap-3 py-1";
-const radioClass = "size-4 shrink-0 accent-accent";
+const optionClass =
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-(--radius-card) border border-line bg-card p-4 has-checked:border-primary has-checked:bg-primary-soft";
+const radioClass = "size-4 shrink-0 accent-primary";
 
 /** The thrown message without the Convex request details around it. */
 function errorMessage(error: unknown) {
@@ -60,7 +63,7 @@ export function HireForm({ briefs, price, profileId }: Props) {
         className={`${cardClass} mt-6 flex flex-col items-center text-center`}
       >
         <Link
-          className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas"
+          className="bg-ink text-canvas inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold"
           href="/brand/briefs/new"
         >
           Write a brief first
@@ -135,25 +138,25 @@ export function HireForm({ briefs, price, profileId }: Props) {
         <h2 className={legendClass}>Estimate (the server confirms it)</h2>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
           <dt className="text-ink-soft">Price</dt>
-          <dd>৳{price.toLocaleString("en-US")}</dd>
+          <dd>
+            <Money amount={price} />
+          </dd>
           <dt className="text-ink-soft">
             Platform fee ({PLATFORM_FEE_PERCENT}%)
           </dt>
-          <dd>৳{fee.toLocaleString("en-US")}</dd>
+          <dd>
+            <Money amount={fee} />
+          </dd>
         </dl>
       </section>
 
       <div className="flex flex-col items-start gap-3">
-        <button
-          className="min-h-11 w-full rounded-full bg-ink px-6 py-3 text-sm font-semibold text-canvas disabled:opacity-50 sm:w-auto"
-          disabled={sending}
-          type="submit"
-        >
+        <Button className="w-full sm:w-auto" disabled={sending} type="submit">
           {sending ? "Sending…" : "Send order"}
-        </button>
+        </Button>
         {serverError && (
           <p
-            className="max-w-full text-sm break-words text-danger"
+            className="text-danger max-w-full text-sm break-words"
             role="alert"
           >
             {serverError}

@@ -6,6 +6,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
+import { buttonClass } from "@/components/ui/Button";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
@@ -66,7 +67,7 @@ function NoteForm({ orderId }: { orderId: Id<"orders"> }) {
       <div className="flex items-end gap-2">
         <textarea
           aria-label="Message"
-          className="border-line bg-canvas text-ink block min-h-11 min-w-0 flex-1 rounded-2xl border p-3 text-base disabled:opacity-50 sm:text-sm"
+          className="border-line bg-card text-ink block min-h-11 min-w-0 flex-1 rounded-(--radius-control) border p-3 text-base disabled:opacity-50 sm:text-sm"
           disabled={sending}
           maxLength={ORDER_TEXT_MAX_CHARS}
           onChange={(event) => setBody(event.currentTarget.value)}
@@ -75,7 +76,7 @@ function NoteForm({ orderId }: { orderId: Id<"orders"> }) {
           value={body}
         />
         <button
-          className="bg-ink text-canvas min-h-11 shrink-0 rounded-full px-5 font-semibold disabled:opacity-50"
+          className={buttonClass({ className: "shrink-0" })}
           disabled={sending || body.trim() === ""}
           onClick={handleSend}
           type="button"
@@ -149,8 +150,8 @@ function MessageList({ notes, updates }: { notes: Note[]; updates: Update[] }) {
             <p
               className={`max-w-[85%] rounded-2xl px-4 py-2 [overflow-wrap:anywhere] whitespace-pre-wrap ${
                 note.fromMe
-                  ? "bg-ink text-canvas rounded-br-sm"
-                  : "bg-line/60 text-ink rounded-bl-sm"
+                  ? "bg-primary-soft text-ink rounded-br-sm"
+                  : "border-line bg-card text-ink rounded-bl-sm border"
               }`}
             >
               {note.body}
@@ -202,7 +203,7 @@ export function OrderNotes({
     : [];
 
   return (
-    <section className="border-line bg-paper space-y-3 rounded-2xl border p-5 text-sm sm:p-8">
+    <section className="border-line bg-card space-y-3 rounded-(--radius-card) border p-5 text-sm sm:p-8">
       <div>
         <h2 className="text-ink text-base font-semibold">
           Chat with the {viewer === "brand" ? "creator" : "brand"}

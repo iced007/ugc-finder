@@ -12,6 +12,8 @@ import {
 import { z } from "zod";
 
 import { AutoApproveNotice } from "@/components/orders/DeliveryPanel";
+import { buttonClass } from "@/components/ui/Button";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
@@ -44,12 +46,13 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka",
 });
 
-const primaryButton =
-  "bg-ink text-canvas min-h-11 w-full rounded-full px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
-const secondaryButton =
-  "border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
+const primaryButton = buttonClass({ className: "w-full sm:w-auto" });
+const secondaryButton = buttonClass({
+  variant: "secondary",
+  className: "w-full sm:w-auto",
+});
 const fieldClass =
-  "border-line bg-canvas text-ink mt-2 block min-h-11 w-full rounded-xl border p-3 text-base disabled:opacity-50 sm:text-sm";
+  "border-line bg-card text-ink mt-2 block min-h-11 w-full rounded-(--radius-control) border p-3 text-base disabled:opacity-50 sm:text-sm";
 
 /** An error whose message is safe to show as it is. */
 class UploadError extends Error {}
@@ -169,7 +172,7 @@ function ScreenshotPicker({
         </span>
         <input
           accept={PROOF_CONTENT_TYPES.join(",")}
-          className="file:bg-ink file:text-canvas mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold disabled:opacity-50"
+          className="file:bg-primary mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold file:text-white disabled:opacity-50"
           disabled={disabled}
           multiple
           onChange={choose}
@@ -667,7 +670,7 @@ export function PostPanel({
   }
 
   return (
-    <section className="border-line bg-paper space-y-4 rounded-2xl border p-5 sm:p-8">
+    <section className="border-line bg-card space-y-4 rounded-(--radius-card) border p-5 sm:p-8">
       {!post && toSubmit && (
         <SubmitForm orderId={orderId} platforms={toSubmit} />
       )}
@@ -697,19 +700,26 @@ export function PostPanel({
             </p>
           )}
           {status === "removed_early" && (
-            <p className="text-ink text-sm font-semibold">
-              Removal approved. The amount still held was refunded to the brand.
-            </p>
+            <div className="space-y-2">
+              <StatusChip tone="stopped">Post removed early</StatusChip>
+              <p className="text-ink text-sm">
+                Removal approved. The amount on hold was returned to the brand.
+              </p>
+            </div>
           )}
           {post.removalStatus === "pending" && (
-            <p className="text-ink text-sm font-semibold">
-              Removal reported. An admin is reviewing it.
-            </p>
+            <div className="space-y-2">
+              <StatusChip tone="attention">Removal reported</StatusChip>
+              <p className="text-ink text-sm">An admin is reviewing it.</p>
+            </div>
           )}
           {post.removalStatus === "rejected" && (
-            <p className="text-ink text-sm font-semibold [overflow-wrap:anywhere] whitespace-pre-line">
-              Removal report rejected: {post.removalRejectReason}
-            </p>
+            <div className="space-y-2">
+              <StatusChip tone="stopped">Removal report rejected</StatusChip>
+              <p className="text-ink text-sm [overflow-wrap:anywhere] whitespace-pre-line">
+                {post.removalRejectReason}
+              </p>
+            </div>
           )}
           <Screenshots
             count={post.proofCount}

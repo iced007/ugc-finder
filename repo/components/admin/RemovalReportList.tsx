@@ -3,9 +3,12 @@
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { z } from "zod";
 
+import { buttonClass } from "@/components/ui/Button";
+import { StatusChip } from "@/components/ui/StatusChip";
+import { Money } from "@/components/ui/Money";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
@@ -32,10 +35,15 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka",
 });
 
-const primaryButton =
-  "bg-ink text-canvas min-h-11 w-full rounded-full px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
-const secondaryButton =
-  "border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
+const primaryButton = buttonClass({ className: "w-full sm:w-auto" });
+const secondaryButton = buttonClass({
+  variant: "secondary",
+  className: "w-full sm:w-auto",
+});
+const dangerButton = buttonClass({
+  variant: "secondary",
+  className: "w-full !text-danger sm:w-auto",
+});
 
 function messageFor(error: unknown) {
   return error instanceof ConvexError
@@ -168,7 +176,7 @@ function Decision({ orderId, held }: { orderId: Id<"orders">; held: number }) {
               Why is the report rejected? Both sides see this.
             </span>
             <textarea
-              className="border-line bg-canvas text-ink mt-2 block w-full rounded-xl border p-3 text-base disabled:opacity-50 sm:text-sm"
+              className="border-line bg-card text-ink mt-2 block w-full rounded-(--radius-control) border p-3 text-base disabled:opacity-50 sm:text-sm"
               disabled={busy}
               maxLength={ORDER_TEXT_MAX_CHARS}
               onChange={(event) => setReason(event.currentTarget.value)}
@@ -192,7 +200,7 @@ function Decision({ orderId, held }: { orderId: Id<"orders">; held: number }) {
               Approve and refund {amount}
             </button>
             <button
-              className={secondaryButton}
+              className={dangerButton}
               onClick={() => show("reject")}
               type="button"
             >
@@ -242,9 +250,12 @@ function ReportCard({ report }: { report: Report }) {
     time === undefined ? "Unknown" : dateTimeFormat.format(time);
 
   return (
-    <li className="border-line bg-paper space-y-3 rounded-2xl border p-4 [overflow-wrap:anywhere]">
+    <li className="border-line bg-card space-y-3 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere]">
       <div>
         <h2 className="text-lg font-semibold">{report.title}</h2>
+        <div className="mt-1">
+          <StatusChip tone="attention">Removal reported</StatusChip>
+        </div>
         <p className="text-ink-soft text-sm">
           Brand: {report.businessName || "Unknown"} · Creator:{" "}
           {report.displayName || "Unknown"}
@@ -259,12 +270,14 @@ function ReportCard({ report }: { report: Report }) {
         </a>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        {[
-          ["Posted", when(report.postedAt)],
-          ["Live until", when(report.liveUntil)],
-          ["Reported", when(report.removedAt)],
-          ["Held", `৳${report.held.toLocaleString("en-US")}`],
-        ].map(([label, value]) => (
+        {(
+          [
+            ["Posted", when(report.postedAt)],
+            ["Live until", when(report.liveUntil)],
+            ["Reported", when(report.removedAt)],
+            ["On hold", <Money amount={report.held} key="held" />],
+          ] as [string, ReactNode][]
+        ).map(([label, value]) => (
           <div className="contents" key={label}>
             <dt className="text-ink-soft">{label}</dt>
             <dd>{value}</dd>
@@ -310,7 +323,7 @@ export function RemovalReportList() {
   }
   if (reports.length === 0) {
     return (
-      <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
+      <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
         No removal reports waiting
       </p>
     );

@@ -4,7 +4,14 @@ import { useQuery } from "convex/react";
 
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { actorLabel, STATUS_LABELS } from "@/lib/orderStatus";
+import { Money } from "@/components/ui/Money";
+import { StatusChip } from "@/components/ui/StatusChip";
+import {
+  actorLabel,
+  SIMULATED_PAYMENT_NOTE,
+  STATUS_LABELS,
+  STATUS_TONES,
+} from "@/lib/orderStatus";
 
 type Props = {
   orderId: string;
@@ -17,14 +24,15 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
 });
 
-const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
+const cardClass =
+  "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
 
 /** Status history and money for one order, live for both sides. */
 export function OrderTimeline({ orderId, status }: Props) {
   const timeline = useQuery(api.orders.getTimeline, { orderId });
 
   if (timeline === undefined) {
-    return <p className="text-sm text-ink-soft">Loading timeline…</p>;
+    return <p className="text-ink-soft text-sm">Loading timeline…</p>;
   }
 
   if (timeline === null) {
@@ -51,7 +59,7 @@ export function OrderTimeline({ orderId, status }: Props) {
   // The last line is where the order stands now.
   const current = lines.length - 1;
   const amounts = [
-    { label: "Held in escrow", amount: money.remaining },
+    { label: "On hold for this order", amount: money.remaining },
     { label: "Released to creator", amount: money.released },
     { label: "Refunded to brand", amount: money.refunded },
     { label: "Platform fee", amount: money.fees },
@@ -59,7 +67,7 @@ export function OrderTimeline({ orderId, status }: Props) {
 
   return (
     <section className={`${cardClass} space-y-4 text-sm`}>
-      <h2 className="font-semibold text-ink">Timeline</h2>
+      <h2 className="text-ink font-semibold">Timeline</h2>
       <ol className="space-y-3">
         {lines.map((line, index) => (
           <li
@@ -69,28 +77,29 @@ export function OrderTimeline({ orderId, status }: Props) {
             }`}
             key={index}
           >
-            <p
-              className={
-                index === current ? "font-semibold text-ink" : "text-ink-soft"
-              }
-            >
-              {line.label}
-            </p>
+            {index === current ? (
+              <StatusChip tone={STATUS_TONES[status]}>{line.label}</StatusChip>
+            ) : (
+              <p className="text-ink-soft">{line.label}</p>
+            )}
             {line.detail && <p className="text-ink-soft">{line.detail}</p>}
           </li>
         ))}
       </ol>
       {amounts.length > 0 && (
-        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-xl border border-line p-3">
-          {amounts.map(({ label, amount }) => (
-            <div className="contents" key={label}>
-              <dt className="text-ink-soft">{label}</dt>
-              <dd className="font-medium text-ink">
-                ৳{amount.toLocaleString("en-US")}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="space-y-2">
+          <dl className="border-line grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-xl border p-3">
+            {amounts.map(({ label, amount }) => (
+              <div className="contents" key={label}>
+                <dt className="text-ink-soft">{label}</dt>
+                <dd className="text-ink font-medium">
+                  <Money amount={amount} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-ink-soft text-xs">{SIMULATED_PAYMENT_NOTE}</p>
+        </div>
       )}
     </section>
   );

@@ -148,18 +148,18 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
   if (atLimit && !busy && error === null) return null;
 
   return (
-    <section className="rounded-2xl border border-line bg-paper p-5 sm:p-8">
-      <label className="block">
-        <span className="text-sm font-semibold text-ink">
+    <section className="border-line bg-card rounded-(--radius-card) border p-5 sm:p-8">
+      <label className="border-line block rounded-(--radius-card) border border-dashed p-4">
+        <span className="text-ink text-sm font-semibold">
           Add a sample video
         </span>
-        <span className="mt-1 block text-sm leading-6 text-ink-soft">
+        <span className="text-ink-soft mt-1 block text-sm leading-6">
           MP4 or MOV, up to {SAMPLE_MAX_SECONDS} seconds and {MAX_MEGABYTES} MB.
           Compress large files first so they upload faster.
         </span>
         <input
           accept={SAMPLE_CONTENT_TYPES.join(",")}
-          className="mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-ink file:px-4 file:text-sm file:font-semibold file:text-canvas disabled:opacity-50"
+          className="file:bg-primary mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold file:text-white disabled:opacity-50"
           disabled={busy || atLimit}
           onChange={handleChange}
           type="file"
@@ -169,17 +169,17 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
         <div className="mt-4">
           <progress
             aria-label="Upload progress"
-            className="h-2 w-full accent-accent"
+            className="accent-primary h-2 w-full"
             max={100}
             value={percent}
           />
-          <p className="mt-1 text-sm text-ink-soft">
+          <p className="text-ink-soft mt-1 text-sm">
             Uploading… {percent}%. Keep this page open.
           </p>
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="text-danger mt-3 text-sm">
           {error}
         </p>
       )}

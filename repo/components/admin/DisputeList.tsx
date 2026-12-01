@@ -6,11 +6,14 @@ import { ConvexError } from "convex/values";
 import { useState } from "react";
 import { z } from "zod";
 
+import { buttonClass } from "@/components/ui/Button";
+import { Money } from "@/components/ui/Money";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
 import { MAX_FREE_REVISIONS, ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
 import { partialRefundSplit } from "@/convex/lib/orderRules";
-import { STATUS_LABELS } from "@/lib/orderStatus";
+import { STATUS_LABELS, STATUS_TONES } from "@/lib/orderStatus";
 
 type Dispute = NonNullable<
   FunctionReturnType<typeof api.admin.listDisputes>
@@ -27,12 +30,17 @@ const noteSchema = z
     `The note must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
   );
 
-const primaryButton =
-  "bg-ink text-canvas min-h-11 w-full rounded-full px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
-const secondaryButton =
-  "border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
+const primaryButton = buttonClass({ className: "w-full sm:w-auto" });
+const secondaryButton = buttonClass({
+  variant: "secondary",
+  className: "w-full sm:w-auto",
+});
+const dangerButton = buttonClass({
+  variant: "secondary",
+  className: "w-full !text-danger sm:w-auto",
+});
 const field =
-  "border-line bg-canvas text-ink mt-2 block w-full rounded-xl border p-3 text-base disabled:opacity-50 sm:text-sm";
+  "border-line bg-card text-ink mt-2 block w-full rounded-(--radius-control) border p-3 text-base disabled:opacity-50 sm:text-sm";
 
 const taka = (amount: number) => `৳${amount.toLocaleString("en-US")}`;
 
@@ -52,7 +60,7 @@ function confirmation(outcome: Outcome, { held, orderType }: Dispute) {
       };
     case "partial_refund":
       return {
-        warning: `Splits the ${taka(held)} held and ends the order. This can't be undone.`,
+        warning: `Splits the ${taka(held)} on hold and ends the order. This can't be undone.`,
         button: "Yes, refund part",
       };
     case "revision":
@@ -140,7 +148,7 @@ function Actions({ dispute }: { dispute: Dispute }) {
       <div className="border-line flex flex-col gap-2 border-t pt-4 sm:flex-row sm:flex-wrap">
         {choices.map(([value, label]) => (
           <button
-            className={secondaryButton}
+            className={value === "refund" ? dangerButton : secondaryButton}
             key={value}
             onClick={() => show(value)}
             type="button"
@@ -156,7 +164,9 @@ function Actions({ dispute }: { dispute: Dispute }) {
 
   return (
     <div className="border-line space-y-3 border-t pt-4">
-      <p className="text-ink text-sm">{warning}</p>
+      <p className="bg-danger-soft text-ink rounded-(--radius-control) p-3 text-sm">
+        {warning}
+      </p>
       {outcome === "partial_refund" && (
         <div>
           <label className="block">
@@ -234,14 +244,17 @@ function DisputeCard({ dispute }: { dispute: Dispute }) {
   const { delivery } = dispute;
 
   return (
-    <li className="border-line bg-paper space-y-3 rounded-2xl border p-4 [overflow-wrap:anywhere]">
+    <li className="border-line bg-card space-y-3 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere]">
       <div>
         <h2 className="text-lg font-semibold">{dispute.title}</h2>
         <p className="text-ink-soft text-sm">
           {dispute.businessName} → {dispute.displayName}
         </p>
         <p className="text-ink-soft text-sm">
-          Disputed from {STATUS_LABELS[dispute.fromStatus]}
+          Disputed from{" "}
+          <StatusChip tone={STATUS_TONES[dispute.fromStatus]}>
+            {STATUS_LABELS[dispute.fromStatus]}
+          </StatusChip>
         </p>
       </div>
       <div className="text-sm">
@@ -255,8 +268,10 @@ function DisputeCard({ dispute }: { dispute: Dispute }) {
         <p className="whitespace-pre-wrap">{dispute.requirements}</p>
       </details>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-ink-soft">Held</dt>
-        <dd>৳{dispute.held.toLocaleString("en-US")}</dd>
+        <dt className="text-ink-soft">On hold</dt>
+        <dd>
+          <Money amount={dispute.held} />
+        </dd>
         <dt className="text-ink-soft">Revisions used</dt>
         <dd>
           {dispute.revisionsUsed} of {MAX_FREE_REVISIONS} free
@@ -296,7 +311,7 @@ export function DisputeList() {
   }
   if (disputes.length === 0) {
     return (
-      <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
+      <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
         No open disputes
       </p>
     );

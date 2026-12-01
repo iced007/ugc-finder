@@ -6,6 +6,8 @@ import { ConvexError } from "convex/values";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
+import { buttonClass } from "@/components/ui/Button";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
@@ -55,13 +57,15 @@ const feedbackSchema = z
     `The feedback must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
   );
 
-const cardClass = "rounded-2xl border border-line bg-paper p-5 sm:p-8";
-const primaryButton =
-  "bg-ink text-canvas min-h-11 w-full rounded-full px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
-const secondaryButton =
-  "border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto";
+const cardClass =
+  "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
+const primaryButton = buttonClass({ className: "w-full sm:w-auto" });
+const secondaryButton = buttonClass({
+  variant: "secondary",
+  className: "w-full sm:w-auto",
+});
 const textareaClass =
-  "border-line bg-canvas text-ink mt-2 block w-full rounded-xl border p-3 text-base disabled:opacity-50 sm:text-sm";
+  "border-line bg-card text-ink mt-2 block w-full rounded-(--radius-control) border p-3 text-base disabled:opacity-50 sm:text-sm";
 
 /** An error whose message is safe to show as it is. */
 class UploadError extends Error {}
@@ -213,7 +217,7 @@ function UploadForm({
         </span>
         <input
           accept={SAMPLE_CONTENT_TYPES.join(",")}
-          className="file:bg-ink file:text-canvas mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold disabled:opacity-50"
+          className="file:bg-primary mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold file:text-white disabled:opacity-50"
           disabled={sending}
           onChange={(event) => {
             setFile(event.currentTarget.files?.[0] ?? null);
@@ -244,7 +248,7 @@ function UploadForm({
         <div>
           <progress
             aria-label="Upload progress"
-            className="accent-accent h-2 w-full"
+            className="accent-primary h-2 w-full"
             max={100}
             value={percent}
           />
@@ -288,7 +292,10 @@ function VersionItem({
   const [watching, setWatching] = useState(isNewest);
 
   return (
-    <li className="space-y-2">
+    <li className="border-line bg-card space-y-2 rounded-(--radius-card) border p-4">
+      <StatusChip tone={isNewest ? "progress" : "neutral"}>
+        {isNewest ? "Latest" : "Earlier version"}
+      </StatusChip>
       <p className="whitespace-pre-line">
         {[
           `Version ${item.version}`,
@@ -353,7 +360,7 @@ function DisputeReminder({
   return (
     <dialog
       aria-labelledby="dispute-reminder"
-      className="border-line bg-paper text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border backdrop:bg-black/50"
+      className="border-line bg-card text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius-card) border backdrop:bg-black/50"
       // A tap on the backdrop closes it, like the Escape key.
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();

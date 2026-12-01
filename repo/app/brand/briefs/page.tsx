@@ -3,8 +3,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
+import { Button } from "@/components/ui/Button";
+import { Money } from "@/components/ui/Money";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import { convexAuthNextjsAccessToken } from "@/lib/convexAuth";
+import { STATUS_LABELS, STATUS_TONES } from "@/lib/orderStatus";
 import { PRODUCT_TYPES } from "@/lib/validation/brief";
 
 export const instant = false;
@@ -36,7 +40,7 @@ function orderLine(status: string, creator: string) {
 function NewBriefLink() {
   return (
     <Link
-      className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas"
+      className="bg-ink text-canvas inline-flex min-h-11 shrink-0 items-center rounded-full px-5 text-sm font-semibold"
       href="/brand/briefs/new"
     >
       New brief
@@ -73,21 +77,21 @@ export default async function BriefsPage() {
         {briefs.length > 0 && <NewBriefLink />}
       </div>
       {briefs.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-4 rounded-2xl border border-line bg-paper p-8 text-center">
-          <p className="text-sm text-ink-soft">No briefs yet</p>
+        <div className="border-line bg-paper mt-6 flex flex-col items-center gap-4 rounded-2xl border p-8 text-center">
+          <p className="text-ink-soft text-sm">No briefs yet</p>
           <NewBriefLink />
         </div>
       ) : (
         <ul className="mt-6 space-y-3">
           {briefsWithOrders.map((brief) => (
             <li
-              className="rounded-2xl border border-line bg-paper p-5"
+              className="border-line bg-paper rounded-2xl border p-5"
               key={brief._id}
             >
-              <h2 className="font-semibold break-words text-ink">
+              <h2 className="text-ink font-semibold break-words">
                 {brief.title}
               </h2>
-              <p className="mt-1 text-sm text-ink-soft">
+              <p className="text-ink-soft mt-1 text-sm">
                 {
                   PRODUCT_TYPES.find((type) => type.id === brief.productType)
                     ?.label
@@ -96,32 +100,37 @@ export default async function BriefsPage() {
                 {dateFormat.format(brief.deadline)}
               </p>
               {brief.orders.length > 0 && (
-                <ul className="mt-3 space-y-2 border-t border-line pt-3">
+                <ul className="border-line mt-3 space-y-2 border-t pt-3">
                   {brief.orders.map((order) => (
                     <li
                       className="flex flex-wrap items-center justify-between gap-2 text-sm break-words"
                       key={order._id}
                     >
                       <Link
-                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"
+                        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-1"
                         href={`/brand/orders/${order._id}`}
                       >
-                        <span className="font-medium text-ink underline-offset-2 hover:underline">
+                        <span>
+                          <StatusChip tone={STATUS_TONES[order.status]}>
+                            {STATUS_LABELS[order.status]}
+                          </StatusChip>
+                        </span>
+                        <span className="text-ink font-medium underline-offset-2 hover:underline">
                           {orderLine(order.status, order.displayName)}
                         </span>
                         <span className="text-ink-soft">
                           {ORDER_TYPE_LABELS[order.orderType]}
-                          {" · ৳"}
-                          {order.price.toLocaleString("en-US")}
+                          {" · "}
+                          <Money amount={order.price} />
                         </span>
                       </Link>
                       {order.status === "awaiting_payment" && (
-                        <Link
-                          className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas"
+                        <Button
+                          className="shrink-0"
                           href={`/brand/orders/${order._id}`}
                         >
                           Pay now
-                        </Link>
+                        </Button>
                       )}
                     </li>
                   ))}

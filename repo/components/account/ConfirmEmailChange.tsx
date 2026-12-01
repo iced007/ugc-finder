@@ -19,11 +19,11 @@ function Outcome({
 }: OutcomeProps) {
   return (
     <div className="space-y-3 text-center">
-      <p className="text-base leading-7 text-ink" role="status">
+      <p className="text-ink text-base leading-7" role="status">
         {message}
       </p>
       <Link
-        className="inline-flex min-h-11 items-center font-semibold text-accent-ink underline underline-offset-4"
+        className="text-accent-ink inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
         href={href}
       >
         {linkLabel}
@@ -34,7 +34,7 @@ function Outcome({
 
 function Checking() {
   return (
-    <p className="text-center text-base text-ink-soft" role="status">
+    <p className="text-ink-soft text-center text-base" role="status">
       Checking the link…
     </p>
   );

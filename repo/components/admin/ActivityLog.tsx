@@ -3,10 +3,12 @@
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { useState } from "react";
 
+import { buttonClass } from "@/components/ui/Button";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { ADMIN_PAGE_SIZE } from "@/convex/lib/config";
-import { actorLabel, STATUS_LABELS } from "@/lib/orderStatus";
+import { StatusChip } from "@/components/ui/StatusChip";
+import { actorLabel, STATUS_LABELS, STATUS_TONES } from "@/lib/orderStatus";
 
 type Actor = Doc<"orderEvents">["actor"];
 
@@ -80,7 +82,10 @@ export function ActivityLog({
             Activity for {title ?? "this order"}
           </h2>
           <button
-            className="border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold sm:w-auto"
+            className={buttonClass({
+              variant: "secondary",
+              className: "w-full sm:w-auto",
+            })}
             onClick={onShowAll}
             type="button"
           >
@@ -93,7 +98,7 @@ export function ActivityLog({
         {FILTERS.map((filter) => (
           <button
             aria-pressed={actor === filter.actor}
-            className="border-line bg-paper text-ink aria-pressed:bg-ink aria-pressed:text-canvas min-h-11 min-w-11 rounded-full border px-4 text-sm font-semibold"
+            className="border-line bg-card text-ink aria-pressed:bg-primary-soft aria-pressed:text-primary min-h-11 min-w-11 rounded-full border px-4 text-sm font-semibold aria-pressed:font-semibold"
             key={filter.label}
             onClick={() => setActor(filter.actor)}
             type="button"
@@ -106,7 +111,7 @@ export function ActivityLog({
       {loading ? (
         <p className="text-ink-soft text-sm">Loading activity…</p>
       ) : entries.length === 0 ? (
-        <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
+        <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
           No activity
         </p>
       ) : (
@@ -114,7 +119,7 @@ export function ActivityLog({
           {entries.map((entry) =>
             entry.kind === "change" ? (
               <li
-                className="border-line bg-paper space-y-1 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]"
+                className="border-line bg-card space-y-1 rounded-(--radius-card) border p-4 text-sm [overflow-wrap:anywhere]"
                 key={entry._id}
               >
                 <p className="text-ink-soft">
@@ -122,13 +127,19 @@ export function ActivityLog({
                   {entry.businessName} → {entry.displayName}
                 </p>
                 <p className="font-semibold">
-                  {STATUS_LABELS[entry.from]} → {STATUS_LABELS[entry.to]}
+                  <StatusChip tone={STATUS_TONES[entry.from]}>
+                    {STATUS_LABELS[entry.from]}
+                  </StatusChip>{" "}
+                  →{" "}
+                  <StatusChip tone={STATUS_TONES[entry.to]}>
+                    {STATUS_LABELS[entry.to]}
+                  </StatusChip>
                 </p>
                 <p>{actorLabel(entry.actor)}</p>
               </li>
             ) : (
               <li
-                className="border-line bg-accent-soft space-y-1 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]"
+                className="border-line bg-accent-soft space-y-1 rounded-(--radius-card) border p-4 text-sm [overflow-wrap:anywhere]"
                 key={entry._id}
               >
                 <p className="text-ink-soft">
@@ -146,7 +157,10 @@ export function ActivityLog({
 
       {(status === "CanLoadMore" || status === "LoadingMore") && (
         <button
-          className="border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto"
+          className={buttonClass({
+            variant: "secondary",
+            className: "w-full sm:w-auto",
+          })}
           disabled={status === "LoadingMore"}
           onClick={() => loadMore(ADMIN_PAGE_SIZE)}
           type="button"

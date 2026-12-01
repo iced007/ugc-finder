@@ -1,12 +1,15 @@
 "use client";
 
 import { usePaginatedQuery } from "convex/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
+import { buttonClass } from "@/components/ui/Button";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { ADMIN_PAGE_SIZE } from "@/convex/lib/config";
-import { STATUS_LABELS } from "@/lib/orderStatus";
+import { Money } from "@/components/ui/Money";
+import { StatusChip } from "@/components/ui/StatusChip";
+import { STATUS_LABELS, STATUS_TONES } from "@/lib/orderStatus";
 
 type Status = Doc<"orders">["status"];
 
@@ -22,8 +25,6 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "Asia/Dhaka",
 });
-
-const taka = (amount: number) => `৳${amount.toLocaleString("en-US")}`;
 
 /**
  * Every order, newest first, optionally in one status. With `party`, only that
@@ -53,7 +54,7 @@ export function OrderList({
       <label className="block" hidden={party !== undefined}>
         <span className="text-ink text-sm font-semibold">Status</span>
         <select
-          className="border-line bg-paper text-ink mt-2 block min-h-11 w-full rounded-xl border px-3 text-base sm:w-72 sm:text-sm"
+          className="border-line bg-card text-ink mt-2 block min-h-11 w-full rounded-xl border px-3 text-base sm:w-72 sm:text-sm"
           onChange={(event) =>
             setStatus(event.currentTarget.value as Status | "")
           }
@@ -71,14 +72,14 @@ export function OrderList({
       {paging === "LoadingFirstPage" ? (
         <p className="text-ink-soft text-sm">Loading orders…</p>
       ) : results.length === 0 ? (
-        <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
+        <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
           No orders
         </p>
       ) : (
         <ul className="space-y-4">
           {results.map((order) => (
             <li
-              className="border-line bg-paper space-y-3 rounded-2xl border p-4 [overflow-wrap:anywhere]"
+              className="border-line bg-card space-y-3 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere]"
               key={order._id}
             >
               <div>
@@ -88,13 +89,23 @@ export function OrderList({
                 </p>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                {[
-                  ["Type", ORDER_TYPE_LABELS[order.orderType]],
-                  ["Price", taka(order.price)],
-                  ["Held now", taka(order.held)],
-                  ["Status", STATUS_LABELS[order.status]],
-                  ["Created", dateTimeFormat.format(order.createdAt)],
-                ].map(([label, value]) => (
+                {(
+                  [
+                    ["Type", ORDER_TYPE_LABELS[order.orderType]],
+                    ["Price", <Money amount={order.price} key="price" />],
+                    ["On hold now", <Money amount={order.held} key="held" />],
+                    [
+                      "Status",
+                      <StatusChip
+                        key="status"
+                        tone={STATUS_TONES[order.status]}
+                      >
+                        {STATUS_LABELS[order.status]}
+                      </StatusChip>,
+                    ],
+                    ["Created", dateTimeFormat.format(order.createdAt)],
+                  ] as [string, ReactNode][]
+                ).map(([label, value]) => (
                   <div className="contents" key={label}>
                     <dt className="text-ink-soft">{label}</dt>
                     <dd>{value}</dd>
@@ -102,7 +113,10 @@ export function OrderList({
                 ))}
               </dl>
               <button
-                className="border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold sm:w-auto"
+                className={buttonClass({
+                  variant: "secondary",
+                  className: "w-full sm:w-auto",
+                })}
                 onClick={() => onShowActivity(order._id)}
                 type="button"
               >
@@ -115,7 +129,10 @@ export function OrderList({
 
       {(paging === "CanLoadMore" || paging === "LoadingMore") && (
         <button
-          className="border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto"
+          className={buttonClass({
+            variant: "secondary",
+            className: "w-full sm:w-auto",
+          })}
           disabled={paging === "LoadingMore"}
           onClick={() => loadMore(ADMIN_PAGE_SIZE)}
           type="button"

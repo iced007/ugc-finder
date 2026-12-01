@@ -3,12 +3,14 @@
 import { useQuery } from "convex/react";
 import Link from "next/link";
 
+import { Money } from "@/components/ui/Money";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
-import { STATUS_LABELS } from "@/lib/orderStatus";
-
-function taka(amount: number) {
-  return `৳${amount.toLocaleString("en-US")}`;
-}
+import {
+  SIMULATED_PAYMENT_NOTE,
+  STATUS_LABELS,
+  STATUS_TONES,
+} from "@/lib/orderStatus";
 
 function TotalCard({
   label,
@@ -23,7 +25,7 @@ function TotalCard({
     <div className="border-line bg-paper rounded-2xl border p-5">
       <p className="text-ink-soft text-sm">{label}</p>
       <p className="text-ink mt-1 text-2xl font-semibold break-words">
-        {taka(amount)}
+        <Money amount={amount} />
       </p>
       {note && <p className="text-ink-soft mt-2 text-sm leading-6">{note}</p>}
     </div>
@@ -59,12 +61,10 @@ export function EarningsView() {
         <TotalCard
           amount={earnings.pending}
           label="Pending"
-          note="Held in escrow. Released when the brand confirms, or automatically."
+          note="On hold for this order. Released when the brand confirms, or automatically."
         />
       </div>
-      <p className="text-ink-soft text-sm">
-        Payments are simulated in this version. No real money moves.
-      </p>
+      <p className="text-ink-soft text-sm">{SIMULATED_PAYMENT_NOTE}</p>
       {earnings.orders.length === 0 ? (
         <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
           No earnings yet
@@ -79,9 +79,11 @@ export function EarningsView() {
               >
                 <h2 className="text-ink font-semibold">{order.title}</h2>
                 <p className="text-ink-soft text-sm">{order.businessName}</p>
-                <p className="text-ink mt-1 text-sm">
-                  {STATUS_LABELS[order.status]}
-                </p>
+                <div className="mt-1">
+                  <StatusChip tone={STATUS_TONES[order.status]}>
+                    {STATUS_LABELS[order.status]}
+                  </StatusChip>
+                </div>
                 <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
                   {[
                     ["Paid", order.paid],
@@ -90,7 +92,7 @@ export function EarningsView() {
                     <div className="flex gap-2" key={label}>
                       <dt className="text-ink-soft">{label}</dt>
                       <dd className="text-ink font-semibold">
-                        {taka(Number(amount))}
+                        <Money amount={Number(amount)} />
                       </dd>
                     </div>
                   ))}

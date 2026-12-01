@@ -1,14 +1,15 @@
 import { fetchQuery } from "convex/nextjs";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { Header } from "@/components/landing/Header";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
-import { APP_NAME } from "@/lib/config";
 
 type Props = { params: Promise<{ profileId: string }> };
 
@@ -35,7 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {};
   }
 
-  return { title: `${creator.displayName} on ${APP_NAME}` };
+  // The root layout adds " | JORA" to the title.
+  return { title: creator.displayName };
 }
 
 export default async function CreatorPage({ params }: Props) {
@@ -48,7 +50,7 @@ export default async function CreatorPage({ params }: Props) {
 
   // Light colors to match the header, whatever the system theme is.
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="bg-canvas text-ink min-h-screen">
       <Header />
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-5 py-8 wrap-anywhere sm:px-8">
         <section className="flex flex-col items-start gap-4">
@@ -59,47 +61,47 @@ export default async function CreatorPage({ params }: Props) {
             {creator.categories.map((category) => (
               <li
                 key={category}
-                className="rounded-full bg-line/40 px-3 py-1 text-sm text-ink-soft capitalize"
+                className="bg-line/40 text-ink-soft rounded-full px-3 py-1 text-sm capitalize"
               >
                 {category}
               </li>
             ))}
           </ul>
-          <p className="whitespace-pre-line text-ink-soft">{creator.bio}</p>
+          <p className="text-ink-soft whitespace-pre-line">{creator.bio}</p>
           <p className="text-lg font-semibold">
-            ৳{formatNumber(creator.pricePerVideo)} per video
+            <Money amount={creator.pricePerVideo} /> per video
           </p>
-          <Link
+          <Button
+            className="w-full sm:w-auto"
             href={`/brand/hire/${profileId}`}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-ink px-5 text-sm font-semibold text-canvas sm:w-auto"
+            size="lg"
           >
             Hire this creator
-          </Link>
+          </Button>
         </section>
 
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Social accounts</h2>
           {creator.socialAccounts.length === 0 ? (
-            <p className="text-sm text-ink-soft">No social accounts yet.</p>
+            <p className="text-ink-soft text-sm">No social accounts yet.</p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {creator.socialAccounts.map((account, index) => (
-                <li
-                  key={index}
-                  className="rounded-lg border border-line p-4"
-                >
-                  <a
-                    href={account.pageUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center font-semibold capitalize underline underline-offset-4"
-                  >
-                    {account.platform}
-                  </a>
-                  <p className="text-sm text-ink-soft">
-                    {formatNumber(account.followerCount)} followers ·{" "}
-                    {formatNumber(account.avgViews)} average views
-                  </p>
+                <li key={index}>
+                  <Card className="p-4">
+                    <a
+                      href={account.pageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center font-semibold capitalize underline underline-offset-4"
+                    >
+                      {account.platform}
+                    </a>
+                    <p className="text-ink-soft text-sm">
+                      {formatNumber(account.followerCount)} followers ·{" "}
+                      {formatNumber(account.avgViews)} average views
+                    </p>
+                  </Card>
                 </li>
               ))}
             </ul>
@@ -109,7 +111,7 @@ export default async function CreatorPage({ params }: Props) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Samples</h2>
           {creator.sampleIds.length === 0 ? (
-            <p className="text-sm text-ink-soft">No samples yet.</p>
+            <p className="text-ink-soft text-sm">No samples yet.</p>
           ) : (
             <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 md:grid-cols-3">
               {creator.sampleIds.map((sampleId) => (

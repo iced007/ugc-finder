@@ -19,7 +19,7 @@ export function EmailWarning({ href }: { href: string }) {
 
   return (
     <p
-      className="mx-auto mb-6 flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-4 rounded-2xl border border-danger bg-paper px-4 py-1 text-sm font-semibold text-danger"
+      className="border-danger bg-paper text-danger mx-auto mb-6 flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-4 rounded-2xl border px-4 py-1 text-sm font-semibold"
       role="status"
     >
       Set an email for protection
@@ -77,7 +77,7 @@ export function EmailSettings() {
 
   return (
     <section
-      className="mt-6 space-y-4 rounded-2xl border border-line bg-paper p-6 break-words sm:p-8"
+      className="border-line bg-card mt-6 space-y-4 rounded-(--radius-card) border p-6 break-words sm:p-8"
       id="account-email"
     >
       <FormShell
@@ -114,9 +114,9 @@ export function EmailSettings() {
         />
       </FormShell>
       {sentTo !== null ? (
-        <p className="text-sm leading-6 text-ink" role="status">
-          We sent a link to <strong>{sentTo}</strong>. Open it in this browser to
-          confirm.
+        <p className="text-ink text-sm leading-6" role="status">
+          We sent a link to <strong>{sentTo}</strong>. Open it in this browser
+          to confirm.
         </p>
       ) : null}
     </section>

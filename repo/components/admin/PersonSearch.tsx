@@ -5,6 +5,7 @@ import type { FunctionReturnType } from "convex/server";
 import { type ReactNode, useState } from "react";
 
 import { OrderList } from "@/components/admin/OrderList";
+import { buttonClass } from "@/components/ui/Button";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { actorLabel } from "@/lib/orderStatus";
@@ -41,7 +42,10 @@ export function PersonSearch({
           Orders of {person.name} ({actorLabel(person.side)})
         </h2>
         <button
-          className="border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold sm:w-auto"
+          className={buttonClass({
+            variant: "secondary",
+            className: "w-full sm:w-auto",
+          })}
           onClick={() => onSelect(undefined)}
           type="button"
         >
@@ -63,7 +67,7 @@ export function PersonSearch({
           Search by brand or creator name
         </span>
         <input
-          className="border-line bg-paper text-ink mt-2 block min-h-11 w-full rounded-xl border px-3 text-base sm:w-72 sm:text-sm"
+          className="border-line bg-card text-ink mt-2 block min-h-11 w-full rounded-xl border px-3 text-base sm:w-72 sm:text-sm"
           onChange={(event) => setName(event.currentTarget.value)}
           type="search"
           value={name}
@@ -74,7 +78,7 @@ export function PersonSearch({
         (matches === undefined ? (
           <p className="text-ink-soft text-sm">Searching…</p>
         ) : !matches?.length ? (
-          <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
+          <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
             No brand or creator found
           </p>
         ) : (
@@ -82,7 +86,7 @@ export function PersonSearch({
             {matches.map((match) => (
               <li key={`${match.side}-${match.userId}`}>
                 <button
-                  className="border-line bg-paper text-ink min-h-11 w-full rounded-2xl border px-4 py-3 text-left text-sm [overflow-wrap:anywhere]"
+                  className="border-line bg-card text-ink min-h-11 w-full rounded-(--radius-card) border px-4 py-3 text-left text-sm [overflow-wrap:anywhere]"
                   onClick={() => onSelect(match)}
                   type="button"
                 >

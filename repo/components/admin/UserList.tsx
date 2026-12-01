@@ -4,6 +4,7 @@ import { usePaginatedQuery } from "convex/react";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { useState } from "react";
 
+import { buttonClass } from "@/components/ui/Button";
 import { api } from "@/convex/_generated/api";
 import { ADMIN_PAGE_SIZE } from "@/convex/lib/config";
 
@@ -61,7 +62,7 @@ export function UserList() {
         {FILTERS.map((filter) => (
           <button
             aria-pressed={role === filter.role}
-            className="border-line bg-paper text-ink aria-pressed:bg-ink aria-pressed:text-canvas min-h-11 min-w-11 rounded-full border px-4 text-sm font-semibold"
+            className="border-line bg-card text-ink aria-pressed:bg-primary-soft aria-pressed:text-primary min-h-11 min-w-11 rounded-full border px-4 text-sm font-semibold aria-pressed:font-semibold"
             key={filter.label}
             onClick={() => setRole(filter.role)}
             type="button"
@@ -74,14 +75,14 @@ export function UserList() {
       {status === "LoadingFirstPage" ? (
         <p className="text-ink-soft text-sm">Loading users…</p>
       ) : results.length === 0 ? (
-        <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
+        <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
           No users
         </p>
       ) : (
         <ul className="space-y-4">
           {results.map((user) => (
             <li
-              className="border-line bg-paper space-y-1 rounded-2xl border p-4 text-sm [overflow-wrap:anywhere]"
+              className="border-line bg-card space-y-1 rounded-(--radius-card) border p-4 text-sm [overflow-wrap:anywhere]"
               key={user._id}
             >
               <h2 className="text-lg font-semibold">
@@ -102,7 +103,10 @@ export function UserList() {
 
       {(status === "CanLoadMore" || status === "LoadingMore") && (
         <button
-          className="border-line text-ink min-h-11 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50 sm:w-auto"
+          className={buttonClass({
+            variant: "secondary",
+            className: "w-full sm:w-auto",
+          })}
           disabled={status === "LoadingMore"}
           onClick={() => loadMore(ADMIN_PAGE_SIZE)}
           type="button"

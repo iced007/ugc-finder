@@ -3,12 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@/components/ui/Button";
+import { inputClass } from "@/components/ui/Field";
 import { PRICE_MAX_TAKA, PRICE_MIN_TAKA } from "@/convex/lib/config";
 import { CATEGORIES, PLATFORMS } from "@/convex/lib/validation";
 
 const DEBOUNCE_MS = 300;
-const FIELD_CLASS =
-  "mt-1 min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-base";
+const FIELD_CLASS = `mt-1 ${inputClass}`;
 const SELECTS = [
   { name: "category", label: "Category", options: CATEGORIES },
   { name: "platform", label: "Platform", options: PLATFORMS },
@@ -97,16 +98,17 @@ export function DirectoryFilters() {
           value={draft.search}
         />
       </label>
-      <button
+      <Button
         aria-controls="directory-filters"
         aria-expanded={open}
-        className="min-h-11 w-full rounded-lg border border-line bg-paper px-4 text-sm font-medium sm:hidden"
+        className="w-full sm:hidden"
         onClick={() => setOpen(!open)}
         type="button"
+        variant="secondary"
       >
         {open ? "Hide filters" : "Show filters"}
         {activeCount > 0 ? ` (${activeCount})` : ""}
-      </button>
+      </Button>
       <div
         className={`${open ? "grid" : "hidden"} gap-3 sm:grid sm:grid-cols-3 lg:grid-cols-5`}
         id="directory-filters"

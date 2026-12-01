@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { EmailWarning } from "@/components/account/EmailSettings";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { ProfileBadge } from "@/components/dashboard/ProfileBadge";
 import { Logo } from "@/components/ui/Logo";
 
 type DashboardShellProps = {
@@ -20,37 +21,55 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
   const links = [
     { href: `/${role}`, label: "Dashboard" },
     { href: `/${role}/profile`, label: "Profile" },
-    ...(role === "creator" ? [{ href: "/creator/samples", label: "Samples" }] : []),
-    ...(role === "creator" ? [{ href: "/creator/orders", label: "Orders" }] : []),
-    ...(role === "creator" ? [{ href: "/creator/earnings", label: "Earnings" }] : []),
+    ...(role === "creator"
+      ? [{ href: "/creator/samples", label: "Samples" }]
+      : []),
+    ...(role === "creator"
+      ? [{ href: "/creator/orders", label: "Orders" }]
+      : []),
+    ...(role === "creator"
+      ? [{ href: "/creator/earnings", label: "Earnings" }]
+      : []),
     ...(role === "brand" ? [{ href: "/brand/briefs", label: "Briefs" }] : []),
-    ...(role === "brand" ? [{ href: "/creators", label: "Find creators" }] : []),
+    ...(role === "brand"
+      ? [{ href: "/creators", label: "Find creators" }]
+      : []),
   ];
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-line bg-paper">
+    <div className="bg-canvas text-ink min-h-screen">
+      <header className="border-line bg-paper border-b">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <Link className="inline-flex min-h-11 items-center" href={`/${role}`}>
-              <Logo className="h-8 w-auto" />
+            <Link
+              className="inline-flex min-h-11 items-center gap-2"
+              href={`/${role}`}
+            >
+              <Logo className="size-8" decorative variant="icon" />
+              <Logo className="h-7 w-auto" />
             </Link>
-            <p className="text-xs font-medium text-accent-ink">{ROLE_LABELS[role]} account</p>
+            <p className="text-accent-ink text-xs font-medium">
+              {ROLE_LABELS[role]} account
+            </p>
           </div>
           <SignOutButton />
         </div>
-        <nav aria-label="Dashboard" className="mx-auto flex w-full max-w-5xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6">
+        <nav
+          aria-label="Dashboard"
+          className="mx-auto flex w-full max-w-5xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6"
+        >
           {links.map((link) => {
             const active = pathname === link.href;
 
             return (
               <Link
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors ${active ? "bg-accent-soft font-semibold text-ink" : "text-ink-soft hover:bg-line/50 hover:text-ink"}`}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-(--radius-control) px-4 text-sm font-medium transition-colors ${active ? "bg-primary-soft text-primary font-semibold" : "text-ink-soft hover:bg-line/50 hover:text-ink"}`}
                 href={link.href}
                 key={link.href}
               >
                 {link.label}
+                {link.href === `/${role}/profile` ? <ProfileBadge /> : null}
               </Link>
             );
           })}
