@@ -1,0 +1,8 @@
+.claude
+.DS_Store
+**/.env*
+!**/.env.example
+repo/node_modules
+repo/.next
+repo/.vercel
+repo/tsconfig.tsbuildinfo

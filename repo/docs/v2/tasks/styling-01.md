@@ -1,5 +1,7 @@
 # Styling specs 01: new visual identity, screen by screen
 
+Superseded by `brand-jora.md` (`docs/v2/tasks/brand-jora.md`). Do not start these tasks.
+
 Replaces the look from commit c72fa9d (olive ink on beige, pink stickers, Anek Bangla). Goal: a plain, professional marketplace look that shows the real product (the held-money order flow) and says what is sold: **a post on a creator's own page that goes live and stays up** (mission.md, "The product").
 
 Decisions behind these specs:

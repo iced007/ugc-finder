@@ -28,6 +28,37 @@ export const STATUS_LABELS: Record<Doc<"orders">["status"], string> = {
   removed_early: "Post removed early",
 };
 
+/** Status chip tones from docs/v2/tasks/brand-jora.md, "Status tones". */
+export type Tone = "neutral" | "progress" | "done" | "attention" | "stopped";
+
+export const STATUS_TONES: Record<Doc<"orders">["status"], Tone> = {
+  draft: "neutral",
+  awaiting_payment: "neutral",
+  paid_in_escrow: "progress",
+  awaiting_shipment: "progress",
+  shipped: "progress",
+  received: "progress",
+  in_progress: "progress",
+  draft_submitted: "progress",
+  revision_requested: "attention",
+  draft_approved: "progress",
+  posted: "progress",
+  live_period: "done",
+  completed: "done",
+  delivered: "progress",
+  approved: "done",
+  paid_out: "done",
+  declined: "stopped",
+  cancelled: "stopped",
+  expired: "stopped",
+  disputed: "attention",
+  refunded: "stopped",
+  removed_early: "stopped",
+};
+
+/** Shown on every screen that shows a payment amount to a brand or creator. */
+export const SIMULATED_PAYMENT_NOTE = "Test mode: payments are simulated and no real money moves.";
+
 const ACTOR_LABELS: Record<Doc<"orderEvents">["actor"], string> = {
   brand: "by the brand",
   creator: "by the creator",
