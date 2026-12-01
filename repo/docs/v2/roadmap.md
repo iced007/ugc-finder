@@ -16,6 +16,7 @@ Effort: S = a few days, M = about a week, L = one to two weeks. What is done is 
 | 7 | Polish and demo-readiness | M | |
 | 8 | Real-world validation (optional) | | |
 | 9 | Social connections and verified analytics | L | specs ready; decisions answered |
+| 10 | Campaigns, performance pay, wallet and ranks | L | specs ready; 10.7 to 10.9 need Phase 9 |
 
 ---
 
@@ -181,6 +182,27 @@ Accepting and declining move to Phase 4, because the state machine has the creat
 **Demo:** a tester creator connects Instagram and a Facebook Page, and a brand sees the Verified block with metrics and recent content on the creator's profile.
 
 Specs: [tasks/phase-9/](tasks/phase-9/task-9.0.md). Research, API limits and open decisions: [social-integration.md](social-integration.md).
+
+---
+
+## Phase 10: Campaigns, performance pay, wallet and ranks (L)
+
+**Goal:** a brand posts a campaign at its own price, invites creators or lets them apply, and pays each one either a fixed price (earned day by day while the post is up, plus an optional bonus at a view target) or per 1,000 views. View counts come from the Meta API, never screenshots. Earnings land in a wallet that can be withdrawn from ৳1,000. Creators move up ranks (10, 20, 40, 80, 160 completed orders), and higher ranks are shown first.
+
+- Campaigns built on an existing brief: platforms, slots, apply-by date, a default pay model and terms, and an optional view target ("A view target encourages more engagement with your product").
+- Creators set a preferred pay model on their profile. Brands see it and choose the model per creator when they accept an application or invite a creator.
+- Each accepted creator gets an ordinary `post_on_page` order with the terms copied onto it, reusing pay, accept, shipping, draft and revision.
+- The creator picks the post from their connected account. A daily API check pays the days live and the views, and catches a deleted video (refund of the rest and a mark on the profile).
+- Creators agree to keep the video up at all times; deletions after completion are watched for `CAMPAIGN_AFTERCARE_DAYS` and only mark the profile.
+- Wallet and simulated withdrawals for all earnings. Rank badges, and the directory and applicant lists sorted by rank.
+- "Top matches" on each campaign: the best-fitting, highest-ranked, most engaging creators with one-tap Invite, shown first to encourage invites.
+
+**Depends on:** Phases 5 and 6; Phase 9 (9.2 to 9.8) before 10.7 to 10.9.
+**External blocker:** the same as Phase 9, plus App Review for the new purpose (social-integration.md section 9). Facebook campaigns only if 9.1 confirms video views (V20, V21).
+**Changes a rule:** AGENTS.md money and Meta rules get a campaign exception (task 10.0).
+**Demo:** a brand posts a campaign, invites one creator and accepts another's application with a different pay model; a tester creator's Reel earns daily on the order page; the wallet unlocks at ৳1,000; a directory card shows a rank badge.
+
+Specs: [tasks/phase-10/](tasks/phase-10/task-10.0.md). API details: [social-integration.md](social-integration.md) section 20.
 
 ---
 
