@@ -18,6 +18,7 @@ import type * as crons from "../crons.js";
 import type * as deliveries from "../deliveries.js";
 import type * as deliveryActions from "../deliveryActions.js";
 import type * as earnings from "../earnings.js";
+import type * as lib_accounts from "../lib/accounts.js";
 import type * as lib_briefTemplates from "../lib/briefTemplates.js";
 import type * as lib_config from "../lib/config.js";
 import type * as lib_couriers from "../lib/couriers.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   deliveries: typeof deliveries;
   deliveryActions: typeof deliveryActions;
   earnings: typeof earnings;
+  "lib/accounts": typeof lib_accounts;
   "lib/briefTemplates": typeof lib_briefTemplates;
   "lib/config": typeof lib_config;
   "lib/couriers": typeof lib_couriers;

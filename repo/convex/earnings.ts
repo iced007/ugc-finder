@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 
 import { query } from "./_generated/server";
+import { missingName } from "./lib/accounts";
 import { ledgerTotals } from "./lib/ledger";
 import { isOpenStatus } from "./orderMachine";
 
@@ -51,7 +52,7 @@ export const getMine = query({
         return {
           _id: order._id,
           title: brief?.title ?? "",
-          businessName: brand?.businessName ?? "",
+          businessName: brand?.businessName ?? (await missingName(ctx, order.brandId)),
           status: order.status,
           payout,
           paid,

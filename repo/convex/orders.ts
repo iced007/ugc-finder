@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
+import { missingName } from "./lib/accounts";
 import { ACCEPT_WINDOW_HOURS } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
 import { deliveryDeadlineFrom, platformFeeFor } from "./lib/orderRules";
@@ -99,7 +100,7 @@ export const listForBrief = query({
           price: order.price,
           platformFee: order.platformFee,
           status: order.status,
-          displayName: profile?.displayName ?? "",
+          displayName: profile?.displayName ?? (await missingName(ctx, order.creatorId)),
         };
       }),
     );
@@ -158,7 +159,7 @@ export const listForCreator = query({
             deadline: brief.deadline,
             productType: brief.productType,
             declaredValue: brief.declaredValue,
-            businessName: brand?.businessName ?? "",
+            businessName: brand?.businessName ?? (await missingName(ctx, order.brandId)),
           };
         }),
     );
@@ -226,8 +227,8 @@ export const getMine = query({
       deadline: brief.deadline,
       productType: brief.productType,
       declaredValue: brief.declaredValue,
-      displayName: creator?.displayName ?? "",
-      businessName: brand?.businessName ?? "",
+      displayName: creator?.displayName ?? (await missingName(ctx, order.creatorId)),
+      businessName: brand?.businessName ?? (await missingName(ctx, order.brandId)),
     };
   },
 });

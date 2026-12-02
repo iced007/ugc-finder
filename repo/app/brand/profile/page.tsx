@@ -1,6 +1,7 @@
 import { fetchQuery } from "convex/nextjs";
 import { redirect } from "next/navigation";
 
+import { DeleteProfile } from "@/components/account/DeleteProfile";
 import { EmailSettings } from "@/components/account/EmailSettings";
 import { BrandProfileForm } from "@/components/brand/BrandProfileForm";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -22,6 +23,7 @@ export default async function BrandProfilePage() {
       <div className="mx-auto w-full max-w-3xl">
         <BrandProfileForm />
         <EmailSettings />
+        <DeleteProfile />
       </div>
     </DashboardShell>
   );
