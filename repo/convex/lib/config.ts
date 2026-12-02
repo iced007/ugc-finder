@@ -66,3 +66,8 @@ export const LEDGER_RANGE_DAYS = [7, 30] as const;
 
 export const USERNAME_MIN_CHARS = 3;
 export const USERNAME_MAX_CHARS = 30;
+
+// Demo data (7.1a). Seed users' usernames start with this prefix; seed samples
+// are the owner's R2 objects samples/seed/1.mp4 to SEED_SAMPLE_COUNT.mp4.
+export const SEED_USERNAME_PREFIX = "demo_";
+export const SEED_SAMPLE_COUNT = 6;

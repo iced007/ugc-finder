@@ -94,6 +94,18 @@ Every business number lives in one place, never inline.
 | `MAX_NOTES_PER_ORDER` | 200 | Phase 5 (5.9) |
 | `ADMIN_PAGE_SIZE` | 20 (rows per page in admin lists) | Phase 6 (6.1) |
 | `LEDGER_RANGE_DAYS` | `[7, 30]` (ledger totals ranges; "All time" is the default) | Phase 6 (6.2) |
+| `SEED_USERNAME_PREFIX` / `SEED_SAMPLE_COUNT` | `demo_` / 6 (objects `samples/seed/1.mp4` to `6.mp4`) | planned, Phase 7 (7.1a) |
+| `NOTIFICATION_LIST_SIZE` / `NOTIFICATION_UNREAD_CAP` | 20 / 9 (more shows as "9+") | planned, Phase 7 (7.3a) |
+| `REMINDER_CRON_MINUTES` / `REMINDER_BATCH_SIZE` | 60 / 100 | planned, Phase 7 (7.3b) |
+| `PREVIEW_MAX_HEIGHT` / `PREVIEW_VIDEO_BITRATE` / `PREVIEW_AUDIO_BITRATE` | 480 pixels / 800000 / 64000 bits per second | planned, Phase 7 (7.4a) |
+| `PREVIEW_CONTENT_TYPES` / `PREVIEW_MAX_BYTES` | `video/mp4`, `video/webm` / 40 MB | planned, Phase 7 (7.4a) |
+| `RATING_MIN` / `RATING_MAX` | 1 / 5 | planned, Phase 7 (7.5a) |
+| `TRACK_RECORD_MIN_ORDERS` | 3 (rates stay hidden below this) | planned, Phase 7 (7.5a) |
+| `TRUST_TIERS` | `[{ minFinished: 0, maxItemValue: 2000 }, { minFinished: 3, maxItemValue: 10000 }, { minFinished: 10, maxItemValue: 50000 }]` | planned, Phase 7 (7.6a) |
+| `DEPOSIT_PERCENT` | 20 (of the declared value, `return_required` only) | planned, Phase 7 (7.6b) |
+| `VERIFICATION_CODE_LENGTH` / `VERIFICATION_CODE_TTL_MINUTES` | 6 / 60 | planned, Phase 7 (7.7a) |
+| `VERIFICATION_MAX_BYTES` / `VERIFICATION_MAX_SECONDS` | 50 MB / 30 | planned, Phase 7 (7.7a) |
+| `TERMS_VERSION` | `"draft-1"` | planned, Phase 7 (7.8a) |
 | `CONNECTABLE_PLATFORMS` | `instagram`, `facebook` | planned, Phase 9 (9.2) |
 | `META_GRAPH_VERSION` | `v27.0` | planned, Phase 9 (9.2) |
 | `SOCIAL_CONNECT_ERROR_CODES` | `denied`, `expired`, `ineligible`, `missing_permissions`, `already_connected`, `different_account`, `no_pages`, `not_available`, `failed` | planned, Phase 9 (9.2) |
@@ -149,6 +161,10 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned (5.9) |
 | `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | built (5.2 opens). Planned (6.3): an admin resolves it and `resolution` holds the admin's note. The outcome and amounts are not copied here: the `orderEvents` row and ledger entries written with it record them |
 
+| `notifications` | `userId`, `kind` (`order_status`, `note`, `decision_reminder`, `profile_approved`, `sample_reviewed`), `orderId?`, `status?` (order status), `actor?` (as in `orderEvents`), `day?`, `autoApproveAt?`, `outcome?` (`approved`, `declined`), `readAt?`, `createdAt` | `by_user`, `by_user_and_readAt`, `by_order_and_kind` | planned (7.3a) |
+| `ratings` | `orderId`, `brandId`, `creatorId` (users), `stars`, `comment?`, `createdAt` | `by_order`, `by_creator` | planned (7.5a). One per order |
+| `deposits` | `orderId`, `brandId`, `creatorId` (users), `amount` (whole taka), `status` (`held`, `return_due`, `released`, `forfeited`), `reportedAt?`, `adminNote?`, `createdAt`, `closedAt?` | `by_order`, `by_status` | planned (7.6b). Simulated, and separate from `ledgerEntries` |
+| `verifications` | `creatorId` (users), `code`, `codeExpiresAt`, `status` (`started`, `pending`, `submitted`, `approved`, `rejected`), `key?`, `contentType?`, `sizeBytes?`, `durationSeconds?`, `uploadStartedAt?`, `rejectReason?`, `createdAt`, `reviewedAt?` | `by_creator`, `by_status` | planned (7.7a) |
 | `campaigns` | `brandId`, `briefId`, `title`, `platforms[]` (`instagram`, `facebook`), `slots`, `defaultPayModel` (`fixed_bonus`, `pay_per_view`), `defaultTerms` (`campaignTerms`, below), `applyBy`, `status` (`open`, `closed`, `cancelled`), `createdAt` | `by_brand`, `by_status_and_applyBy` | planned (10.1) |
 | `applications` | `campaignId`, `creatorId` (users), `pitch`, `sampleId?`, `status` (`applied`, `accepted`, `rejected`, `withdrawn`), `rejectNote?`, `orderId?`, `createdAt` | `by_campaign`, `by_creator`, `by_campaign_and_creator` | planned (10.4) |
 | `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`), `createdAt` | `by_creator` | planned (10.10). Simulated: a row means "sent", no real money moves |
@@ -167,6 +183,13 @@ Deleting a user must also delete their `socialConnections`, `socialTokens` and `
 - `posts`: `source?` (`manual`, `api`; missing means `manual`), `connectionId?`, `mediaExternalId?`, `views?`, `lastSeenAt?`, `missingChecks?`, `nextCheckAt?`, `aftercareUntil?`. Index `by_nextCheckAt`. For an `api` post `postUrl` is the media permalink and `proofKeys` is `[]`. (10.6; `connectionId` in 10.7)
 - `creatorProfiles`: `preferredPayModel?` (`fixed_bonus`, `pay_per_view`, `either`; missing means `either`) (10.3); `removalMarks?` (10.8) and `completedOrders?` (10.12), missing means 0.
 
+**Planned (Phase 7) fields on existing tables:**
+
+- `creatorProfiles`: `trackRecord?` (an object of whole numbers: `finished`, `delivered`, `missed`, `revised`, `ratingCount`, `ratingSum`; missing means all 0) (7.5a); `verifiedAt?` (7.7a).
+- `sampleVideos`: `previewKey?`, `previewContentType?`, `previewSizeBytes?` (7.4c). Missing means an older sample with no preview.
+- `deliveries`: `previewContentType?`, `previewSizeBytes?` (7.4b).
+- `orders`: `brandTermsVersion?`, `creatorTermsVersion?` (7.8b).
+
 `orders.autoApproveAt` (Phase 5, 5.7) is the time the brand's current decision happens automatically: draft review (`draft_submitted`, `delivered`), post confirmation (`posted`) or completion (`live_period` after insights). It is cleared when the brand acts or opens a dispute.
 
 `categories` and `platform` are stored as strings and checked against `CATEGORIES` and `PLATFORMS` in the handler. New tables should use `v.union` of literals where the set is fixed.
@@ -182,6 +205,8 @@ A schema change not shown here needs approval first.
 - Keys: `samples/<userId>/<uuid>.<ext>` and `orders/<orderId>/<deliveryId>/{original,preview}.<ext>`. **planned (5.4, 5.5)** Proof screenshots: `orders/<orderId>/<kind>/<uuid>.<ext>`, where `kind` is `proof`, `insights` or `removal`. Images, not video, but the same presigned PUT and signed GET rules apply.
 - **planned (5.1)** A delivery's upload URL is signed after its `pending` row exists, because the key holds the `deliveryId`. Starting a new upload for the same order deletes the older `pending` row and its object (again after its URL expires, like a deleted sample).
 - Limits come from `convex/lib/config.ts`. The client checks type, size and duration before asking for an upload URL; the server checks again. Duration is reported by the browser and is not verified on the server.
+- **planned (7.4)** Previews: Convex cannot process video, so the creator's browser makes a watermarked copy up to `PREVIEW_MAX_HEIGHT` and uploads it next to the original. Keys end in `preview.<ext>` for deliveries and `<uuid>-preview.<ext>` for samples. The brand and the public get the preview, as in the tables below. Older files with no preview keep playing the original.
+- **planned (7.1a)** Seed samples: `samples/seed/<n>.mp4`, uploaded by the owner. Many demo rows can share one object, and no cleanup deletes it. **planned (7.7a)** Verification videos: `verifications/<userId>/<verificationId>.<ext>`, seen only by their creator and admins.
 - Upload URLs work once: the PUT is signed with `If-None-Match: *` (which the bucket's CORS rule must allow), so R2 answers 412 if the key already exists.
 - Cleanup: a cron removes `pending` rows older than `SAMPLE_PENDING_MAX_AGE_SECONDS` with their objects; deleting a sample while its upload URL is still valid deletes the object again after the URL expires.
 - R2 credentials live in Convex env vars only: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
@@ -264,7 +289,7 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 
 Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always sees "Request changes" and "Open a dispute" next to the countdown.
 
-**planned (5.7)** Every automatic brand decision waits `AUTO_APPROVE_DAYS` from when it starts and is stored in `orders.autoApproveAt`: `draft_submitted` to `draft_approved`, `delivered` to `approved` (then `paid_out`), `posted` to `live_period`, and `live_period` to `completed` once the creator has sent insights. The scheduled handler rechecks the status and `autoApproveAt`, so a dispute (status `disputed`) or a brand decision makes it do nothing. Until notifications (7.3), the day 3 and day 6 reminders are in-app notices on the order page.
+**planned (5.7)** Every automatic brand decision waits `AUTO_APPROVE_DAYS` from when it starts and is stored in `orders.autoApproveAt`: `draft_submitted` to `draft_approved`, `delivered` to `approved` (then `paid_out`), `posted` to `live_period`, and `live_period` to `completed` once the creator has sent insights. The scheduled handler rechecks the status and `autoApproveAt`, so a dispute (status `disputed`) or a brand decision makes it do nothing. Until reminders (7.3b), the day 3 and day 6 reminders are in-app notices on the order page.
 
 ### Money rules
 
@@ -274,6 +299,10 @@ Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always s
 - `declined`, `expired`, `cancelled` and `removed_early` refund whatever is still held (no entry when nothing is). **planned (6.3)** So does `refunded`, unless the admin gives a partial amount.
 - **planned (6.3)** Partial refund (`partialRefundSplit` in `convex/lib/orderRules.ts`): the admin's `refundAmount` is whole taka from 1 to what is held minus 1. Of the rest, `fee = round(rest * platformFee / price)` and `release = rest - fee`. At ৳999 (fee 200) with a refund of 499: rest 500, fee 100, release 400. Entries are written by `convex/orderMachine.ts` through `addEntry` in `convex/lib/ledger.ts`, which skips zero amounts, allows one `hold` per order and rejects any entry larger than what remains.
 - The sum of an order's `release`, `fee` and `refund` entries never exceeds its `hold`.
+
+**Deposits (planned, 7.6b).** A creator who accepts a `return_required` order places a simulated deposit of `round(declaredValue * DEPOSIT_PERCENT / 100)`. It is never part of the order's hold or its ledger entries. `in_progress` to `expired` (missed deadline, item not returned yet) makes it `return_due`. Every other closing status makes it `released`. From `return_due`, the brand confirms the return (`released`), or reports the item missing and an admin decides (`released` or `forfeited`).
+
+**Track record (planned, 7.5a).** Worked out from a creator's closed orders each time one closes. `finished` = `completed` or `paid_out`; `delivered` = has a first move to `draft_submitted` or `delivered`; `missed` = moved from `in_progress` to `expired`; `revised` = delivered with `revisionsUsed` of 1 or more. On-time rate = `delivered / (delivered + missed)`, because the machine expires late orders. Revision rate = `revised / delivered`.
 
 ### Campaign orders (planned, Phase 10)
 
@@ -323,6 +352,7 @@ Physical products (`productType` on the brief):
 - `none` / `reimbursed`: nothing is shipped.
 - `keep`: the item is part of the creator's payment and is never returned.
 - `return_required`: higher-value items only. Returned only if the order is cancelled or the creator misses the deadline.
+- **planned (7.6a)** For `keep` and `return_required`, the declared value is capped by the creator's finished orders (`TRUST_TIERS`).
 - Shipping happens only after payment and creator acceptance. The terms say the platform is not liable for lost items (needs a lawyer's check).
 - Tracking is manual: official courier links plus brand-updated progress; no courier APIs.
 
@@ -347,3 +377,5 @@ Creators who take items or don't deliver are suspended. Tracking numbers and ord
 - Phase 10: a creator who thinks the API wrongly marked a video removed has no dispute move. Admins handle it by hand for now.
 - Phase 10: the wallet's withdrawal is simulated and instant. A real payout needs Stage B (section 8) and an admin payout queue.
 - Should an admin be able to freeze an order that no brand has disputed (for example a creator's complaint, or a disputed post at `posted`)? Phase 6 resolves only brand-opened disputes.
+- Deposits (7.6): a dispute refund (`refunded`) releases the deposit, because section 9 asks for the item back only after a cancellation or a missed deadline. Should a refund also need the item back?
+- Verification (7.7): should an approved verification video be required before a creator is approved? Currently it only adds a badge.

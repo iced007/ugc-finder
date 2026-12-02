@@ -7,6 +7,7 @@ import { cache } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
+import { EmptyState } from "@/components/ui/States";
 import { Header } from "@/components/landing/Header";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
@@ -83,7 +84,7 @@ export default async function CreatorPage({ params }: Props) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Social accounts</h2>
           {creator.socialAccounts.length === 0 ? (
-            <p className="text-ink-soft text-sm">No social accounts yet.</p>
+            <EmptyState title="No social accounts yet." />
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {creator.socialAccounts.map((account, index) => (
@@ -111,7 +112,7 @@ export default async function CreatorPage({ params }: Props) {
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Samples</h2>
           {creator.sampleIds.length === 0 ? (
-            <p className="text-ink-soft text-sm">No samples yet.</p>
+            <EmptyState title="No samples yet." />
           ) : (
             <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 md:grid-cols-3">
               {creator.sampleIds.map((sampleId) => (

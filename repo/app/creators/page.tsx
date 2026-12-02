@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
@@ -12,6 +11,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
+import { EmptyState, LoadingState } from "@/components/ui/States";
 import { Header } from "@/components/landing/Header";
 import { api } from "@/convex/_generated/api";
 
@@ -40,21 +40,24 @@ function ResultsPage({
 
   if (result === undefined) {
     return (
-      <p className="text-ink-soft col-span-full text-sm">Loading creators…</p>
+      <div className="col-span-full">
+        <LoadingState label="Loading creators…" />
+      </div>
     );
   }
 
   if (page === 0 && result.creators.length === 0) {
     return (
-      <Card className="col-span-full p-6 text-center">
-        <p>No creators match these filters</p>
-        <Link
-          className="text-accent-ink mt-2 inline-flex min-h-11 items-center font-medium underline"
-          href="/creators"
-        >
-          Reset filters
-        </Link>
-      </Card>
+      <div className="col-span-full">
+        <EmptyState
+          action={
+            <Button href="/creators" variant="secondary">
+              Reset filters
+            </Button>
+          }
+          title="No creators match these filters"
+        />
+      </div>
     );
   }
 
@@ -144,9 +147,7 @@ export default function CreatorsPage() {
         <h1 className="mb-4 text-2xl font-bold tracking-tight">
           Find the right creators for your next campaign.
         </h1>
-        <Suspense
-          fallback={<p className="text-ink-soft text-sm">Loading creators…</p>}
-        >
+        <Suspense fallback={<LoadingState label="Loading creators…" />}>
           <Directory />
         </Suspense>
       </main>

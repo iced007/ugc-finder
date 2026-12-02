@@ -26,6 +26,7 @@ import type * as lib_ledger from "../lib/ledger.js";
 import type * as lib_orderRules from "../lib/orderRules.js";
 import type * as lib_r2 from "../lib/r2.js";
 import type * as lib_roles from "../lib/roles.js";
+import type * as lib_seedData from "../lib/seedData.js";
 import type * as lib_validation from "../lib/validation.js";
 import type * as messages from "../messages.js";
 import type * as orderMachine from "../orderMachine.js";
@@ -35,6 +36,7 @@ import type * as posts from "../posts.js";
 import type * as r2Check from "../r2Check.js";
 import type * as sampleActions from "../sampleActions.js";
 import type * as samples from "../samples.js";
+import type * as seed from "../seed.js";
 import type * as shipments from "../shipments.js";
 import type * as users from "../users.js";
 
@@ -63,6 +65,7 @@ declare const fullApi: ApiFromModules<{
   "lib/orderRules": typeof lib_orderRules;
   "lib/r2": typeof lib_r2;
   "lib/roles": typeof lib_roles;
+  "lib/seedData": typeof lib_seedData;
   "lib/validation": typeof lib_validation;
   messages: typeof messages;
   orderMachine: typeof orderMachine;
@@ -72,6 +75,7 @@ declare const fullApi: ApiFromModules<{
   r2Check: typeof r2Check;
   sampleActions: typeof sampleActions;
   samples: typeof samples;
+  seed: typeof seed;
   shipments: typeof shipments;
   users: typeof users;
 }>;
