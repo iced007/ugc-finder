@@ -9,7 +9,9 @@ export default async function DashboardPage() {
   const user = await fetchQuery(api.users.me, {}, { token: accessToken ?? undefined });
 
   if (user === null) {
-    redirect("/signin");
+    // A token can outlive its user (deleted account, reset data). The flag
+    // stops the proxy from sending this request straight back here.
+    redirect("/signin?expired=1");
   }
 
   if (user.role === undefined) {

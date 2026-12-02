@@ -24,7 +24,10 @@ export function GoogleCallback() {
   const { isAuthenticated } = useConvexAuth();
 
   useEffect(() => {
-    if (isAuthenticated) {
+    // ?expired means /dashboard found no user for this token; going back loops.
+    const isExpired = new URLSearchParams(window.location.search).has("expired");
+
+    if (isAuthenticated && !isExpired) {
       router.replace("/dashboard");
     }
   }, [isAuthenticated, router]);

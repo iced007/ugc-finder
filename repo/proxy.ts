@@ -18,7 +18,9 @@ export default convexAuthNextjsProxy(async (request, ctx) => {
     return nextjsProxyRedirect(request, "/signin");
   }
 
-  if (isAuthenticated && authPaths.includes(pathname)) {
+  const isExpired = request.nextUrl.searchParams.has("expired");
+
+  if (isAuthenticated && !isExpired && authPaths.includes(pathname)) {
     return nextjsProxyRedirect(request, "/dashboard");
   }
 });
