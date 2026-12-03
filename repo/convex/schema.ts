@@ -40,6 +40,22 @@ const trackingStage = v.union(
   v.literal("delivered"),
 );
 
+// Campaign pay models (10.1). See docs/v2/tech-stack.md section 7.
+export const payModel = v.union(
+  v.literal("fixed_bonus"),
+  v.literal("pay_per_view"),
+);
+
+// Whole taka and whole views. Checked by checkTerms in lib/campaignTerms.ts.
+export const campaignTerms = v.object({
+  payDays: v.number(),
+  viewTarget: v.optional(v.number()),
+  fixedPrice: v.optional(v.number()),
+  bonus: v.optional(v.number()),
+  maxPrice: v.optional(v.number()),
+  ratePer1k: v.optional(v.number()),
+});
+
 export default defineSchema({
   users: defineTable({
     role: v.optional(
@@ -153,6 +169,24 @@ export default defineSchema({
     .index("by_creator", ["creatorId"])
     .index("by_status", ["status"])
     .index("by_brief", ["briefId"]),
+  campaigns: defineTable({
+    brandId: v.id("users"),
+    briefId: v.id("briefs"),
+    title: v.string(),
+    platforms: v.array(v.union(v.literal("instagram"), v.literal("facebook"))),
+    slots: v.number(),
+    defaultPayModel: payModel,
+    defaultTerms: campaignTerms,
+    applyBy: v.number(),
+    status: v.union(
+      v.literal("open"),
+      v.literal("closed"),
+      v.literal("cancelled"),
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_brand", ["brandId"])
+    .index("by_status_and_applyBy", ["status", "applyBy"]),
   orderEvents: defineTable({
     orderId: v.id("orders"),
     from: orderStatus,

@@ -93,3 +93,16 @@ export const PREVIEW_MAX_BYTES = 40 * 1024 * 1024;
 export const RATING_MIN = 1;
 export const RATING_MAX = 5;
 export const TRACK_RECORD_MIN_ORDERS = 3;
+
+// Campaigns (10.1). Money is whole taka; the price limits apply to the fixed
+// price, the bonus and the max price each.
+export const CAMPAIGN_PRICE_MIN_TAKA = 500;
+export const CAMPAIGN_PRICE_MAX_TAKA = 100000;
+export const CAMPAIGN_PAY_DAYS_MIN = 7;
+export const CAMPAIGN_PAY_DAYS_MAX = 60;
+// Creators per campaign.
+export const CAMPAIGN_MAX_SLOTS = 20;
+export const CAMPAIGN_VIEW_TARGET_MIN = 1000;
+export const CAMPAIGN_VIEW_TARGET_MAX = 10000000;
+export const CAMPAIGN_RATE_PER_1K_MIN_TAKA = 10;
+export const CAMPAIGN_RATE_PER_1K_MAX_TAKA = 1000;
