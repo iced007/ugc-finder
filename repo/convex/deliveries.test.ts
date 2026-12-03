@@ -10,6 +10,7 @@ import {
   DELIVERY_MAX_SECONDS,
   MAX_FREE_REVISIONS,
   ORDER_TEXT_MAX_CHARS,
+  PREVIEW_MAX_BYTES,
   UPLOAD_URL_TTL_SECONDS,
 } from "./lib/config";
 import schema from "./schema";
@@ -81,6 +82,8 @@ async function setup() {
       contentType: "video/mp4",
       sizeBytes: 5_000_000,
       durationSeconds: 30,
+      previewContentType: "video/webm",
+      previewSizeBytes: 1_000_000,
     },
   };
 }
@@ -89,22 +92,29 @@ describe("deliveries", () => {
   test("insertPending takes the order creator's file at in_progress", async () => {
     const { creator, rows, orderId, file } = await setup();
 
-    const { deliveryId, key } = await creator.mutation(
+    const { deliveryId, key, previewKey } = await creator.mutation(
       internal.deliveries.insertPending,
       {
         ...file,
         sizeBytes: DELIVERY_MAX_BYTES,
         durationSeconds: DELIVERY_MAX_SECONDS,
+        previewSizeBytes: PREVIEW_MAX_BYTES,
         notes: ` ${"a".repeat(ORDER_TEXT_MAX_CHARS)} `,
       },
     );
 
     expect(key).toBe(`orders/${orderId}/${deliveryId}/original.mp4`);
+    expect(previewKey).toBe(`orders/${orderId}/${deliveryId}/preview.webm`);
+    expect(previewKey).not.toBe(key);
     expect(await rows()).toMatchObject([
       {
         _id: deliveryId,
         status: "pending",
         version: 1,
+        originalKey: key,
+        previewKey,
+        previewContentType: "video/webm",
+        previewSizeBytes: PREVIEW_MAX_BYTES,
         notes: "a".repeat(ORDER_TEXT_MAX_CHARS),
       },
     ]);
@@ -129,6 +139,10 @@ describe("deliveries", () => {
       [{ sizeBytes: 0 }, "The file is empty or its size is invalid."],
       [{ sizeBytes: 301 * 1024 * 1024 }, "300 MB or smaller"],
       [{ durationSeconds: 181 }, "180 seconds or shorter"],
+      [{ previewContentType: "video/quicktime" }, "MP4 or WebM"],
+      [{ previewSizeBytes: 0 }, "The preview is empty or its size is invalid."],
+      [{ previewSizeBytes: 1.5 }, "The preview is empty or its size is invalid."],
+      [{ previewSizeBytes: PREVIEW_MAX_BYTES + 1 }, "40 MB or smaller"],
       [{ notes: "a".repeat(1001) }, "1000 characters or fewer"],
     ] as const;
     for (const [change, message] of rejected) {
@@ -140,7 +154,7 @@ describe("deliveries", () => {
     expect(await rows()).toEqual([]);
   });
 
-  test("a second upload replaces the pending row and deletes its object", async () => {
+  test("a second upload replaces the pending row and deletes both objects", async () => {
     const { t, creator, rows, orderId, file } = await setup();
     const insert = internal.deliveries.insertPending;
     const first = await creator.mutation(insert, file);
@@ -148,15 +162,15 @@ describe("deliveries", () => {
 
     const second = await creator.mutation(insert, { ...file, notes: "  " });
 
-    const key = `orders/${orderId}/${second.deliveryId}/original.mp4`;
+    const folder = `orders/${orderId}/${second.deliveryId}`;
     const left = await rows();
     expect(left).toMatchObject([
       {
         _id: second.deliveryId,
         status: "pending",
         version: 1,
-        originalKey: key,
-        previewKey: key,
+        originalKey: `${folder}/original.mp4`,
+        previewKey: `${folder}/preview.webm`,
       },
     ]);
     expect(left[0].notes).toBeUndefined();
@@ -167,12 +181,19 @@ describe("deliveries", () => {
     expect(jobs.map((job) => job.args)).toEqual([
       [{ key: first.key }],
       [{ key: first.key }],
+      [{ key: first.previewKey }],
+      [{ key: first.previewKey }],
     ]);
-    // One delete right away, one when the first upload URL expires.
-    expect(jobs[0].scheduledTime).toBeLessThan(createdAt + 1000);
-    expect(jobs[1].scheduledTime).toBe(
-      createdAt + UPLOAD_URL_TTL_SECONDS * 1000,
-    );
+    // For each file, one delete right away and one when its upload URL expires.
+    const expiry = createdAt + UPLOAD_URL_TTL_SECONDS * 1000;
+    expect(jobs.map((job) => job.scheduledTime <= createdAt + 1000)).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    expect(jobs[1].scheduledTime).toBe(expiry);
+    expect(jobs[3].scheduledTime).toBe(expiry);
   });
 
   test.each([

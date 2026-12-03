@@ -70,6 +70,7 @@ describe("orders", () => {
         platformFee: 200,
         status: "awaiting_payment",
         displayName: "Rima",
+        canRate: false,
       },
     ]);
   });

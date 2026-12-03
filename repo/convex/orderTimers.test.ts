@@ -226,7 +226,14 @@ async function setupAccepted(
   const sendVideo = async () => {
     const { deliveryId } = await creator.mutation(
       internal.deliveries.insertPending,
-      { orderId, contentType: "video/mp4", sizeBytes: 10, durationSeconds: 5 },
+      {
+        orderId,
+        contentType: "video/mp4",
+        sizeBytes: 10,
+        durationSeconds: 5,
+        previewContentType: "video/webm",
+        previewSizeBytes: 5,
+      },
     );
     await creator.mutation(internal.deliveries.submit, { deliveryId });
   };

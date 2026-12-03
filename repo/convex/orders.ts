@@ -93,6 +93,14 @@ export const listForBrief = query({
           .query("creatorProfiles")
           .withIndex("by_user", (q) => q.eq("userId", order.creatorId))
           .unique();
+        const finished =
+          order.status === "completed" || order.status === "paid_out";
+        const rating = finished
+          ? await ctx.db
+              .query("ratings")
+              .withIndex("by_order", (q) => q.eq("orderId", order._id))
+              .first()
+          : null;
 
         return {
           _id: order._id,
@@ -101,6 +109,8 @@ export const listForBrief = query({
           platformFee: order.platformFee,
           status: order.status,
           displayName: profile?.displayName ?? (await missingName(ctx, order.creatorId)),
+          // A finished order the brand has not rated yet (7.5c).
+          canRate: finished && rating === null,
         };
       }),
     );

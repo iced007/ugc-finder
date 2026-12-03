@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { DIRECTORY_PAGE_SIZE, DIRECTORY_SCAN_LIMIT } from "./lib/config";
+import { publicTrackRecord } from "./lib/trackRecord";
 import { isPublicSample } from "./samples";
 
 // Fields are listed one by one so new columns stay private by default.
@@ -18,6 +19,8 @@ function publicFields(profile: Doc<"creatorProfiles">) {
       followerCount: account.followerCount,
       avgViews: account.avgViews,
     })),
+    // Rates and totals only; the stored counts stay private.
+    trackRecord: publicTrackRecord(profile.trackRecord),
   };
 }
 
@@ -47,9 +50,7 @@ export const getPublic = query({
 
     return {
       ...publicFields(profile),
-      sampleIds: samples
-        .filter(isPublicSample)
-        .map((sample) => sample._id),
+      sampleIds: samples.filter(isPublicSample).map((sample) => sample._id),
     };
   },
 });
@@ -101,12 +102,10 @@ export const listPublic = query({
     const end = start + DIRECTORY_PAGE_SIZE;
 
     return {
-      creators: matches
-        .slice(start, end)
-        .map((profile) => ({
-          profileId: profile._id,
-          ...publicFields(profile),
-        })),
+      creators: matches.slice(start, end).map((profile) => ({
+        profileId: profile._id,
+        ...publicFields(profile),
+      })),
       hasMore: matches.length > end,
     };
   },

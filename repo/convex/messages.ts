@@ -4,6 +4,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { MAX_NOTES_PER_ORDER, ORDER_TEXT_MAX_CHARS } from "./lib/config";
+import { notify } from "./lib/notify";
 import { requireRole } from "./lib/roles";
 import { isOpenStatus } from "./orderMachine";
 
@@ -108,5 +109,22 @@ export const send = mutation({
       body,
       createdAt: Date.now(),
     });
+
+    // One unread note notification per order and person, however many notes.
+    const to = user.role === "brand" ? order.creatorId : order.brandId;
+    const noteRows = await ctx.db
+      .query("notifications")
+      .withIndex("by_order_and_kind", (q) =>
+        q.eq("orderId", order._id).eq("kind", "note"),
+      )
+      .collect();
+
+    if (!noteRows.some((n) => n.userId === to && n.readAt === undefined)) {
+      await notify(ctx, to, {
+        kind: "note",
+        orderId: order._id,
+        actor: user.role,
+      });
+    }
   },
 });

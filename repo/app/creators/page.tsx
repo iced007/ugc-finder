@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { TrackRecord } from "@/components/creator/TrackRecord";
 import {
   DirectoryFilters,
   readFilters,
@@ -89,6 +90,7 @@ function ResultsPage({
                 {top.followerCount.toLocaleString("en-US")} followers
               </p>
             ) : null}
+            <TrackRecord compact record={creator.trackRecord} />
           </Card>
         );
       })}

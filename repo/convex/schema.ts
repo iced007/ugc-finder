@@ -26,6 +26,13 @@ export const orderStatus = v.union(
   v.literal("removed_early"),
 );
 
+export const orderActor = v.union(
+  v.literal("brand"),
+  v.literal("creator"),
+  v.literal("admin"),
+  v.literal("system"),
+);
+
 const trackingStage = v.union(
   v.literal("picked_up"),
   v.literal("in_transit"),
@@ -61,6 +68,17 @@ export default defineSchema({
       }),
     ),
     approvedByAdmin: v.boolean(),
+    // Whole numbers rebuilt from closed orders (7.5a). Missing means all 0.
+    trackRecord: v.optional(
+      v.object({
+        finished: v.number(),
+        delivered: v.number(),
+        missed: v.number(),
+        revised: v.number(),
+        ratingCount: v.number(),
+        ratingSum: v.number(),
+      }),
+    ),
   })
     .index("by_user", ["userId"])
     .index("by_approved", ["approvedByAdmin"])
@@ -139,12 +157,7 @@ export default defineSchema({
     orderId: v.id("orders"),
     from: orderStatus,
     to: orderStatus,
-    actor: v.union(
-      v.literal("brand"),
-      v.literal("creator"),
-      v.literal("admin"),
-      v.literal("system"),
-    ),
+    actor: orderActor,
     createdAt: v.number(),
   })
     .index("by_order", ["orderId"])
@@ -185,7 +198,8 @@ export default defineSchema({
   deliveries: defineTable({
     orderId: v.id("orders"),
     originalKey: v.string(),
-    // Same file as originalKey until watermarked previews (7.4).
+    // The watermarked copy made in the creator's browser (7.4b). Older rows
+    // point to the same file as originalKey.
     previewKey: v.string(),
     // Counts ready rows only.
     version: v.number(),
@@ -195,6 +209,8 @@ export default defineSchema({
     status: v.union(v.literal("pending"), v.literal("ready")),
     notes: v.optional(v.string()),
     createdAt: v.number(),
+    previewContentType: v.optional(v.string()),
+    previewSizeBytes: v.optional(v.number()),
   }).index("by_order", ["orderId"]),
   disputes: defineTable({
     orderId: v.id("orders"),
@@ -260,4 +276,37 @@ export default defineSchema({
     body: v.string(),
     createdAt: v.number(),
   }).index("by_order", ["orderId"]),
+  // In-app only. A row is unread until readAt is set.
+  notifications: defineTable({
+    userId: v.id("users"),
+    kind: v.union(
+      v.literal("order_status"),
+      v.literal("note"),
+      v.literal("decision_reminder"),
+      v.literal("profile_approved"),
+      v.literal("sample_reviewed"),
+    ),
+    orderId: v.optional(v.id("orders")),
+    status: v.optional(orderStatus),
+    actor: v.optional(orderActor),
+    day: v.optional(v.number()),
+    autoApproveAt: v.optional(v.number()),
+    outcome: v.optional(v.union(v.literal("approved"), v.literal("declined"))),
+    readAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_and_readAt", ["userId", "readAt"])
+    .index("by_order_and_kind", ["orderId", "kind"]),
+  // A brand's rating of a finished order. One per order.
+  ratings: defineTable({
+    orderId: v.id("orders"),
+    brandId: v.id("users"),
+    creatorId: v.id("users"),
+    stars: v.number(),
+    comment: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_order", ["orderId"])
+    .index("by_creator", ["creatorId"]),
 });

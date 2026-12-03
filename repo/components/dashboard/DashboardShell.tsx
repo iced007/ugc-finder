@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { EmailWarning } from "@/components/account/EmailSettings";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { ProfileBadge } from "@/components/dashboard/ProfileBadge";
 import { Logo } from "@/components/ui/Logo";
 
@@ -52,7 +53,10 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
               {ROLE_LABELS[role]} account
             </p>
           </div>
-          <SignOutButton />
+          <div className="flex items-start gap-1">
+            <NotificationBell role={role} />
+            <SignOutButton />
+          </div>
         </div>
         <nav
           aria-label="Dashboard"

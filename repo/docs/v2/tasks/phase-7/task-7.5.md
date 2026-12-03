@@ -60,3 +60,31 @@ Decisions: task-7.1.md. Formulas: tech-stack.md section 7, "Track record".
 **STATUS line:** `7.5b Ratings and track record UI — rating form on finished brand orders, track record on directory cards and creator pages`
 
 **Out of scope:** public comments, showing the rating on the creator's order page, rating filters.
+
+## 7.5c Make rating easy to find
+
+**Goal:** a brand sees the rating card first on a finished order, and the briefs list asks for ratings. Owner decision, 2026-12-03.
+
+**Reads:** convex/ratings.ts, convex/orders.ts (`listForBrief`), and the files below
+
+**Build:**
+- `components/brand/BrandOrderView.tsx`: render `RatingPanel` straight under the order summary, above the timeline, on `completed` and `paid_out` orders. This replaces its place below the status line in 7.5b.
+- `components/orders/RatingPanel.tsx`: the card gets `id="rate"` so a link can open the page at it.
+- `convex/orders.ts`: each `listForBrief` row adds `canRate`: true for a `completed` or `paid_out` order with no rating.
+- `app/brand/briefs/page.tsx`: a row with `canRate` shows a secondary "Rate <creator>" button linking to `/brand/orders/<orderId>#rate`, like "Pay now".
+
+**Files:** components/brand/BrandOrderView.tsx, components/orders/RatingPanel.tsx, convex/orders.ts, convex/orders.test.ts, convex/ratings.test.ts, app/brand/briefs/page.tsx, docs/v2/tasks/phase-7/task-7.5.md, docs/v2/STATUS.md
+**Data:** none
+**Config:** none
+**Allowed new dependencies:** none
+**Manual steps:** the user signs in as a brand with a completed order
+**Stop and ask if:** the list needs data `listForBrief` cannot read
+
+**Acceptance:**
+- convex-test: `canRate` is true for a finished unrated order, false once rated and false for an open order.
+- On a finished order the rating card is the second card on the page. "Rate <creator>" on /brand/briefs opens the order at the card and disappears after rating.
+- Usable at 360px with no horizontal scroll; tap targets at least 44px. `npm test`, `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `7.5c Make rating easy to find — rating card at the top of finished orders, "Rate <creator>" on the briefs list`
+
+**Out of scope:** notifications asking for a rating, a dashboard card, reminders.

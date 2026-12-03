@@ -59,6 +59,14 @@ export const MAX_PROOF_IMAGES = 3;
 
 export const MAX_NOTES_PER_ORDER = 200;
 
+// In-app notifications: rows in the list, and the unread count shown before
+// it reads "9+".
+export const NOTIFICATION_LIST_SIZE = 20;
+export const NOTIFICATION_UNREAD_CAP = 9;
+// How often decision reminders are checked, and orders read per status a run.
+export const REMINDER_CRON_MINUTES = 60;
+export const REMINDER_BATCH_SIZE = 100;
+
 // Rows per page in admin lists.
 export const ADMIN_PAGE_SIZE = 20;
 // Ledger totals ranges, in days. "All time" is the default.
@@ -71,3 +79,17 @@ export const USERNAME_MAX_CHARS = 30;
 // are the owner's R2 objects samples/seed/1.mp4 to SEED_SAMPLE_COUNT.mp4.
 export const SEED_USERNAME_PREFIX = "demo_";
 export const SEED_SAMPLE_COUNT = 6;
+
+// Watermarked previews (7.4a), made in the creator's browser. Height in pixels,
+// bitrates in bits per second. The first type the browser can record is used.
+export const PREVIEW_MAX_HEIGHT = 480;
+export const PREVIEW_VIDEO_BITRATE = 800000;
+export const PREVIEW_AUDIO_BITRATE = 64000;
+export const PREVIEW_CONTENT_TYPES = ["video/mp4", "video/webm"] as const;
+export const PREVIEW_MAX_BYTES = 40 * 1024 * 1024;
+
+// Ratings (7.5a): whole stars. On-time and revision rates stay hidden until a
+// creator has this many delivered or missed orders.
+export const RATING_MIN = 1;
+export const RATING_MAX = 5;
+export const TRACK_RECORD_MIN_ORDERS = 3;

@@ -11,6 +11,7 @@ import {
   ORDER_TEXT_MAX_CHARS,
 } from "./lib/config";
 import { ledgerTotals, type LedgerType } from "./lib/ledger";
+import { notify } from "./lib/notify";
 import { partialRefundSplit } from "./lib/orderRules";
 import { requireRole } from "./lib/roles";
 import { transition } from "./orderMachine";
@@ -700,11 +701,17 @@ export const setSampleReview = mutation({
   handler: async (ctx, { sampleId, decision }) => {
     await requireRole(ctx, ["admin"]);
 
-    if ((await ctx.db.get("sampleVideos", sampleId)) === null) {
+    const sample = await ctx.db.get("sampleVideos", sampleId);
+
+    if (sample === null) {
       throw new ConvexError("Sample not found.");
     }
 
     await ctx.db.patch("sampleVideos", sampleId, { reviewStatus: decision });
+    await notify(ctx, sample.creatorId, {
+      kind: "sample_reviewed",
+      outcome: decision,
+    });
   },
 });
 
@@ -722,6 +729,10 @@ export const setCreatorApproval = mutation({
     await ctx.db.patch("creatorProfiles", profileId, {
       approvedByAdmin: approved,
     });
+
+    if (approved && !profile.approvedByAdmin) {
+      await notify(ctx, profile.userId, { kind: "profile_approved" });
+    }
 
     // Approval covers the samples the creator has now; declined ones stay so.
     if (approved) {

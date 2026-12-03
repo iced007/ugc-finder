@@ -2,8 +2,10 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { MAX_FREE_REVISIONS } from "./lib/config";
 import { addEntry, ledgerTotals } from "./lib/ledger";
+import { notifyOrderStatus } from "./lib/notify";
 import { partialRefundSplit, splitPayout } from "./lib/orderRules";
 import type { Role } from "./lib/roles";
+import { rebuildTrackRecord } from "./lib/trackRecord";
 
 export type OrderStatus = Doc<"orders">["status"];
 
@@ -124,8 +126,8 @@ export function isOpenStatus(status: OrderStatus) {
 /**
  * The only way to change an order's status. Checks the current status, actor,
  * order type, product type and revision count, saves `fields` with the new
- * status, writes the move's ledger entries and logs it in `orderEvents`, all in
- * the caller's mutation. Callers check that the user may act on this order.
+ * status, writes the move's ledger entries, logs it in `orderEvents` and
+ * notifies the other side, all in the caller's mutation. Callers check that the user may act on this order.
  * Only an admin moves an order out of `disputed`; that revision is not limited
  * by the free count, and `refundAmount` makes that refund a partial one.
  */
@@ -180,4 +182,8 @@ export async function transition(
     actor,
     createdAt: Date.now(),
   });
+  if (!isOpenStatus(to)) {
+    await rebuildTrackRecord(ctx, order.creatorId);
+  }
+  await notifyOrderStatus(ctx, order, to, actor);
 }

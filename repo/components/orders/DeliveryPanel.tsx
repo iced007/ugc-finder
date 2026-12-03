@@ -17,8 +17,11 @@ import {
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
   ORDER_TEXT_MAX_CHARS,
+  PREVIEW_MAX_BYTES,
   SAMPLE_CONTENT_TYPES,
 } from "@/convex/lib/config";
+import { APP_NAME } from "@/lib/config";
+import { makePreview, PreviewError } from "@/lib/video/makePreview";
 
 const MAX_MEGABYTES = DELIVERY_MAX_BYTES / (1024 * 1024);
 const METADATA_TIMEOUT_MS = 15_000;
@@ -97,7 +100,7 @@ function readDuration(file: File): Promise<number> {
 // XMLHttpRequest, because fetch cannot report upload progress.
 function putFile(
   uploadUrl: string,
-  file: File,
+  file: Blob,
   onProgress: (percent: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -135,6 +138,7 @@ function putFile(
 function messageFor(error: unknown): string {
   if (error instanceof ConvexError) return String(error.data);
   if (error instanceof UploadError) return error.message;
+  if (error instanceof PreviewError) return error.message;
   return "Something went wrong. Please try again.";
 }
 
@@ -150,9 +154,39 @@ function UploadForm({
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
-  // Null until the file itself starts uploading.
-  const [percent, setPercent] = useState<number | null>(null);
+  // Null until the preview starts.
+  const [progress, setProgress] = useState<{
+    stage: "preview" | "upload";
+    percent: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Read when the file is chosen, so sending can start the preview at once,
+  // while the browser still counts the tap.
+  const durationRef = useRef<{
+    file: File;
+    promise: Promise<number>;
+    seconds?: number;
+  } | null>(null);
+
+  function chooseFile(next: File | null) {
+    setFile(next);
+    setError(null);
+    if (next === null) {
+      durationRef.current = null;
+      return;
+    }
+    const entry: NonNullable<typeof durationRef.current> = {
+      file: next,
+      promise: readDuration(next),
+    };
+    entry.promise.then(
+      (seconds) => {
+        entry.seconds = seconds;
+      },
+      () => {},
+    );
+    durationRef.current = entry;
+  }
 
   async function upload(file: File) {
     if (!(SAMPLE_CONTENT_TYPES as readonly string[]).includes(file.type)) {
@@ -171,21 +205,59 @@ function UploadForm({
       throw new UploadError(notes.error.issues[0].message);
     }
 
-    const durationSeconds = await readDuration(file);
+    const known = durationRef.current;
+    const durationSeconds =
+      known?.file === file
+        ? (known.seconds ?? (await known.promise))
+        : await readDuration(file);
     if (durationSeconds > DELIVERY_MAX_SECONDS) {
       throw new UploadError(
         `The video must be ${DELIVERY_MAX_SECONDS} seconds or shorter. Trim it and try again.`,
       );
     }
 
-    const { deliveryId, uploadUrl } = await createUploadUrl({
+    setProgress({ stage: "preview", percent: 0 });
+    const preview = await makePreview(file, `${APP_NAME} preview`, (percent) =>
+      setProgress({ stage: "preview", percent }),
+    );
+    if (preview.size > PREVIEW_MAX_BYTES) {
+      throw new UploadError(
+        "The preview came out too large. Trim the video and try again.",
+      );
+    }
+
+    setProgress({ stage: "upload", percent: 0 });
+    const { deliveryId, uploadUrl, previewUploadUrl } = await createUploadUrl({
       orderId,
       contentType: file.type,
       sizeBytes: file.size,
       durationSeconds,
+      previewContentType: preview.type,
+      previewSizeBytes: preview.size,
       notes: notes.data,
     });
-    await putFile(uploadUrl, file, setPercent);
+
+    // One bar for both files, weighted by size.
+    const total = file.size + preview.size;
+    const sent = { original: 0, preview: 0 };
+    const report = () =>
+      setProgress({
+        stage: "upload",
+        percent: Math.round(
+          (sent.original * file.size + sent.preview * preview.size) / total,
+        ),
+      });
+    await Promise.all([
+      putFile(uploadUrl, file, (percent) => {
+        sent.original = percent;
+        report();
+      }),
+      putFile(previewUploadUrl, preview, (percent) => {
+        sent.preview = percent;
+        report();
+      }),
+    ]);
+    setProgress({ stage: "upload", percent: 100 });
     await confirmUpload({ deliveryId });
   }
 
@@ -203,7 +275,7 @@ function UploadForm({
       setError(messageFor(error));
     } finally {
       setSending(false);
-      setPercent(null);
+      setProgress(null);
     }
   }
 
@@ -219,10 +291,9 @@ function UploadForm({
           accept={SAMPLE_CONTENT_TYPES.join(",")}
           className="file:bg-primary mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold file:text-white disabled:opacity-50"
           disabled={sending}
-          onChange={(event) => {
-            setFile(event.currentTarget.files?.[0] ?? null);
-            setError(null);
-          }}
+          onChange={(event) =>
+            chooseFile(event.currentTarget.files?.[0] ?? null)
+          }
           type="file"
         />
       </label>
@@ -244,19 +315,32 @@ function UploadForm({
           {note.length}/{ORDER_TEXT_MAX_CHARS}
         </p>
       </div>
-      {percent !== null && (
+      {progress !== null && (
         <div>
           <progress
-            aria-label="Upload progress"
+            aria-label={
+              progress.stage === "preview"
+                ? "Preview progress"
+                : "Upload progress"
+            }
             className="accent-primary h-2 w-full"
             max={100}
-            value={percent}
+            value={progress.percent}
           />
           <p className="text-ink-soft mt-1 text-sm">
-            {percent < 100
-              ? `Uploading… ${percent}%. Keep this page open.`
-              : "Checking the upload…"}
+            {progress.stage === "preview"
+              ? `Preparing preview… ${progress.percent}%. Keep this page open.`
+              : progress.percent < 100
+                ? `Uploading… ${progress.percent}%. Keep this page open.`
+                : "Checking the upload…"}
           </p>
+          {progress.stage === "preview" && (
+            <p className="text-ink-soft mt-1 text-sm leading-6">
+              We are adding a watermark so the brand can review your video
+              without getting a clean copy before it is approved. This takes
+              about as long as your video plays.
+            </p>
+          )}
         </div>
       )}
       {error && (

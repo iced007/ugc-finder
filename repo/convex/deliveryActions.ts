@@ -13,21 +13,51 @@ export const createUploadUrl = action({
     contentType: v.string(),
     sizeBytes: v.number(),
     durationSeconds: v.number(),
+    previewContentType: v.string(),
+    previewSizeBytes: v.number(),
     notes: v.optional(v.string()),
   },
   handler: async (
     ctx,
     args,
-  ): Promise<{ deliveryId: Id<"deliveries">; uploadUrl: string }> => {
-    // Checks the role, order and file. The key needs the new row's ID, so the
-    // row is created before the URL is signed.
-    const { deliveryId, key }: { deliveryId: Id<"deliveries">; key: string } =
+  ): Promise<{
+    deliveryId: Id<"deliveries">;
+    uploadUrl: string;
+    previewUploadUrl: string;
+  }> => {
+    // Checks the role, order and files. The keys need the new row's ID, so the
+    // row is created before the URLs are signed.
+    const {
+      deliveryId,
+      key,
+      previewKey,
+    }: { deliveryId: Id<"deliveries">; key: string; previewKey: string } =
       await ctx.runMutation(internal.deliveries.insertPending, args);
-    const uploadUrl = await presignPut(key, args.contentType, args.sizeBytes);
+    const [uploadUrl, previewUploadUrl] = await Promise.all([
+      presignPut(key, args.contentType, args.sizeBytes),
+      presignPut(previewKey, args.previewContentType, args.previewSizeBytes),
+    ]);
 
-    return { deliveryId, uploadUrl };
+    return { deliveryId, uploadUrl, previewUploadUrl };
   },
 });
+
+/** Throws a readable error unless the object arrived with the expected size. */
+async function requireUploaded(key: string, expectedBytes: number | undefined) {
+  const { status, sizeBytes } = await headObject(key);
+
+  if (status === 404) {
+    throw new ConvexError("The upload has not arrived. Please try again.");
+  }
+  if (status !== 200) {
+    throw new ConvexError("Could not check the upload. Please try again.");
+  }
+  if (sizeBytes !== expectedBytes) {
+    throw new ConvexError(
+      "The uploaded file does not match the one you chose. Delete it and try again.",
+    );
+  }
+}
 
 export const confirmUpload = action({
   args: { deliveryId: v.id("deliveries") },
@@ -36,19 +66,12 @@ export const confirmUpload = action({
     const delivery = await ctx.runQuery(internal.deliveries.getOwnedPending, {
       deliveryId,
     });
-    const { status, sizeBytes } = await headObject(delivery.originalKey);
-
-    if (status === 404) {
-      throw new ConvexError("The upload has not arrived. Please try again.");
+    // Rows made before previews (7.4b) have no preview and must be redone.
+    if (delivery.previewSizeBytes === undefined) {
+      throw new ConvexError("Upload not found. Choose the video again.");
     }
-    if (status !== 200) {
-      throw new ConvexError("Could not check the upload. Please try again.");
-    }
-    if (sizeBytes !== delivery.sizeBytes) {
-      throw new ConvexError(
-        "The uploaded file does not match the one you chose. Delete it and try again.",
-      );
-    }
+    await requireUploaded(delivery.originalKey, delivery.sizeBytes);
+    await requireUploaded(delivery.previewKey, delivery.previewSizeBytes);
 
     await ctx.runMutation(internal.deliveries.submit, { deliveryId });
     return null;

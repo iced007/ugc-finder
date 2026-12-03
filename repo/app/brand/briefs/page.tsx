@@ -132,6 +132,15 @@ export default async function BriefsPage() {
                           Pay now
                         </Button>
                       )}
+                      {order.canRate && (
+                        <Button
+                          className="w-full shrink-0 break-words sm:w-auto"
+                          href={`/brand/orders/${order._id}#rate`}
+                          variant="secondary"
+                        >
+                          Rate {order.displayName}
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>

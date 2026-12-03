@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import { TrackRecord } from "@/components/creator/TrackRecord";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
@@ -68,6 +69,7 @@ export default async function CreatorPage({ params }: Props) {
               </li>
             ))}
           </ul>
+          <TrackRecord record={creator.trackRecord} />
           <p className="text-ink-soft whitespace-pre-line">{creator.bio}</p>
           <p className="text-lg font-semibold">
             <Money amount={creator.pricePerVideo} /> per video

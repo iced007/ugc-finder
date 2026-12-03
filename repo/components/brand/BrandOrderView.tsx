@@ -7,6 +7,7 @@ import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
 import { OrderNotes } from "@/components/orders/OrderNotes";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { PostPanel } from "@/components/orders/PostPanel";
+import { RatingPanel } from "@/components/orders/RatingPanel";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
 import { Button } from "@/components/ui/Button";
 import { Money } from "@/components/ui/Money";
@@ -63,6 +64,8 @@ const FROM_POSTING: string[] = [
   "completed",
   "removed_early",
 ];
+// Orders the brand can rate (7.5b).
+const FINISHED: string[] = ["completed", "paid_out"];
 
 const cardClass =
   "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
@@ -149,6 +152,8 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
           </dd>
         </dl>
       </section>
+
+      {FINISHED.includes(order.status) && <RatingPanel orderId={id} />}
 
       <OrderTimeline orderId={orderId} status={order.status} />
       {order.status !== "draft" && <OrderNotes orderId={id} viewer="brand" />}
