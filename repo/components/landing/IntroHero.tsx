@@ -149,15 +149,15 @@ const DESKTOP: StageSpec = {
   },
   groupEnd: "translate(321.6px, 48.4px) scale(0.86)",
   pins: [
-    { left: 50.6, top: 48.2, enter: 6 },
-    { left: 81.3, top: 72.9, enter: 6.6 },
-    { left: 12.5, top: 38.9, enter: 7.2 },
-    { left: 25.7, top: 59.2, creator: true, enter: 9 },
-    { left: 83.3, top: 30, creator: true, enter: 9.45 },
-    { left: 68.4, top: 54.3, creator: true, enter: 9.9 },
-    { left: 26.6, top: 15.3, creator: true, enter: 10.35 },
-    { left: 86.3, top: 88.5, creator: true, enter: 10.8 },
-    { left: 50.4, top: 67.2, creator: true, enter: 13.4 },
+    { left: 50.6, top: 48.2, enter: 5 },
+    { left: 81.3, top: 72.9, enter: 5.6 },
+    { left: 12.5, top: 38.9, enter: 6.2 },
+    { left: 25.7, top: 59.2, creator: true, enter: 8 },
+    { left: 83.3, top: 30, creator: true, enter: 8.45 },
+    { left: 68.4, top: 54.3, creator: true, enter: 8.9 },
+    { left: 26.6, top: 15.3, creator: true, enter: 9.35 },
+    { left: 86.3, top: 88.5, creator: true, enter: 9.8 },
+    { left: 50.4, top: 67.2, creator: true, enter: 12.4 },
   ],
   bubbles: [
     {
@@ -165,68 +165,68 @@ const DESKTOP: StageSpec = {
       slot: "dhaka",
       box: { left: 523, bottom: 482 },
       tail: ["bottom", 192],
-      enter: 6.4,
+      enter: 5.4,
     },
     {
       kind: "brand",
       slot: "chattogram",
       box: { left: 913, top: 551 },
       tail: ["left", 70],
-      enter: 7,
+      enter: 6,
     },
     {
       kind: "brand",
       slot: "rajshahi",
       box: { left: 192, top: 315 },
       tail: ["right", 40],
-      enter: 7.6,
-      leave: 12,
+      enter: 6.6,
+      leave: 11,
     },
     {
       kind: "creator",
       slot: "replyA",
       box: { left: 318, top: 484 },
       tail: ["right", 30],
-      enter: 9,
-      leave: 12,
+      enter: 8,
+      leave: 11,
     },
     {
       kind: "creator",
       slot: "replyB",
       box: { left: 924, top: 256 },
       tail: ["left", 30],
-      enter: 9.45,
+      enter: 8.45,
     },
     {
       kind: "creator",
       slot: "replyC",
       box: { left: 841, top: 435 },
       tail: ["left", 40],
-      enter: 9.9,
+      enter: 8.9,
     },
     {
       kind: "creator",
       slot: "replyD",
       box: { left: 323, top: 141 },
       tail: ["right", 30],
-      enter: 10.35,
-      leave: 12,
+      enter: 9.35,
+      leave: 11,
     },
     {
       kind: "creator",
       slot: "replyE",
       box: { left: 941, top: 712 },
       tail: ["left", 30],
-      enter: 10.8,
+      enter: 9.8,
     },
   ],
   typing: [
-    { left: 506, top: 505, enter: 8.2, leave: 9 },
-    { left: 924, top: 277, enter: 8.65, leave: 9.45 },
-    { left: 841, top: 466, enter: 9.1, leave: 9.9 },
-    { left: 511, top: 162, enter: 9.55, leave: 10.35 },
-    { left: 941, top: 733, enter: 10, leave: 10.8 },
-    { left: 740, top: 567, enter: 13.4 },
+    { left: 506, top: 505, enter: 7.2, leave: 8 },
+    { left: 924, top: 277, enter: 7.65, leave: 8.45 },
+    { left: 841, top: 466, enter: 8.1, leave: 8.9 },
+    { left: 511, top: 162, enter: 8.55, leave: 9.35 },
+    { left: 941, top: 733, enter: 9, leave: 9.8 },
+    { left: 740, top: 567, enter: 12.4 },
   ],
 };
 
@@ -248,12 +248,12 @@ const PHONE: StageSpec = {
   },
   groupEnd: "none",
   pins: [
-    { left: 50.6, top: 48.2, enter: 6 },
-    { left: 83.3, top: 30, enter: 6.6 },
-    { left: 26.6, top: 15.3, creator: true, enter: 9 },
-    { left: 12.5, top: 38.9, creator: true, enter: 9.45 },
-    { left: 73.1, top: 26.9, creator: true, enter: 9.9 },
-    { left: 86.3, top: 88.5, creator: true, enter: 10.35 },
+    { left: 50.6, top: 48.2, enter: 5 },
+    { left: 83.3, top: 30, enter: 5.6 },
+    { left: 26.6, top: 15.3, creator: true, enter: 8 },
+    { left: 12.5, top: 38.9, creator: true, enter: 8.45 },
+    { left: 73.1, top: 26.9, creator: true, enter: 8.9 },
+    { left: 86.3, top: 88.5, creator: true, enter: 9.35 },
   ],
   bubbles: [
     {
@@ -261,51 +261,51 @@ const PHONE: StageSpec = {
       slot: "dhaka",
       box: { left: 67, top: 432 },
       tail: ["top", 123],
-      enter: 6.4,
+      enter: 5.4,
     },
     {
       kind: "brand",
       slot: "sylhet",
       box: { left: 114, bottom: 524 },
       tail: ["bottom", 174],
-      enter: 7,
-      leave: 8.9,
+      enter: 6,
+      leave: 7.9,
     },
     {
       kind: "creator",
       slot: "replyD",
       box: { left: 16, bottom: 585 },
       tail: ["bottom", 102],
-      enter: 9,
+      enter: 8,
     },
     {
       kind: "creator",
       slot: "replyC",
       box: { left: 16, bottom: 487 },
       tail: ["bottom", 59],
-      enter: 9.45,
-      leave: 12,
+      enter: 8.45,
+      leave: 11,
     },
     {
       kind: "creator",
       slot: "replyB",
       box: { left: 204, bottom: 537, width: 170 },
       tail: ["bottom", 53],
-      enter: 9.9,
+      enter: 8.9,
     },
     {
       kind: "creator",
       slot: "replyA",
       box: { left: 184, top: 601, width: 190 },
       tail: ["top", 113],
-      enter: 10.35,
+      enter: 9.35,
     },
   ],
   typing: [
-    { left: 97, top: 227, enter: 8.2, leave: 9 },
-    { left: 40, top: 325, enter: 8.65, leave: 9.45 },
-    { left: 236, top: 275, enter: 9.1, leave: 9.9 },
-    { left: 276, top: 601, enter: 9.55, leave: 10.35 },
+    { left: 97, top: 227, enter: 7.2, leave: 8 },
+    { left: 40, top: 325, enter: 7.65, leave: 8.45 },
+    { left: 236, top: 275, enter: 8.1, leave: 8.9 },
+    { left: 276, top: 601, enter: 8.55, leave: 9.35 },
   ],
 };
 
@@ -569,7 +569,7 @@ function Stage({
               styles.seq,
               "font-display absolute top-[84px] left-4 w-[358px] text-center text-[30px] leading-[1.15] font-extrabold",
             )}
-            style={vars({ "--in": "13s" })}
+            style={vars({ "--in": "12s" })}
           >
             Better connections.
             <br />
@@ -581,11 +581,11 @@ function Stage({
               styles.seq,
               "absolute top-[684px] left-4 w-[358px]",
             )}
-            style={vars({ "--in": "13.2s" })}
+            style={vars({ "--in": "12.2s" })}
           >
             <FindCreators className="w-full" />
           </div>
-          <ScrollCue delay={13.4} style={{ left: 75, top: 756 }} />
+          <ScrollCue delay={12.4} style={{ left: 75, top: 756 }} />
         </>
       ) : (
         <>
@@ -596,7 +596,7 @@ function Stage({
                 styles.seq,
                 "text-accent-ink text-sm font-medium",
               )}
-              style={vars({ "--in": "13s" })}
+              style={vars({ "--in": "12s" })}
             >
               Where brands meet creators.
             </p>
@@ -606,7 +606,7 @@ function Stage({
                 styles.seq,
                 "font-display mt-4 text-5xl leading-[1.1] font-extrabold",
               )}
-              style={vars({ "--in": "13.15s" })}
+              style={vars({ "--in": "12.15s" })}
             >
               Better connections.
               <br />
@@ -618,19 +618,19 @@ function Stage({
                 styles.seq,
                 "text-ink-soft mt-5 max-w-[440px] text-lg",
               )}
-              style={vars({ "--in": "13.3s" })}
+              style={vars({ "--in": "12.3s" })}
             >
               Discover creators, collaborate on content and grow your brand.
               JORA makes every collaboration simpler.
             </p>
             <div
               className={cx(styles.rise, styles.seq, "mt-7")}
-              style={vars({ "--in": "13.45s" })}
+              style={vars({ "--in": "12.45s" })}
             >
               <FindCreators />
             </div>
           </div>
-          <ScrollCue delay={13.6} style={{ left: 600, top: 796 }} />
+          <ScrollCue delay={12.6} style={{ left: 600, top: 796 }} />
         </>
       )}
     </div>

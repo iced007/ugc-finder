@@ -9,7 +9,7 @@ export type HowStep = { title: string; line: string; note?: string };
  * The large-screen "How it works". The frame stays put while the reader scrolls
  * the tall wrapper, and how far they are picks the step.
  */
-export function HowStory({ heading, steps }: { heading: string; steps: HowStep[] }) {
+export function HowStory({ heading, steps, closing }: { heading: string; steps: HowStep[]; closing: string }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -33,7 +33,7 @@ export function HowStory({ heading, steps }: { heading: string; steps: HowStep[]
 
   return (
     <div className="h-[340vh]" ref={wrapper}>
-      <div className="sticky top-0 mx-auto grid h-screen w-full max-w-6xl grid-cols-2 items-center gap-12 px-8 xl:gap-20">
+      <div className="sticky top-0 mx-auto grid h-screen w-full max-w-6xl grid-cols-2 items-center gap-12 px-8 pb-8 xl:gap-20">
         <div>
           <h2 className="text-5xl font-extrabold">{heading}</h2>
           <ol className="mt-8 flex flex-col gap-2">
@@ -67,6 +67,26 @@ export function HowStory({ heading, steps }: { heading: string; steps: HowStep[]
             </div>
           ))}
         </div>
+        <p className="absolute bottom-4 left-8 text-lg leading-8 font-semibold">{closing}</p>
+        <p
+          aria-hidden="true"
+          className="absolute right-8 bottom-4 flex items-center gap-2 text-sm font-medium text-ink-soft"
+        >
+          Keep scrolling
+          <span className="flex size-8 items-center justify-center rounded-full border border-line bg-card text-ink">
+            <svg
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <path d="M12 5v14M6 13l6 6 6-6" />
+            </svg>
+          </span>
+        </p>
       </div>
     </div>
   );

@@ -4,6 +4,8 @@ import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
 const HEADING = "Good collaborations start here.";
 
+const CLOSING = "Clear expectations. Fair collaboration. Transparent payments.";
+
 const STEPS: HowStep[] = [
   { title: "Write a brief", line: "The brand says what to make and where to post it." },
   { title: "Find your match", line: "The brand picks a creator. The creator accepts." },
@@ -21,9 +23,9 @@ export function HowItWorks() {
       {/* Only one of these two shows, so a screen reader reads each step once.
           A short window gets the cards because the story would not fit. */}
       <div className="hidden lg:motion-safe:[@media(min-height:720px)]:block">
-        <HowStory heading={HEADING} steps={STEPS} />
+        <HowStory closing={CLOSING} heading={HEADING} steps={STEPS} />
       </div>
-      <div className="mx-auto w-full max-w-6xl px-5 pt-16 sm:px-8 sm:pt-24 lg:motion-safe:[@media(min-height:720px)]:hidden">
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24 lg:motion-safe:[@media(min-height:720px)]:hidden">
         <h2 className="max-w-xl text-3xl font-extrabold sm:text-5xl">{HEADING}</h2>
         <ol className="mt-12 grid gap-4 md:grid-cols-2 md:gap-6">
           {STEPS.map((step, index) => {
@@ -43,10 +45,8 @@ export function HowItWorks() {
             );
           })}
         </ol>
+        <p className="mt-10 text-lg font-semibold">{CLOSING}</p>
       </div>
-      <p className="mx-auto w-full max-w-6xl px-5 pt-10 pb-16 text-lg font-semibold sm:px-8 sm:pb-24">
-        Clear expectations. Fair collaboration. Transparent payments.
-      </p>
     </section>
   );
 }
