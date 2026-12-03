@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { RankBadge } from "@/components/creator/RankBadge";
 import { TrackRecord } from "@/components/creator/TrackRecord";
 import {
   DirectoryFilters,
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
 import { EmptyState, LoadingState } from "@/components/ui/States";
-import { Header } from "@/components/landing/Header";
+import { DirectoryFrame } from "@/components/directory/DirectoryFrame";
 import { api } from "@/convex/_generated/api";
 import { preferredPayModelLabel } from "@/lib/validation/creatorProfile";
 
@@ -82,6 +83,9 @@ function ResultsPage({
             <p className="text-ink-soft text-sm capitalize">
               {creator.categories.join(", ")}
             </p>
+            <div className="mt-2">
+              <RankBadge completedOrders={creator.completedOrders} />
+            </div>
             <p className="mt-3 font-medium">
               <Money amount={creator.pricePerVideo} /> per video
             </p>
@@ -147,16 +151,13 @@ function Directory() {
 
 export default function CreatorsPage() {
   return (
-    <div className="bg-canvas text-ink min-h-screen">
-      <Header />
-      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        <h1 className="mb-4 text-2xl font-bold tracking-tight">
-          Find the right creators for your next campaign.
-        </h1>
-        <Suspense fallback={<LoadingState label="Loading creators…" />}>
-          <Directory />
-        </Suspense>
-      </main>
-    </div>
+    <DirectoryFrame mainClassName="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">
+        Find the right creators for your next campaign.
+      </h1>
+      <Suspense fallback={<LoadingState label="Loading creators…" />}>
+        <Directory />
+      </Suspense>
+    </DirectoryFrame>
   );
 }

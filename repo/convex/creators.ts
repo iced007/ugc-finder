@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
-import { query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
 import { DIRECTORY_PAGE_SIZE, DIRECTORY_SCAN_LIMIT } from "./lib/config";
 import { publicTrackRecord } from "./lib/trackRecord";
 import { isPublicSample } from "./samples";
@@ -22,6 +22,7 @@ function publicFields(profile: Doc<"creatorProfiles">) {
     // Rates and totals only; the stored counts stay private.
     trackRecord: publicTrackRecord(profile.trackRecord),
     preferredPayModel: profile.preferredPayModel ?? ("either" as const),
+    completedOrders: profile.completedOrders ?? 0,
   };
 }
 
@@ -57,8 +58,9 @@ export const getPublic = query({
 });
 
 /**
- * Public: one page (counted from 0) of approved creators matching the filters.
- * Looks at no more than DIRECTORY_SCAN_LIMIT profiles. Never returns user IDs,
+ * Public: one page (counted from 0) of approved creators matching the filters,
+ * most completed orders first, then newest profile first (10.12). Looks at no
+ * more than DIRECTORY_SCAN_LIMIT profiles and sorts them in memory. Never returns user IDs,
  * sample IDs or keys.
  */
 export const listPublic = query({
@@ -99,6 +101,11 @@ export const listPublic = query({
             (account) => account.followerCount >= minFollowers,
           )),
     );
+    matches.sort(
+      (a, b) =>
+        (b.completedOrders ?? 0) - (a.completedOrders ?? 0) ||
+        b._creationTime - a._creationTime,
+    );
     const start = Math.max(0, Math.floor(args.page)) * DIRECTORY_PAGE_SIZE;
     const end = start + DIRECTORY_PAGE_SIZE;
 
@@ -109,5 +116,31 @@ export const listPublic = query({
       })),
       hasMore: matches.length > end,
     };
+  },
+});
+
+/**
+ * Sets every creator's `completedOrders` from their `completed` and `paid_out`
+ * orders. Safe to run again. Run once after deploying 10.12:
+ * `npx convex run creators:backfillCompletedOrders`.
+ */
+export const backfillCompletedOrders = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const profiles = await ctx.db.query("creatorProfiles").collect();
+
+    for (const profile of profiles) {
+      const orders = await ctx.db
+        .query("orders")
+        .withIndex("by_creator", (q) => q.eq("creatorId", profile.userId))
+        .collect();
+      const completedOrders = orders.filter(
+        (order) => order.status === "completed" || order.status === "paid_out",
+      ).length;
+
+      await ctx.db.patch("creatorProfiles", profile._id, { completedOrders });
+    }
+
+    return profiles.length;
   },
 });

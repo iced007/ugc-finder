@@ -3,11 +3,13 @@
 import { useMutation, useQuery } from "convex/react";
 import { FormEvent, useState, useSyncExternalStore } from "react";
 
+import { CampaignSection } from "@/components/brand/CampaignApplicants";
+import { CampaignOrders } from "@/components/brand/CampaignOrders";
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { Money } from "@/components/ui/Money";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { holdFor } from "@/convex/lib/campaignTerms";
 import {
   BRIEF_TITLE_MAX_CHARS,
@@ -105,11 +107,17 @@ const EMPTY_NUMBERS: Record<NumberField, string> = {
   viewTarget: "",
 };
 
-export function CampaignForm() {
+export function CampaignForm({
+  onCreated,
+}: {
+  onCreated: (id: Id<"campaigns">) => void;
+}) {
   const briefs = useQuery(api.briefs.listMine);
   const create = useMutation(api.campaigns.create);
 
   const [briefId, setBriefId] = useState("");
+  // Read once; the server checks the dates again on save.
+  const [openedAt] = useState(() => Date.now());
   const [title, setTitle] = useState("");
   const [platforms, setPlatforms] = useState<("instagram" | "facebook")[]>([
     "instagram",
@@ -121,7 +129,6 @@ export function CampaignForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
   // Empty on the server, whose time zone may differ from the browser's.
   const minDate = useSyncExternalStore(
@@ -204,7 +211,6 @@ export function CampaignForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
-    setSaved(false);
 
     const result = campaignSchema.safeParse({
       briefId,
@@ -230,7 +236,7 @@ export function CampaignForm() {
 
     setSaving(true);
     try {
-      await create({
+      const id = await create({
         ...result.data,
         briefId: result.data.briefId as Id<"briefs">,
       });
@@ -238,7 +244,7 @@ export function CampaignForm() {
       setNumbers(EMPTY_NUMBERS);
       setHasTarget(false);
       setApplyBy("");
-      setSaved(true);
+      onCreated(id);
     } catch (error) {
       setServerError(
         error instanceof Error
@@ -326,11 +332,15 @@ export function CampaignForm() {
     return <p className="text-ink-soft text-sm">Loading your briefs…</p>;
   }
 
-  if (briefs === null || briefs.length === 0) {
+  const usable = (briefs ?? []).filter((item) => item.deadline >= openedAt);
+
+  if (briefs === null || usable.length === 0) {
     return (
       <div className="border-line bg-paper flex flex-col items-center gap-4 rounded-2xl border p-8 text-center">
         <p className="text-ink-soft text-sm">
-          A campaign starts from a brief. Write one first.
+          {briefs === null || briefs.length === 0
+            ? "A campaign starts from a brief. Write one first."
+            : "The due dates on all your briefs have passed. Write a new one first."}
         </p>
         <Button href="/brand/briefs/new">New brief</Button>
       </div>
@@ -349,8 +359,13 @@ export function CampaignForm() {
           >
             <option value="">Choose a brief</option>
             {briefs.map((item) => (
-              <option key={item._id} value={item._id}>
+              <option
+                disabled={item.deadline < openedAt}
+                key={item._id}
+                value={item._id}
+              >
                 {item.title}
+                {item.deadline < openedAt ? " (Due date passed)" : ""}
               </option>
             ))}
           </select>
@@ -513,11 +528,6 @@ export function CampaignForm() {
         <Button className="w-full sm:w-auto" disabled={saving} type="submit">
           {saving ? "Saving…" : "Save campaign"}
         </Button>
-        {saved && (
-          <p className="text-ink-soft text-sm" role="status">
-            Campaign saved.
-          </p>
-        )}
         {serverError && (
           <p className="text-danger max-w-full text-sm break-words">
             {serverError}
@@ -540,8 +550,20 @@ const CONFIRM_TEXT = {
   cancel: "Cancel this campaign? It can't be reopened.",
 } as const;
 
-/** The signed-in brand's campaigns, with Close and Cancel. */
-export function CampaignList() {
+/** The signed-in brand's open campaigns as tap-to-open cards, then past ones. */
+export function CampaignList({
+  openId,
+  createdId,
+  onToggle,
+  onCreateNew,
+}: {
+  // undefined opens the newest open campaign; null opens none.
+  openId: string | null | undefined;
+  // Just created on this page: its top matches are highlighted.
+  createdId: string | null;
+  onToggle: (id: string | null) => void;
+  onCreateNew: () => void;
+}) {
   const campaigns = useQuery(api.campaigns.listMine);
   const close = useMutation(api.campaigns.close);
   const cancel = useMutation(api.campaigns.cancel);
@@ -550,6 +572,7 @@ export function CampaignList() {
     action: "close" | "cancel";
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPast, setShowPast] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function confirm() {
@@ -577,32 +600,50 @@ export function CampaignList() {
     return <p className="text-ink-soft text-sm">Loading your campaigns…</p>;
   }
 
-  if (campaigns === null || campaigns.length === 0) {
-    return (
-      <p className="border-line bg-paper text-ink-soft rounded-2xl border p-8 text-center text-sm">
-        No campaigns yet
-      </p>
-    );
-  }
+  const open = (campaigns ?? []).filter((item) => item.status === "open");
+  const past = (campaigns ?? []).filter((item) => item.status !== "open");
+  const expandedId = openId === undefined ? open[0]?._id : openId;
 
-  return (
-    <ul className="space-y-3">
-      {campaigns.map((campaign) => {
-        const isConfirming = confirming?.id === campaign._id;
-        return (
-          <li
-            className="border-line bg-paper rounded-2xl border p-5"
-            key={campaign._id}
+  function card(campaign: Doc<"campaigns">) {
+    const isOpenStatus = campaign.status === "open";
+    const isConfirming = confirming?.id === campaign._id;
+    const expanded = expandedId === campaign._id;
+    const panelId = `campaign-${campaign._id}`;
+
+    return (
+      <li
+        className="border-line bg-paper min-w-0 rounded-2xl border"
+        key={campaign._id}
+      >
+        <h3>
+          <button
+            aria-controls={expanded ? panelId : undefined}
+            aria-expanded={expanded}
+            className="flex min-h-11 w-full items-center justify-between gap-3 p-4 text-left sm:p-5"
+            disabled={busy}
+            onClick={() => {
+              setConfirming(null);
+              onToggle(expanded ? null : campaign._id);
+            }}
+            type="button"
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h3 className="text-ink min-w-0 font-semibold break-words">
-                {campaign.title}
-              </h3>
-              <span className="text-ink-soft text-sm font-medium">
-                {STATUS_LABELS[campaign.status]}
+            <span className="text-ink min-w-0 font-semibold [overflow-wrap:anywhere]">
+              {campaign.title}
+            </span>
+            <span className="text-ink-soft flex shrink-0 items-center gap-2 text-sm font-medium">
+              {STATUS_LABELS[campaign.status]}
+              <span
+                aria-hidden="true"
+                className={`transition-transform ${expanded ? "rotate-180" : ""}`}
+              >
+                ▾
               </span>
-            </div>
-            <p className="text-ink-soft mt-1 text-sm">
+            </span>
+          </button>
+        </h3>
+        {expanded && (
+          <div className="space-y-5 px-4 pb-4 sm:px-5 sm:pb-5" id={panelId}>
+            <p className="text-ink-soft text-sm">
               {
                 PAY_MODELS.find((item) => item.id === campaign.defaultPayModel)
                   ?.label
@@ -620,8 +661,15 @@ export function CampaignList() {
               {" · Apply by "}
               {dateFormat.format(campaign.applyBy)}
             </p>
-            {campaign.status === "open" && !isConfirming && (
-              <div className="mt-3 flex flex-wrap gap-2">
+            <CampaignOrders campaignId={campaign._id} />
+            {isOpenStatus && (
+              <CampaignSection
+                campaign={campaign}
+                highlight={campaign._id === createdId}
+              />
+            )}
+            {isOpenStatus && !isConfirming && (
+              <div className="border-line flex flex-wrap gap-2 border-t pt-3">
                 <Button
                   onClick={() => {
                     setError(null);
@@ -642,8 +690,8 @@ export function CampaignList() {
                 </Button>
               </div>
             )}
-            {isConfirming && (
-              <div className="border-line mt-3 space-y-3 border-t pt-3">
+            {isOpenStatus && isConfirming && (
+              <div className="border-line space-y-3 border-t pt-3">
                 <p className="text-ink text-sm">
                   {CONFIRM_TEXT[confirming.action]}
                 </p>
@@ -666,9 +714,48 @@ export function CampaignList() {
                 )}
               </div>
             )}
-          </li>
-        );
-      })}
-    </ul>
+          </div>
+        )}
+      </li>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <h2 className="sr-only">Current campaigns</h2>
+      {open.length === 0 ? (
+        <div className="border-line bg-paper flex flex-col items-center gap-4 rounded-2xl border p-8 text-center">
+          <p className="text-ink-soft text-sm">
+            {past.length === 0 ? "No campaigns yet" : "No open campaigns"}
+          </p>
+          <Button onClick={onCreateNew} type="button">
+            Create new
+          </Button>
+        </div>
+      ) : (
+        <ul className="space-y-3">{open.map(card)}</ul>
+      )}
+      {past.length > 0 && (
+        <section className="space-y-3">
+          <h2>
+            <button
+              aria-expanded={showPast}
+              className="text-ink flex min-h-11 w-full items-center justify-between gap-3 text-left text-lg font-semibold"
+              onClick={() => setShowPast((current) => !current)}
+              type="button"
+            >
+              Past campaigns ({past.length})
+              <span
+                aria-hidden="true"
+                className={`transition-transform ${showPast ? "rotate-180" : ""}`}
+              >
+                ▾
+              </span>
+            </button>
+          </h2>
+          {showPast && <ul className="space-y-3">{past.map(card)}</ul>}
+        </section>
+      )}
+    </div>
   );
 }

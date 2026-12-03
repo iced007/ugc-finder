@@ -35,7 +35,9 @@ export const getMine = query({
       orders.map(async (order) => {
         const payout = order.price - order.platformFee;
         const { held, released: paid } = await ledgerTotals(ctx, order._id);
-        // A closed order pays nothing more, whatever it once held.
+        // A closed order pays nothing more, whatever it once held. For a
+        // campaign order this is "up to": the most it can still earn.
+        const isCampaign = order.payModel !== undefined;
         const pending =
           isOpenStatus(order.status) && held > 0 ? payout - paid : 0;
 
@@ -52,11 +54,13 @@ export const getMine = query({
         return {
           _id: order._id,
           title: brief?.title ?? "",
-          businessName: brand?.businessName ?? (await missingName(ctx, order.brandId)),
+          businessName:
+            brand?.businessName ?? (await missingName(ctx, order.brandId)),
           status: order.status,
           payout,
           paid,
           pending,
+          isCampaign,
         };
       }),
     );

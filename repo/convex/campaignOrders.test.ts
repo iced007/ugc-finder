@@ -212,6 +212,37 @@ describe("campaignOrders", () => {
     await invite(creators[2].profileId);
   });
 
+  test("listOrders returns only the campaign's orders, to its brand only", async () => {
+    const { t, addBrand, addCreator } = await setup();
+    const brand = await addBrand();
+    const otherBrand = await addBrand();
+    const creator = await addCreator();
+    const args = { campaignId: brand.campaignId };
+    const offerTo = (owner: typeof brand) =>
+      owner.as.mutation(api.campaignOrders.offer, {
+        campaignId: owner.campaignId,
+        profileId: creator.profileId,
+        payModel: "fixed_bonus",
+        terms: FIXED_TERMS,
+      });
+
+    const orderId = await offerTo(brand);
+    await offerTo(otherBrand);
+
+    const { listOrders } = api.campaignOrders;
+    expect(await brand.as.query(listOrders, args)).toEqual([
+      {
+        _id: orderId,
+        status: "awaiting_payment",
+        price: 10000,
+        displayName: "Rina",
+      },
+    ]);
+    expect(await otherBrand.as.query(listOrders, args)).toBeNull();
+    expect(await creator.as.query(listOrders, args)).toBeNull();
+    expect(await t.query(listOrders, args)).toBeNull();
+  });
+
   test("another brand's campaign is rejected", async () => {
     const { addBrand, addCreator } = await setup();
     const brand = await addBrand();

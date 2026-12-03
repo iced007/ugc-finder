@@ -1,14 +1,19 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EmailWarning } from "@/components/account/EmailSettings";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import {
+  DashboardBottomNav,
+  DashboardSideNav,
+} from "@/components/dashboard/DashboardNav";
 import { NotificationBell } from "@/components/dashboard/NotificationBell";
-import { ProfileBadge } from "@/components/dashboard/ProfileBadge";
 import { Logo } from "@/components/ui/Logo";
+import { api } from "@/convex/_generated/api";
 
 type DashboardShellProps = {
   role: "creator" | "brand";
@@ -17,80 +22,62 @@ type DashboardShellProps = {
 
 const ROLE_LABELS = { creator: "Creator", brand: "Brand" } as const;
 
+function Brand({ role }: { role: DashboardShellProps["role"] }) {
+  return (
+    <div className="min-w-0">
+      <Link className="inline-flex min-h-11 items-center gap-2" href={`/${role}`}>
+        <Logo className="size-8" decorative variant="icon" />
+        <Logo className="h-7 w-auto" />
+      </Link>
+      <p className="text-accent-ink text-xs font-medium">
+        {ROLE_LABELS[role]} account
+      </p>
+    </div>
+  );
+}
+
 export function DashboardShell({ role, children }: DashboardShellProps) {
   const pathname = usePathname();
-  const links = [
-    { href: `/${role}`, label: "Dashboard" },
-    { href: `/${role}/profile`, label: "Profile" },
-    ...(role === "creator"
-      ? [{ href: "/creator/samples", label: "Samples" }]
-      : []),
-    ...(role === "creator"
-      ? [{ href: "/creator/orders", label: "Orders" }]
-      : []),
-    ...(role === "creator"
-      ? [{ href: "/creator/campaigns", label: "Campaigns" }]
-      : []),
-    ...(role === "creator"
-      ? [{ href: "/creator/earnings", label: "Earnings" }]
-      : []),
-    ...(role === "brand" ? [{ href: "/brand/briefs", label: "Briefs" }] : []),
-    ...(role === "brand"
-      ? [{ href: "/brand/campaigns", label: "Campaigns" }]
-      : []),
-    ...(role === "brand"
-      ? [{ href: "/creators", label: "Find creators" }]
-      : []),
-  ];
+  const brand = useQuery(api.brandProfiles.getMine, role === "brand" ? {} : "skip");
+  const creator = useQuery(
+    api.creatorProfiles.getMine,
+    role === "creator" ? {} : "skip",
+  );
+  const name = role === "brand" ? brand?.businessName : creator?.displayName;
 
   return (
-    <div className="bg-canvas text-ink min-h-screen">
-      <header className="border-line bg-paper border-b">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <Link
-              className="inline-flex min-h-11 items-center gap-2"
-              href={`/${role}`}
-            >
-              <Logo className="size-8" decorative variant="icon" />
-              <Logo className="h-7 w-auto" />
-            </Link>
-            <p className="text-accent-ink text-xs font-medium">
-              {ROLE_LABELS[role]} account
-            </p>
-          </div>
-          <div className="flex items-start gap-1">
-            <NotificationBell role={role} />
-            <SignOutButton />
-          </div>
+    <div className="bg-canvas text-ink min-h-screen lg:flex">
+      <aside className="border-line bg-paper sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-8 border-r px-4 pt-8 pb-6 lg:flex">
+        <div className="px-3">
+          <Brand role={role} />
         </div>
-        <nav
-          aria-label="Dashboard"
-          className="mx-auto flex w-full max-w-5xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6"
-        >
-          {links.map((link) => {
-            const active = pathname === link.href;
+        <DashboardSideNav role={role} />
+        <div className="border-line mt-auto flex flex-col items-start gap-1 border-t px-3 pt-4">
+          {name ? (
+            <p className="text-ink w-full truncate text-sm font-semibold">{name}</p>
+          ) : null}
+          <SignOutButton />
+        </div>
+      </aside>
 
-            return (
-              <Link
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-(--radius-control) px-4 text-sm font-medium transition-colors ${active ? "bg-primary-soft text-primary font-semibold" : "text-ink-soft hover:bg-line/50 hover:text-ink"}`}
-                href={link.href}
-                key={link.href}
-              >
-                {link.label}
-                {link.href === `/${role}/profile` ? <ProfileBadge /> : null}
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-        {pathname === `/${role}` || pathname === `/${role}/profile` ? (
-          <EmailWarning href={`/${role}/profile#account-email`} />
-        ) : null}
-        {children}
-      </main>
+      <div className="min-w-0 flex-1">
+        <header className="border-line bg-paper border-b lg:border-0 lg:bg-transparent">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:justify-end lg:pt-6">
+            <div className="lg:hidden">
+              <Brand role={role} />
+            </div>
+            <NotificationBell role={role} />
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:px-6 sm:pt-10 lg:pt-4 lg:pb-10">
+          {pathname === `/${role}` || pathname === `/${role}/profile` ? (
+            <EmailWarning href={`/${role}/profile#account-email`} />
+          ) : null}
+          {children}
+        </main>
+      </div>
+
+      <DashboardBottomNav role={role} />
     </div>
   );
 }

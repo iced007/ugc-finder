@@ -2,9 +2,11 @@
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 
-import type { Doc } from "./_generated/dataModel";
+import { api, internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import { MAX_FREE_REVISIONS } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
+import { rankFor } from "./lib/ranks";
 import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
 
@@ -364,5 +366,136 @@ describe("order state machine", () => {
       refunded: 1000,
       remaining: 0,
     });
+  });
+});
+
+// Ranks (10.12): completed orders counted in the machine, sorting and backfill.
+describe("ranks", () => {
+  test.each([
+    [0, { rank: 0, label: "New", nextAt: 10 }],
+    [9, { rank: 0, label: "New", nextAt: 10 }],
+    [10, { rank: 1, label: "Rank 1", nextAt: 20 }],
+    [39, { rank: 2, label: "Rank 2", nextAt: 40 }],
+    [160, { rank: 5, label: "Rank 5" }],
+    [500, { rank: 5, label: "Rank 5" }],
+  ])("rankFor(%i)", (completed, expected) => {
+    expect(rankFor(completed)).toStrictEqual(expected);
+  });
+
+  async function withProfiles() {
+    const t = convexTest(schema, modules);
+    const brandId = await t.run((ctx) =>
+      ctx.db.insert("users", { role: "brand" }),
+    );
+    const briefId = await t.run((ctx) =>
+      ctx.db.insert("briefs", {
+        brandId,
+        title: "Face wash review",
+        product: "Face wash",
+        goals: "Show daily use.",
+        tone: "Friendly",
+        requirements: "Show the bottle.",
+        referenceLinks: [],
+        deadline: Date.now(),
+        productType: "none",
+      }),
+    );
+    const addCreator = (name: string, completedOrders?: number) =>
+      t.run(async (ctx) => {
+        const userId = await ctx.db.insert("users", { role: "creator" });
+        await ctx.db.insert("creatorProfiles", {
+          userId,
+          displayName: name,
+          bio: "",
+          categories: ["beauty"],
+          pricePerVideo: 999,
+          socialAccounts: [],
+          approvedByAdmin: true,
+          completedOrders,
+        });
+        return userId;
+      });
+    const addOrder = (
+      creatorId: Id<"users">,
+      status: OrderStatus,
+      orderType: OrderType = "post_on_page",
+    ) =>
+      t.run(async (ctx) => {
+        const orderId = await ctx.db.insert("orders", {
+          briefId,
+          brandId,
+          creatorId,
+          orderType,
+          price: 1000,
+          platformFee: 200,
+          status,
+          revisionsUsed: 0,
+        });
+        await ctx.db.insert("ledgerEntries", {
+          orderId,
+          type: "hold",
+          amount: 1000,
+          createdAt: Date.now(),
+        });
+        return orderId;
+      });
+    const counts = () =>
+      t.run(async (ctx) =>
+        (await ctx.db.query("creatorProfiles").collect()).map(
+          (profile) => profile.completedOrders,
+        ),
+      );
+
+    return { t, addCreator, addOrder, counts };
+  }
+
+  test.each<[OrderType, OrderStatus, OrderStatus, OrderActor, number]>([
+    ["post_on_page", "live_period", "completed", "brand", 1],
+    ["deliver_to_brand", "approved", "paid_out", "system", 1],
+    ["post_on_page", "live_period", "removed_early", "admin", 0],
+    ["post_on_page", "disputed", "refunded", "admin", 0],
+  ])(
+    "a %s order moving %s to %s adds %i",
+    async (orderType, from, to, actor, added) => {
+      const { t, addCreator, addOrder, counts } = await withProfiles();
+      const creatorId = await addCreator("Rima", 4);
+      const orderId = await addOrder(creatorId, from, orderType);
+
+      await t.run((ctx) => transition(ctx, orderId, to, actor));
+
+      expect(await counts()).toEqual([4 + added]);
+    },
+  );
+
+  test("listPublic puts more completed orders first", async () => {
+    const { t, addCreator } = await withProfiles();
+    // The older profile has more orders, so newest-first alone would fail.
+    await addCreator("Twelve", 12);
+    await addCreator("Three", 3);
+
+    const { creators } = await t.query(api.creators.listPublic, { page: 0 });
+
+    expect(creators.map((creator) => creator.displayName)).toEqual([
+      "Twelve",
+      "Three",
+    ]);
+    expect(creators[0].completedOrders).toBe(12);
+  });
+
+  test("backfillCompletedOrders gives the same counts when run twice", async () => {
+    const { t, addCreator, addOrder, counts } = await withProfiles();
+    const rima = await addCreator("Rima", 99);
+    const sadia = await addCreator("Sadia");
+    await addOrder(rima, "completed");
+    await addOrder(rima, "paid_out", "deliver_to_brand");
+    await addOrder(rima, "removed_early");
+    await addOrder(sadia, "refunded");
+    await addOrder(sadia, "in_progress");
+
+    await t.mutation(internal.creators.backfillCompletedOrders, {});
+    expect(await counts()).toEqual([2, 0]);
+
+    await t.mutation(internal.creators.backfillCompletedOrders, {});
+    expect(await counts()).toEqual([2, 0]);
   });
 });

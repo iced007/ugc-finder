@@ -14,10 +14,12 @@ import type * as auth from "../auth.js";
 import type * as brandProfiles from "../brandProfiles.js";
 import type * as briefs from "../briefs.js";
 import type * as campaignOrders from "../campaignOrders.js";
+import type * as campaignSuggestions from "../campaignSuggestions.js";
 import type * as campaigns from "../campaigns.js";
 import type * as creatorProfiles from "../creatorProfiles.js";
 import type * as creators from "../creators.js";
 import type * as crons from "../crons.js";
+import type * as dashboard from "../dashboard.js";
 import type * as deliveries from "../deliveries.js";
 import type * as deliveryActions from "../deliveryActions.js";
 import type * as earnings from "../earnings.js";
@@ -29,7 +31,9 @@ import type * as lib_couriers from "../lib/couriers.js";
 import type * as lib_ledger from "../lib/ledger.js";
 import type * as lib_notify from "../lib/notify.js";
 import type * as lib_orderRules from "../lib/orderRules.js";
+import type * as lib_orderTurn from "../lib/orderTurn.js";
 import type * as lib_r2 from "../lib/r2.js";
+import type * as lib_ranks from "../lib/ranks.js";
 import type * as lib_roles from "../lib/roles.js";
 import type * as lib_seedData from "../lib/seedData.js";
 import type * as lib_trackRecord from "../lib/trackRecord.js";
@@ -47,6 +51,7 @@ import type * as samples from "../samples.js";
 import type * as seed from "../seed.js";
 import type * as shipments from "../shipments.js";
 import type * as users from "../users.js";
+import type * as wallet from "../wallet.js";
 
 import type {
   ApiFromModules,
@@ -61,10 +66,12 @@ declare const fullApi: ApiFromModules<{
   brandProfiles: typeof brandProfiles;
   briefs: typeof briefs;
   campaignOrders: typeof campaignOrders;
+  campaignSuggestions: typeof campaignSuggestions;
   campaigns: typeof campaigns;
   creatorProfiles: typeof creatorProfiles;
   creators: typeof creators;
   crons: typeof crons;
+  dashboard: typeof dashboard;
   deliveries: typeof deliveries;
   deliveryActions: typeof deliveryActions;
   earnings: typeof earnings;
@@ -76,7 +83,9 @@ declare const fullApi: ApiFromModules<{
   "lib/ledger": typeof lib_ledger;
   "lib/notify": typeof lib_notify;
   "lib/orderRules": typeof lib_orderRules;
+  "lib/orderTurn": typeof lib_orderTurn;
   "lib/r2": typeof lib_r2;
+  "lib/ranks": typeof lib_ranks;
   "lib/roles": typeof lib_roles;
   "lib/seedData": typeof lib_seedData;
   "lib/trackRecord": typeof lib_trackRecord;
@@ -94,6 +103,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   shipments: typeof shipments;
   users: typeof users;
+  wallet: typeof wallet;
 }>;
 
 /**

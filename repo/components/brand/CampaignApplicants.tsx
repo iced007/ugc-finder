@@ -5,8 +5,9 @@ import type { FunctionReturnType } from "convex/server";
 import { type FormEvent, useId, useState } from "react";
 import { z } from "zod";
 
+import { SuggestedCreators } from "@/components/brand/SuggestedCreators";
+import { RankBadge } from "@/components/creator/RankBadge";
 import { Button } from "@/components/ui/Button";
-import { Money } from "@/components/ui/Money";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
@@ -187,7 +188,10 @@ function OfferForm({
     preference !== undefined && preference !== "either" && preference !== model;
 
   return (
-    <form className="border-line mt-3 space-y-3 border-t pt-3" onSubmit={onSubmit}>
+    <form
+      className="border-line mt-3 space-y-3 border-t pt-3"
+      onSubmit={onSubmit}
+    >
       <fieldset>
         <legend className={labelClass}>Pay model</legend>
         <div className="mt-1 grid gap-2 sm:grid-cols-2">
@@ -280,7 +284,10 @@ function RejectForm({
   }
 
   return (
-    <form className="border-line mt-3 space-y-3 border-t pt-3" onSubmit={onSubmit}>
+    <form
+      className="border-line mt-3 space-y-3 border-t pt-3"
+      onSubmit={onSubmit}
+    >
       <div>
         <label className={labelClass} htmlFor={`${id}-note`}>
           Note to the creator (optional)
@@ -342,10 +349,12 @@ function ApplicantCard({
       <p className="text-sm">
         Prefers: {PREFERENCE_LABELS[applicant.preferredPayModel]}
       </p>
-      <p className="text-ink-soft text-xs">
-        Completed orders: {applicant.completedOrders}
-        {applicant.sampleId !== null && " · Sample attached on their profile"}
-      </p>
+      <RankBadge completedOrders={applicant.completedOrders} />
+      {applicant.sampleId !== null && (
+        <p className="text-ink-soft text-xs">
+          Sample attached on their profile
+        </p>
+      )}
       <p className="text-ink-soft mt-2 text-sm whitespace-pre-line">
         {applicant.pitch}
       </p>
@@ -359,7 +368,10 @@ function ApplicantCard({
             profileId={applicant.profileId}
           />
         ) : mode === "reject" ? (
-          <RejectForm applicationId={applicant._id} onDone={() => setMode(null)} />
+          <RejectForm
+            applicationId={applicant._id}
+            onDone={() => setMode(null)}
+          />
         ) : (
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <Button onClick={() => setMode("offer")} type="button">
@@ -422,7 +434,7 @@ function InviteCreator({ campaign }: { campaign: Campaign }) {
     >
       <div>
         <label className={labelClass} htmlFor={`${id}-link`}>
-          Invite a creator
+          Invite someone else
         </label>
         <input
           className={inputClass}
@@ -437,7 +449,7 @@ function InviteCreator({ campaign }: { campaign: Campaign }) {
       </div>
       {sent && (
         <p className="text-success text-sm" role="status">
-          Offer sent. It waits for your payment under Briefs.
+          Offer sent. It waits for your payment under Hired creators.
         </p>
       )}
       <Button
@@ -452,7 +464,14 @@ function InviteCreator({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function CampaignSection({ campaign }: { campaign: Campaign }) {
+/** Top matches, applicants and invites for one open campaign. */
+export function CampaignSection({
+  campaign,
+  highlight,
+}: {
+  campaign: Campaign;
+  highlight: boolean;
+}) {
   const applicants = useQuery(api.campaignOrders.listApplicants, {
     campaignId: campaign._id,
   });
@@ -460,22 +479,21 @@ function CampaignSection({ campaign }: { campaign: Campaign }) {
   return (
     <section
       aria-label={`Applicants for ${campaign.title}`}
-      className="border-line space-y-3 border-t pt-4"
+      className="space-y-3"
     >
-      <h3 className="text-base font-semibold [overflow-wrap:anywhere]">
-        {campaign.title}
-      </h3>
-      <p className="text-ink-soft text-sm">
-        Default offer: {MODEL_LABELS[campaign.defaultPayModel]}, up to{" "}
-        <Money
-          amount={
-            campaign.defaultPayModel === "fixed_bonus"
-              ? (campaign.defaultTerms.fixedPrice ?? 0) +
-                (campaign.defaultTerms.bonus ?? 0)
-              : (campaign.defaultTerms.maxPrice ?? 0)
-          }
-        />
-      </p>
+      <SuggestedCreators
+        campaignId={campaign._id}
+        highlight={highlight}
+        renderOffer={(profileId, preference, onDone) => (
+          <OfferForm
+            campaign={campaign}
+            onDone={onDone}
+            preference={preference}
+            profileId={profileId}
+          />
+        )}
+      />
+      <h4 className="font-semibold">Applicants</h4>
       {applicants === undefined ? (
         <p className="text-ink-soft text-sm">Loading applicants…</p>
       ) : applicants === null || applicants.length === 0 ? (
@@ -495,32 +513,5 @@ function CampaignSection({ campaign }: { campaign: Campaign }) {
       )}
       <InviteCreator campaign={campaign} />
     </section>
-  );
-}
-
-/** Applicants and invites for each of the signed-in brand's open campaigns. */
-export function CampaignApplicants() {
-  const campaigns = useQuery(api.campaigns.listMine);
-
-  if (campaigns === undefined) {
-    return <p className="text-ink-soft text-sm">Loading…</p>;
-  }
-
-  const open = (campaigns ?? []).filter((c) => c.status === "open");
-
-  if (open.length === 0) {
-    return (
-      <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
-        Applicants show here once you have an open campaign.
-      </p>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      {open.map((campaign) => (
-        <CampaignSection campaign={campaign} key={campaign._id} />
-      ))}
-    </div>
   );
 }

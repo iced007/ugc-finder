@@ -108,6 +108,7 @@ describe("earnings", () => {
       payout: 799,
       paid,
       pending,
+      isCampaign: false,
     });
     expect(await creator.query(api.earnings.getMine, {})).toStrictEqual({
       paid: 1198,

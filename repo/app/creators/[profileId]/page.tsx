@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import { RankBadge } from "@/components/creator/RankBadge";
 import { TrackRecord } from "@/components/creator/TrackRecord";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
 import { EmptyState } from "@/components/ui/States";
-import { Header } from "@/components/landing/Header";
+import { DirectoryFrame } from "@/components/directory/DirectoryFrame";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
 import { preferredPayModelLabel } from "@/lib/validation/creatorProfile";
@@ -53,13 +54,13 @@ export default async function CreatorPage({ params }: Props) {
 
   // Light colors to match the header, whatever the system theme is.
   return (
-    <div className="bg-canvas text-ink min-h-screen">
-      <Header />
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-5 py-8 wrap-anywhere sm:px-8">
+    <DirectoryFrame mainClassName="mx-auto w-full max-w-4xl px-5 py-8 sm:px-8">
+      <div className="flex flex-col gap-8 wrap-anywhere">
         <section className="flex flex-col items-start gap-4">
           <h1 className="text-3xl font-bold tracking-tight">
             {creator.displayName}
           </h1>
+          <RankBadge completedOrders={creator.completedOrders} />
           <ul aria-label="Categories" className="flex flex-wrap gap-2">
             {creator.categories.map((category) => (
               <li
@@ -129,7 +130,7 @@ export default async function CreatorPage({ params }: Props) {
             </ul>
           )}
         </section>
-      </main>
-    </div>
+      </div>
+    </DirectoryFrame>
   );
 }

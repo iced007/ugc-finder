@@ -141,6 +141,20 @@ export function isOpenStatus(status: OrderStatus) {
   return !CLOSED_STATUSES.includes(status);
 }
 
+// Adds 1 to the creator's completed orders, which sets their rank (10.12).
+async function countCompletedOrder(ctx: MutationCtx, creatorId: Id<"users">) {
+  const profile = await ctx.db
+    .query("creatorProfiles")
+    .withIndex("by_user", (q) => q.eq("userId", creatorId))
+    .unique();
+
+  if (profile !== null) {
+    await ctx.db.patch("creatorProfiles", profile._id, {
+      completedOrders: (profile.completedOrders ?? 0) + 1,
+    });
+  }
+}
+
 /**
  * The only way to change an order's status. Checks the current status, actor,
  * order type, product type and revision count, saves `fields` with the new
@@ -150,7 +164,8 @@ export function isOpenStatus(status: OrderStatus) {
  * by the free count, and `refundAmount` makes that refund a partial one.
  * Rows marked `campaign` apply only to campaign orders (`payModel` set), or
  * only to direct-hire orders: `system` alone moves a campaign order from
- * `posted` and `live_period`, with no upfront or final split.
+ * `posted` and `live_period`, with no upfront or final split. A move to
+ * `completed` or `paid_out` adds 1 to the creator's `completedOrders`.
  */
 export async function transition(
   ctx: MutationCtx,
@@ -209,6 +224,9 @@ export async function transition(
     actor,
     createdAt: Date.now(),
   });
+  if (to === "completed" || to === "paid_out") {
+    await countCompletedOrder(ctx, order.creatorId);
+  }
   if (!isOpenStatus(to)) {
     await rebuildTrackRecord(ctx, order.creatorId);
   }

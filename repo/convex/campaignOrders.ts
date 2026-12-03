@@ -3,6 +3,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { missingName } from "./lib/accounts";
 import { checkTerms, holdFor } from "./lib/campaignTerms";
 import { ORDER_TEXT_MAX_CHARS } from "./lib/config";
 import { platformFeeFor } from "./lib/orderRules";
@@ -46,8 +47,47 @@ async function getOwnCampaign(ctx: QueryCtx, campaignId: Id<"campaigns">) {
 }
 
 /**
+ * Orders made through one of the signed-in brand's campaigns, newest first, or
+ * null for anyone else.
+ */
+export const listOrders = query({
+  args: { campaignId: v.id("campaigns") },
+  handler: async (ctx, args) => {
+    const campaign = await getOwnCampaign(ctx, args.campaignId);
+
+    if (campaign === null) {
+      return null;
+    }
+
+    const orders = await ctx.db
+      .query("orders")
+      .withIndex("by_campaign", (q) => q.eq("campaignId", campaign._id))
+      .order("desc")
+      .collect();
+
+    return await Promise.all(
+      orders.map(async (order) => {
+        const profile = await ctx.db
+          .query("creatorProfiles")
+          .withIndex("by_user", (q) => q.eq("userId", order.creatorId))
+          .unique();
+
+        return {
+          _id: order._id,
+          status: order.status,
+          price: order.price,
+          displayName:
+            profile?.displayName ?? (await missingName(ctx, order.creatorId)),
+        };
+      }),
+    );
+  },
+});
+
+/**
  * Applied and accepted applicants for one of the signed-in brand's campaigns,
- * oldest first, or null for anyone else. 10.12 sorts by rank instead.
+ * most completed orders first, then oldest application first, or null for
+ * anyone else.
  */
 export const listApplicants = query({
   args: { campaignId: v.id("campaigns") },
@@ -86,8 +126,7 @@ export const listApplicants = query({
             profileId: profile._id,
             displayName: profile.displayName,
             preferredPayModel: profile.preferredPayModel ?? "either",
-            // Counted from 10.12.
-            completedOrders: 0,
+            completedOrders: profile.completedOrders ?? 0,
             pitch: application.pitch,
             sampleId: application.sampleId ?? null,
             orderId: application.orderId ?? null,
@@ -96,7 +135,12 @@ export const listApplicants = query({
         }),
     );
 
-    return rows.filter((row) => row !== null);
+    return rows
+      .filter((row) => row !== null)
+      .sort(
+        (a, b) =>
+          b.completedOrders - a.completedOrders || a.createdAt - b.createdAt,
+      );
   },
 });
 
@@ -129,7 +173,9 @@ export const offer = mutation({
 
     const profileId = ctx.db.normalizeId("creatorProfiles", args.profileId);
     const profile =
-      profileId === null ? null : await ctx.db.get("creatorProfiles", profileId);
+      profileId === null
+        ? null
+        : await ctx.db.get("creatorProfiles", profileId);
 
     if (profile === null || !profile.approvedByAdmin) {
       throw new Error("This creator is not available.");
@@ -219,7 +265,9 @@ export const reject = mutation({
 
     const note = args.note?.trim() ?? "";
     if (note.length > ORDER_TEXT_MAX_CHARS) {
-      throw new Error(`Note must be at most ${ORDER_TEXT_MAX_CHARS} characters.`);
+      throw new Error(
+        `Note must be at most ${ORDER_TEXT_MAX_CHARS} characters.`,
+      );
     }
 
     await ctx.db.patch("applications", application._id, {

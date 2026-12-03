@@ -115,3 +115,14 @@ export const CAMPAIGN_DAILY_WARN_TAKA = 10;
 export const CAMPAIGN_PAGE_SIZE = 12;
 export const MAX_APPLICATIONS_PER_DAY = 10;
 export const APPLICATION_PITCH_MAX_CHARS = 500;
+
+// Wallet (10.10): the balance a creator needs before withdrawing it all.
+export const WITHDRAW_MIN_TAKA = 1000;
+
+// Ranks (10.12): completed orders needed for ranks 1 to 5. Under the first is "New".
+export const RANK_THRESHOLDS = [10, 20, 40, 80, 160] as const;
+
+// Suggested creators (10.14): top matches shown per campaign, and approved
+// profiles scanned to find them.
+export const CAMPAIGN_SUGGESTION_COUNT = 6;
+export const CAMPAIGN_SUGGESTION_SCAN_LIMIT = 500;

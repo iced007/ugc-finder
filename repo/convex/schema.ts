@@ -104,6 +104,8 @@ export default defineSchema({
     ),
     // Missing means "either" (10.3).
     preferredPayModel: v.optional(preferredPayModel),
+    // Completed and paid-out orders (10.12). Missing means 0.
+    completedOrders: v.optional(v.number()),
   })
     .index("by_user", ["userId"])
     .index("by_approved", ["approvedByAdmin"])
@@ -251,6 +253,14 @@ export default defineSchema({
     problemReportedAt: v.optional(v.number()),
     receivedAt: v.optional(v.number()),
   }).index("by_order", ["orderId"]),
+  // Simulated wallet payouts (10.10): a row means "sent", no real money moves.
+  withdrawals: defineTable({
+    creatorId: v.id("users"),
+    // Whole taka.
+    amount: v.number(),
+    status: v.literal("paid"),
+    createdAt: v.number(),
+  }).index("by_creator", ["creatorId"]),
   ledgerEntries: defineTable({
     orderId: v.id("orders"),
     type: v.union(
