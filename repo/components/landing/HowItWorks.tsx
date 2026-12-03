@@ -1,44 +1,52 @@
-import { Card } from "@/components/ui/Card";
+import { HOW_PICTURES } from "@/components/landing/HowPictures";
+import { HowStory, type HowStep } from "@/components/landing/HowStory";
+import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
-const brandSteps = [
-  "Write a brief for your product and the content you need.",
-  "Pick a creator and send them the brief.",
-  "Review the video and approve it.",
-];
+const HEADING = "Good collaborations start here.";
 
-const creatorSteps = [
-  "Accept the brief and agree on the details.",
-  "Make the video and send it for review.",
-  "Get paid once the brand approves.",
-];
-
-const columns = [
-  { title: "For brands", steps: brandSteps },
-  { title: "For creators", steps: creatorSteps },
+const STEPS: HowStep[] = [
+  { title: "Write a brief", line: "The brand says what to make and where to post it." },
+  { title: "Find your match", line: "The brand picks a creator. The creator accepts." },
+  { title: "Make and approve", line: "The creator sends a draft. The brand reviews it." },
+  {
+    title: "Post and get paid",
+    line: "Part is paid when the brand confirms the post, the rest when the live period ends.",
+    note: SIMULATED_PAYMENT_NOTE,
+  },
 ];
 
 export function HowItWorks() {
   return (
     <section className="border-y border-line bg-sand" id="how-it-works">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <h2 className="max-w-xl text-3xl font-extrabold sm:text-5xl">Good collaborations start here.</h2>
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          {columns.map((column) => (
-            <Card className="p-6 sm:p-8" key={column.title}>
-              <h3 className="text-xl font-bold">{column.title}</h3>
-              <ol className="mt-6 flex flex-col gap-5">
-                {column.steps.map((step, index) => (
-                  <li className="flex gap-4" key={step}>
-                    <span className="font-display text-2xl leading-none font-extrabold text-accent">{index + 1}</span>
-                    <p className="leading-7">{step}</p>
-                  </li>
-                ))}
-              </ol>
-            </Card>
-          ))}
-        </div>
-        <p className="mt-10 text-lg font-semibold">Clear expectations. Fair collaboration. Transparent payments.</p>
+      {/* Only one of these two shows, so a screen reader reads each step once.
+          A short window gets the cards because the story would not fit. */}
+      <div className="hidden lg:motion-safe:[@media(min-height:720px)]:block">
+        <HowStory heading={HEADING} steps={STEPS} />
       </div>
+      <div className="mx-auto w-full max-w-6xl px-5 pt-16 sm:px-8 sm:pt-24 lg:motion-safe:[@media(min-height:720px)]:hidden">
+        <h2 className="max-w-xl text-3xl font-extrabold sm:text-5xl">{HEADING}</h2>
+        <ol className="mt-12 grid gap-4 md:grid-cols-2 md:gap-6">
+          {STEPS.map((step, index) => {
+            const Picture = HOW_PICTURES[index];
+            return (
+              <li className="flex flex-col rounded-(--radius-card) bg-canvas p-5 sm:p-6" key={step.title}>
+                <div className="flex items-baseline gap-3">
+                  <span aria-hidden="true" className="font-display text-3xl leading-none font-extrabold text-accent-ink">
+                    {index + 1}
+                  </span>
+                  <h3 className="text-xl font-bold">{step.title}</h3>
+                </div>
+                <p className="mt-2 text-ink-soft">{step.line}</p>
+                <Picture />
+                {step.note ? <p className="mt-2 text-sm text-ink-soft">{step.note}</p> : null}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <p className="mx-auto w-full max-w-6xl px-5 pt-10 pb-16 text-lg font-semibold sm:px-8 sm:pb-24">
+        Clear expectations. Fair collaboration. Transparent payments.
+      </p>
     </section>
   );
 }

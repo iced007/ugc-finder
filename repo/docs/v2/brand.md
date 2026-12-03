@@ -89,7 +89,8 @@ Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` 
 - **Shadow:** one, `--shadow-card: 0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12)`, for white cards raised on cream. Dashboards use `line` borders instead.
 - **Tap targets:** at least 44px; primary calls to action 48px. Usable at 360px with no horizontal scroll.
 - **Motion:** hover is a colour change; no scroll or entrance animations. Under `prefers-reduced-motion` everything rests.
-- **One exception, the landing intro** (`components/landing/IntroHero.tsx`): the record dot blinks, the camera pushes into it, the dot opens into a map of Bangladesh, brands post gigs and creators reply in speech bubbles, then it settles into the hero (map on the right, headline on the left, a scroll cue). About 14 seconds, once per browser session, with a "Skip intro" button. Skipping, a repeat visit and `prefers-reduced-motion` all show the final frame straight away. Nothing else on the site animates in.
+- **One exception, the landing intro** (`components/landing/IntroHero.tsx`): the record dot blinks, the camera pushes into it, the dot opens into a map of Bangladesh, brands post gigs and creators reply in speech bubbles, then it settles into the hero (map on the right, headline on the left, a scroll cue). About 14 seconds, once per browser session, with a "Skip intro" button. Skipping, a repeat visit and `prefers-reduced-motion` all show the final frame straight away.
+- **Second exception, "How it works" on the landing page** (`components/landing/HowStory.tsx`): from 1024px the picture changes with the reader's scroll, with a 0.3 second opacity fade and nothing else. It never takes over or slows the scroll. Smaller or short screens and `prefers-reduced-motion` show still cards. Nothing else on the site animates in.
 
 ## Logo
 

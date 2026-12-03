@@ -9,6 +9,14 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import {
+  type Chats,
+  type ChatSlot,
+  type ChatWords,
+  fixedChats,
+  randomChats,
+} from "@/components/landing/introChats";
+import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import "./IntroHero.css";
 
@@ -85,11 +93,8 @@ type Side = "top" | "bottom" | "left" | "right";
 
 type Bubble = {
   kind: "brand" | "creator";
-  initial: string;
-  name: string;
-  meta: string;
-  text: string;
-  chip?: string;
+  /** Which words it shows, from introChats.ts. */
+  slot: ChatSlot;
   /** Position on the stage, in px. */
   box: { left: number; top?: number; bottom?: number; width?: number };
   /** Which edge the tail is on, and how far along that edge (px). */
@@ -126,15 +131,6 @@ type StageSpec = {
   typing: Typing[];
 };
 
-const FUCHKA = {
-  kind: "brand",
-  initial: "F",
-  name: "Fuchka Lab",
-  meta: "Mirpur, Dhaka",
-  text: "new fuchka flavour just dropped. need a 30 sec reel, who's up for it?",
-  chip: "1 reel · Instagram",
-} as const;
-
 const DESKTOP: StageSpec = {
   width: 1440,
   height: 900,
@@ -165,29 +161,22 @@ const DESKTOP: StageSpec = {
   ],
   bubbles: [
     {
-      ...FUCHKA,
+      kind: "brand",
+      slot: "dhaka",
       box: { left: 523, bottom: 482 },
       tail: ["bottom", 192],
       enter: 6.4,
     },
     {
       kind: "brand",
-      initial: "N",
-      name: "Nodi Threads",
-      meta: "Chattogram",
-      text: "eid drop incoming. need 3 creators to style our new kurtis. anyone?",
-      chip: "3 posts · TikTok",
+      slot: "chattogram",
       box: { left: 913, top: 551 },
       tail: ["left", 70],
       enter: 7,
     },
     {
       kind: "brand",
-      initial: "G",
-      name: "Glow Gully",
-      meta: "Rajshahi",
-      text: "honest grwm videos for our new sunscreen. no fake hype, just vibes",
-      chip: "2 videos · TikTok",
+      slot: "rajshahi",
       box: { left: 192, top: 315 },
       tail: ["right", 40],
       enter: 7.6,
@@ -195,10 +184,7 @@ const DESKTOP: StageSpec = {
     },
     {
       kind: "creator",
-      initial: "T",
-      name: "@tasnimeats",
-      meta: "re: Fuchka Lab",
-      text: "let me in on this, fuchka is literally my whole personality",
+      slot: "replyA",
       box: { left: 318, top: 484 },
       tail: ["right", 30],
       enter: 9,
@@ -206,30 +192,21 @@ const DESKTOP: StageSpec = {
     },
     {
       kind: "creator",
-      initial: "R",
-      name: "@rafsan.films",
-      meta: "re: Fuchka Lab",
-      text: "say less, i'm definitely getting this one",
+      slot: "replyB",
       box: { left: 924, top: 256 },
       tail: ["left", 30],
       enter: 9.45,
     },
     {
       kind: "creator",
-      initial: "N",
-      name: "@nusrat.fits",
-      meta: "re: Nodi Threads",
-      text: "this is so me. sending my portfolio rn",
+      slot: "replyC",
       box: { left: 841, top: 435 },
       tail: ["left", 40],
       enter: 9.9,
     },
     {
       kind: "creator",
-      initial: "A",
-      name: "@ayaan.vlogs",
-      meta: "re: Glow Gully",
-      text: "lowkey perfect for my page fr",
+      slot: "replyD",
       box: { left: 323, top: 141 },
       tail: ["right", 30],
       enter: 10.35,
@@ -237,10 +214,7 @@ const DESKTOP: StageSpec = {
     },
     {
       kind: "creator",
-      initial: "M",
-      name: "@mehjabin.makes",
-      meta: "re: Nodi Threads",
-      text: "count me in, no cap",
+      slot: "replyE",
       box: { left: 941, top: 712 },
       tail: ["left", 30],
       enter: 10.8,
@@ -282,14 +256,16 @@ const PHONE: StageSpec = {
     { left: 86.3, top: 88.5, creator: true, enter: 10.35 },
   ],
   bubbles: [
-    { ...FUCHKA, box: { left: 67, top: 432 }, tail: ["top", 123], enter: 6.4 },
     {
       kind: "brand",
-      initial: "T",
-      name: "Two Leaves Tea",
-      meta: "Sylhet",
-      text: "got a gig: unboxing our tea gift box. who wants in?",
-      chip: "1 unboxing · YouTube",
+      slot: "dhaka",
+      box: { left: 67, top: 432 },
+      tail: ["top", 123],
+      enter: 6.4,
+    },
+    {
+      kind: "brand",
+      slot: "sylhet",
       box: { left: 114, bottom: 524 },
       tail: ["bottom", 174],
       enter: 7,
@@ -297,20 +273,14 @@ const PHONE: StageSpec = {
     },
     {
       kind: "creator",
-      initial: "A",
-      name: "@ayaan.vlogs",
-      meta: "re: Fuchka Lab",
-      text: "count me in, no cap",
+      slot: "replyD",
       box: { left: 16, bottom: 585 },
       tail: ["bottom", 102],
       enter: 9,
     },
     {
       kind: "creator",
-      initial: "N",
-      name: "@nusrat.fits",
-      meta: "re: Fuchka Lab",
-      text: "say less, i'm in",
+      slot: "replyC",
       box: { left: 16, bottom: 487 },
       tail: ["bottom", 59],
       enter: 9.45,
@@ -318,20 +288,14 @@ const PHONE: StageSpec = {
     },
     {
       kind: "creator",
-      initial: "R",
-      name: "@rafsan.films",
-      meta: "re: Fuchka Lab",
-      text: "i'm definitely getting this one",
+      slot: "replyB",
       box: { left: 204, bottom: 537, width: 170 },
       tail: ["bottom", 53],
       enter: 9.9,
     },
     {
       kind: "creator",
-      initial: "T",
-      name: "@tasnimeats",
-      meta: "re: Fuchka Lab",
-      text: "let me in on this",
+      slot: "replyA",
       box: { left: 184, top: 601, width: 190 },
       tail: ["top", 113],
       enter: 10.35,
@@ -375,7 +339,15 @@ function tailPlacement([side, at]: [Side, number], phone: boolean) {
   return { tail, origin };
 }
 
-function SpeechBubble({ bubble, phone }: { bubble: Bubble; phone: boolean }) {
+function SpeechBubble({
+  bubble,
+  words,
+  phone,
+}: {
+  bubble: Bubble;
+  words: ChatWords;
+  phone: boolean;
+}) {
   const { tail, origin } = tailPlacement(bubble.tail, phone);
   const leaves = bubble.leave !== undefined;
   // Creators' role tag is dropped on phones for room; the @handle carries it.
@@ -400,10 +372,10 @@ function SpeechBubble({ bubble, phone }: { bubble: Bubble; phone: boolean }) {
     >
       <span className={styles.tail} style={tail} />
       <div className={styles.head}>
-        <span className={styles.avatar}>{bubble.initial}</span>
+        <span className={styles.avatar}>{words.initial}</span>
         <div className={styles.who}>
-          <span className={styles.name}>{bubble.name}</span>
-          <span className={styles.meta}>{bubble.meta}</span>
+          <span className={styles.name}>{words.name}</span>
+          <span className={styles.meta}>{words.meta}</span>
         </div>
         {showTag ? (
           <span className={styles.tag}>
@@ -411,8 +383,8 @@ function SpeechBubble({ bubble, phone }: { bubble: Bubble; phone: boolean }) {
           </span>
         ) : null}
       </div>
-      <p className={styles.text}>{bubble.text}</p>
-      {bubble.chip ? <span className={styles.chip}>{bubble.chip}</span> : null}
+      <p className={styles.text}>{words.text}</p>
+      {words.chip ? <span className={styles.chip}>{words.chip}</span> : null}
     </div>
   );
 }
@@ -452,12 +424,27 @@ function ScrollCue({ style, delay }: { style: CSSProperties; delay: number }) {
   );
 }
 
+// Grows as the stage shrinks, so it stays at least 48px tall on screen.
+function FindCreators({ className = "" }: { className?: string }) {
+  return (
+    <Button
+      className={cx("min-h-[max(48px,calc(49px/var(--s,1)))]!", className)}
+      href="/signup"
+      size="lg"
+    >
+      Find creators
+    </Button>
+  );
+}
+
 function Stage({
   spec,
+  chats,
   scale,
   className,
 }: {
   spec: StageSpec;
+  chats: Chats;
   scale: number;
   className: string;
 }) {
@@ -535,7 +522,8 @@ function Stage({
         {spec.bubbles.map((bubble) => (
           <SpeechBubble
             bubble={bubble}
-            key={bubble.name + bubble.box.left}
+            key={bubble.slot}
+            words={chats[bubble.slot]}
             phone={phone}
           />
         ))}
@@ -587,7 +575,17 @@ function Stage({
             <br />
             Better content.
           </h1>
-          <ScrollCue delay={13.4} style={{ left: 75, top: 716 }} />
+          <div
+            className={cx(
+              styles.rise,
+              styles.seq,
+              "absolute top-[684px] left-4 w-[358px]",
+            )}
+            style={vars({ "--in": "13.2s" })}
+          >
+            <FindCreators className="w-full" />
+          </div>
+          <ScrollCue delay={13.4} style={{ left: 75, top: 756 }} />
         </>
       ) : (
         <>
@@ -625,6 +623,12 @@ function Stage({
               Discover creators, collaborate on content and grow your brand.
               JORA makes every collaboration simpler.
             </p>
+            <div
+              className={cx(styles.rise, styles.seq, "mt-7")}
+              style={vars({ "--in": "13.45s" })}
+            >
+              <FindCreators />
+            </div>
           </div>
           <ScrollCue delay={13.6} style={{ left: 600, top: 796 }} />
         </>
@@ -651,6 +655,7 @@ export function IntroHero({ header }: { header: ReactNode }) {
     return () => observer.disconnect();
   }, []);
 
+  const chats = useSyncExternalStore(noSubscribe, randomChats, fixedChats);
   const seenBefore = useSyncExternalStore(
     noSubscribe,
     readSeenAtLoad,
@@ -676,8 +681,18 @@ export function IntroHero({ header }: { header: ReactNode }) {
     >
       <div className={cx(styles.header, styles.seq)}>{header}</div>
 
-      <Stage className="hidden md:block" scale={fit(DESKTOP)} spec={DESKTOP} />
-      <Stage className="md:hidden" scale={fit(PHONE)} spec={PHONE} />
+      <Stage
+        chats={chats.desktop}
+        className="hidden md:block"
+        scale={fit(DESKTOP)}
+        spec={DESKTOP}
+      />
+      <Stage
+        chats={chats.phone}
+        className="md:hidden"
+        scale={fit(PHONE)}
+        spec={PHONE}
+      />
 
       <button
         className={cx(
