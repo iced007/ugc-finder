@@ -13,7 +13,14 @@ import {
   BRIEF_TITLE_MAX_CHARS,
   CAMPAIGN_MAX_SLOTS,
   CAMPAIGN_PAY_DAYS_MAX,
+  CAMPAIGN_DAILY_WARN_TAKA,
   CAMPAIGN_PAY_DAYS_MIN,
+  CAMPAIGN_PRICE_MAX_TAKA,
+  CAMPAIGN_PRICE_MIN_TAKA,
+  CAMPAIGN_RATE_PER_1K_MAX_TAKA,
+  CAMPAIGN_RATE_PER_1K_MIN_TAKA,
+  CAMPAIGN_VIEW_TARGET_MAX,
+  CAMPAIGN_VIEW_TARGET_MIN,
 } from "@/convex/lib/config";
 import {
   campaignSchema,
@@ -54,6 +61,20 @@ function endOfLocalDay(value: string) {
 /** A number field's value: undefined when empty, NaN when not a number. */
 function optionalNumber(value: string) {
   return value.trim() === "" ? undefined : Number(value);
+}
+
+/** True for a whole number from min to max. */
+function inLimits(
+  value: number | undefined,
+  min: number,
+  max: number,
+): value is number {
+  return (
+    value !== undefined &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max
+  );
 }
 
 const subscribeToNothing = () => () => {};
@@ -111,7 +132,12 @@ export function CampaignForm() {
 
   const brief = briefs?.find((item) => item._id === briefId);
   const num = (field: NumberField) => optionalNumber(numbers[field]);
-  const viewTarget = hasTarget ? num("viewTarget") : undefined;
+  // For fixed price the target only decides the bonus: hidden, and not sent,
+  // until a bonus is entered, then required. For pay per view it is optional.
+  const hasBonus = numbers.bonus.trim() !== "";
+  const viewTarget = (model === "fixed_bonus" ? hasBonus : hasTarget)
+    ? num("viewTarget")
+    : undefined;
 
   // Only the fields for the chosen model, so the server sees clean terms.
   const terms =
@@ -130,12 +156,12 @@ export function CampaignForm() {
         };
 
   const maxPrice = num("maxPrice");
+  // Only from numbers inside their limits, so the preview never shows a rate
+  // the server would reject.
   const targetRate =
     model === "pay_per_view" &&
-    maxPrice !== undefined &&
-    viewTarget !== undefined &&
-    maxPrice > 0 &&
-    viewTarget > 0
+    inLimits(maxPrice, CAMPAIGN_PRICE_MIN_TAKA, CAMPAIGN_PRICE_MAX_TAKA) &&
+    inLimits(viewTarget, CAMPAIGN_VIEW_TARGET_MIN, CAMPAIGN_VIEW_TARGET_MAX)
       ? rateFromTarget(maxPrice, viewTarget)
       : undefined;
 
@@ -145,7 +171,23 @@ export function CampaignForm() {
     bonus: "bonus" in terms ? terms.bonus : undefined,
     maxPrice: "maxPrice" in terms ? terms.maxPrice : undefined,
   });
-  const showHold = Number.isFinite(hold) && hold > 0;
+  // Fixed price is paid day by day; shown once both numbers are in range.
+  const dailyPay =
+    model === "fixed_bonus" &&
+    inLimits(
+      terms.fixedPrice,
+      CAMPAIGN_PRICE_MIN_TAKA,
+      CAMPAIGN_PRICE_MAX_TAKA,
+    ) &&
+    inLimits(terms.payDays, CAMPAIGN_PAY_DAYS_MIN, CAMPAIGN_PAY_DAYS_MAX)
+      ? terms.fixedPrice / terms.payDays
+      : undefined;
+
+  // A bonus alone is not a price: fixed price needs its fixed price first.
+  const showHold =
+    Number.isFinite(hold) &&
+    hold > 0 &&
+    (model === "pay_per_view" || terms.fixedPrice !== undefined);
 
   function setNumber(field: NumberField, value: string) {
     setNumbers((current) => ({ ...current, [field]: value }));
@@ -226,6 +268,60 @@ export function CampaignForm() {
     );
   }
 
+  // Pay per view only, under the rate, which a target replaces.
+  const targetBlock = (
+    <div>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1">
+        <input
+          checked={hasTarget}
+          className="accent-primary mt-1 size-4 shrink-0"
+          onChange={(event) => setHasTarget(event.target.checked)}
+          type="checkbox"
+        />
+        <span className="text-sm">
+          <span className="text-ink block font-medium">
+            Set a view target instead (optional)
+          </span>
+          <span className="text-ink-soft block">
+            A view target encourages more engagement with your product.
+          </span>
+        </span>
+      </label>
+      {hasTarget && numberField("viewTarget", "View target (views)")}
+      {targetRate !== undefined ? (
+        <>
+          <p className="text-ink mt-2 text-sm">
+            Rate: <Money amount={targetRate} /> per 1,000 views (worked out from
+            your target)
+          </p>
+          {targetRate > CAMPAIGN_RATE_PER_1K_MAX_TAKA && (
+            <p className="text-danger mt-1 text-sm">
+              That is more than <Money amount={CAMPAIGN_RATE_PER_1K_MAX_TAKA} />{" "}
+              per 1,000 views. Raise the target or lower the max price.
+            </p>
+          )}
+          {targetRate < CAMPAIGN_RATE_PER_1K_MIN_TAKA && (
+            <p className="text-danger mt-1 text-sm">
+              That is less than <Money amount={CAMPAIGN_RATE_PER_1K_MIN_TAKA} />{" "}
+              per 1,000 views. Lower the target or raise the max price.
+            </p>
+          )}
+        </>
+      ) : (
+        model === "pay_per_view" &&
+        hasTarget && (
+          <p className="text-ink-soft mt-2 text-sm">
+            The rate shows once the max price is{" "}
+            <Money amount={CAMPAIGN_PRICE_MIN_TAKA} /> to{" "}
+            <Money amount={CAMPAIGN_PRICE_MAX_TAKA} /> and the target is{" "}
+            {CAMPAIGN_VIEW_TARGET_MIN.toLocaleString("en-BD")} to{" "}
+            {CAMPAIGN_VIEW_TARGET_MAX.toLocaleString("en-BD")} views.
+          </p>
+        )
+      )}
+    </div>
+  );
+
   if (briefs === undefined) {
     return <p className="text-ink-soft text-sm">Loading your briefs…</p>;
   }
@@ -305,8 +401,8 @@ export function CampaignForm() {
         </fieldset>
         {numberField(
           "slots",
-          "Creators",
-          `How many creators you want, 1 to ${CAMPAIGN_MAX_SLOTS}.`,
+          "Applications",
+          `How many creators can apply, 1 to ${CAMPAIGN_MAX_SLOTS}. You can hire any of them.`,
         )}
         <label className="block">
           <span className={labelClass}>Apply by</span>
@@ -362,6 +458,12 @@ export function CampaignForm() {
               "Bonus (taka, optional)",
               "Paid once the video reaches your view target.",
             )}
+            {hasBonus &&
+              numberField(
+                "viewTarget",
+                "View target (views)",
+                "Needed for the bonus. A view target encourages more engagement with your product.",
+              )}
           </>
         ) : (
           <>
@@ -372,6 +474,7 @@ export function CampaignForm() {
             )}
             {!hasTarget &&
               numberField("ratePer1k", "Rate per 1,000 views (taka)")}
+            {targetBlock}
           </>
         )}
         {numberField(
@@ -379,31 +482,24 @@ export function CampaignForm() {
           "Pay days",
           `Days the video is paid for, ${CAMPAIGN_PAY_DAYS_MIN} to ${CAMPAIGN_PAY_DAYS_MAX}.`,
         )}
-        <div>
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1">
-            <input
-              checked={hasTarget}
-              className="accent-primary mt-1 size-4 shrink-0"
-              onChange={(event) => setHasTarget(event.target.checked)}
-              type="checkbox"
-            />
-            <span className="text-sm">
-              <span className="text-ink block font-medium">
-                Add a view target (optional)
-              </span>
-              <span className="text-ink-soft block">
-                A view target encourages more engagement with your product.
-              </span>
-            </span>
-          </label>
-          {hasTarget && numberField("viewTarget", "View target (views)")}
-          {targetRate !== undefined && (
-            <p className="text-ink mt-2 text-sm">
-              Rate: <Money amount={targetRate} /> per 1,000 views (worked out
-              from your target)
+        {dailyPay !== undefined && (
+          <div className="-mt-3 text-sm">
+            <p className="text-ink">
+              About <Money amount={Math.floor(dailyPay)} /> a day per creator,
+              before the platform fee.
             </p>
-          )}
-        </div>
+            {dailyPay < CAMPAIGN_DAILY_WARN_TAKA && (
+              <p className="text-danger mt-1">
+                That is under <Money amount={CAMPAIGN_DAILY_WARN_TAKA} /> a day.
+                Consider a fixed price of at least{" "}
+                <Money
+                  amount={CAMPAIGN_DAILY_WARN_TAKA * (terms.payDays ?? 0)}
+                />{" "}
+                or fewer pay days.
+              </p>
+            )}
+          </div>
+        )}
         {showHold && (
           <p className="border-line bg-paper rounded-2xl border p-4 text-sm">
             Each creator can earn up to <Money amount={hold} />. You pay{" "}
@@ -519,7 +615,8 @@ export function CampaignList() {
                 )}
               />
               {" per creator · "}
-              {campaign.slots} {campaign.slots === 1 ? "creator" : "creators"}
+              {campaign.slots}{" "}
+              {campaign.slots === 1 ? "application" : "applications"}
               {" · Apply by "}
               {dateFormat.format(campaign.applyBy)}
             </p>

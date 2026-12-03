@@ -1,6 +1,7 @@
 import { fetchQuery } from "convex/nextjs";
 import { redirect } from "next/navigation";
 
+import { CampaignApplicants } from "@/components/brand/CampaignApplicants";
 import { CampaignForm, CampaignList } from "@/components/brand/CampaignForm";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { api } from "@/convex/_generated/api";
@@ -34,6 +35,12 @@ export default async function CampaignsPage() {
           Your campaigns
         </h2>
         <CampaignList />
+      </section>
+      <section aria-labelledby="applicants" className="mt-10">
+        <h2 className="text-ink mb-4 text-lg font-semibold" id="applicants">
+          Applicants and invites
+        </h2>
+        <CampaignApplicants />
       </section>
     </DashboardShell>
   );

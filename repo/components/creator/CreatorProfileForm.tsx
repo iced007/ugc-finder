@@ -19,7 +19,12 @@ import {
   type Category,
   type Platform,
 } from "@/convex/lib/validation";
-import { creatorProfileSchema } from "@/lib/validation/creatorProfile";
+import {
+  PAY_MODEL_CHOICES,
+  PREFERRED_PAY_MODELS,
+  creatorProfileSchema,
+  type PreferredPayModel,
+} from "@/lib/validation/creatorProfile";
 
 type SocialAccount = {
   platform: Platform;
@@ -33,6 +38,7 @@ type FormErrors = {
   categories?: string;
   pricePerVideo?: string;
   socialAccounts?: string;
+  preferredPayModel?: string;
   socialFields: Record<number, string>;
 };
 
@@ -105,6 +111,9 @@ function ProfileFormFields({
       avgViews: String(account.avgViews),
     })),
   );
+  const [preferredPayModel, setPreferredPayModel] = useState<PreferredPayModel>(
+    profile?.preferredPayModel ?? "either",
+  );
   const [errors, setErrors] = useState<FormErrors>(initialErrors);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -122,6 +131,7 @@ function ProfileFormFields({
         followerCount: toNumber(account.followerCount),
         avgViews: toNumber(account.avgViews),
       })),
+      preferredPayModel,
     });
     const nextErrors = initialErrors();
 
@@ -150,7 +160,8 @@ function ProfileFormFields({
         field === "displayName" ||
         field === "bio" ||
         field === "categories" ||
-        field === "pricePerVideo"
+        field === "pricePerVideo" ||
+        field === "preferredPayModel"
       ) {
         nextErrors[field] ??= issue.message;
       }
@@ -268,6 +279,34 @@ function ProfileFormFields({
               </span>
             )}
           </label>
+          <fieldset>
+            <legend className="text-ink text-sm font-semibold">
+              How do you prefer to be paid on campaigns?
+            </legend>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {PREFERRED_PAY_MODELS.map((model) => (
+                <label
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-full border px-4 text-sm font-medium ${preferredPayModel === model ? "border-primary bg-primary-soft text-primary font-semibold" : "border-line bg-card text-ink-soft"}`}
+                  key={model}
+                >
+                  <input
+                    checked={preferredPayModel === model}
+                    className="accent-primary size-4"
+                    name="preferredPayModel"
+                    onChange={() => setPreferredPayModel(model)}
+                    type="radio"
+                    value={model}
+                  />
+                  {PAY_MODEL_CHOICES[model]}
+                </label>
+              ))}
+            </div>
+            {errors.preferredPayModel && (
+              <span className="text-danger mt-1 block text-sm">
+                {errors.preferredPayModel}
+              </span>
+            )}
+          </fieldset>
         </div>
       </section>
 

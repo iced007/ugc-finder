@@ -84,7 +84,7 @@ const detailsSchema = z.object({
   platforms: z
     .array(z.enum(["instagram", "facebook"]))
     .min(1, "Pick at least one platform."),
-  slots: whole("Creators", 1, CAMPAIGN_MAX_SLOTS),
+  slots: whole("Applications", 1, CAMPAIGN_MAX_SLOTS),
   // An empty date input arrives as NaN.
   applyBy: z
     .number({ error: "Choose an apply-by date." })
@@ -110,7 +110,7 @@ const termsRulesSchema = z
         issue("fixedPrice", "Set a fixed price.");
       }
       if (terms.bonus !== undefined && terms.viewTarget === undefined) {
-        issue("bonus", "A bonus needs a view target.");
+        issue("viewTarget", "Set a view target for the bonus.");
       }
       return;
     }
@@ -121,10 +121,13 @@ const termsRulesSchema = z
     }
     if (terms.viewTarget !== undefined) {
       const rate = rateFromTarget(terms.maxPrice, terms.viewTarget);
-      if (rate < CAMPAIGN_RATE_PER_1K_MIN_TAKA) {
+      if (
+        rate < CAMPAIGN_RATE_PER_1K_MIN_TAKA ||
+        rate > CAMPAIGN_RATE_PER_1K_MAX_TAKA
+      ) {
         issue(
           "viewTarget",
-          `This target gives ৳${rate} per 1,000 views. It must be at least ৳${CAMPAIGN_RATE_PER_1K_MIN_TAKA}.`,
+          `This target gives ৳${rate} per 1,000 views. It must be ৳${CAMPAIGN_RATE_PER_1K_MIN_TAKA} to ৳${CAMPAIGN_RATE_PER_1K_MAX_TAKA}.`,
         );
       }
     } else if (terms.ratePer1k === undefined) {

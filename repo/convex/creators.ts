@@ -21,6 +21,7 @@ function publicFields(profile: Doc<"creatorProfiles">) {
     })),
     // Rates and totals only; the stored counts stay private.
     trackRecord: publicTrackRecord(profile.trackRecord),
+    preferredPayModel: profile.preferredPayModel ?? ("either" as const),
   };
 }
 

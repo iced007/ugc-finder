@@ -8,6 +8,7 @@ import {
   PRICE_MIN_TAKA,
 } from "./lib/config";
 import { requireRole } from "./lib/roles";
+import { preferredPayModel } from "./schema";
 import {
   CATEGORIES,
   PLATFORMS,
@@ -38,10 +39,19 @@ export const getMine = query({
       return null;
     }
 
-    return await ctx.db
+    const profile = await ctx.db
       .query("creatorProfiles")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
       .unique();
+
+    if (profile === null) {
+      return null;
+    }
+
+    return {
+      ...profile,
+      preferredPayModel: profile.preferredPayModel ?? ("either" as const),
+    };
   },
 });
 
@@ -52,6 +62,7 @@ export const upsertMine = mutation({
     categories: v.array(v.string()),
     pricePerVideo: v.number(),
     socialAccounts: v.array(socialAccountValidator),
+    preferredPayModel: v.optional(preferredPayModel),
   },
   handler: async (ctx, args) => {
     const user = await requireRole(ctx, ["creator"]);
@@ -104,6 +115,10 @@ export const upsertMine = mutation({
       categories: args.categories,
       pricePerVideo: args.pricePerVideo,
       socialAccounts,
+      // Left out when not sent, so an update keeps the saved choice.
+      ...(args.preferredPayModel !== undefined && {
+        preferredPayModel: args.preferredPayModel,
+      }),
     };
 
     const existing = await ctx.db

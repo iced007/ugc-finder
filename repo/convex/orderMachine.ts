@@ -3,7 +3,12 @@ import type { MutationCtx } from "./_generated/server";
 import { MAX_FREE_REVISIONS } from "./lib/config";
 import { addEntry, ledgerTotals } from "./lib/ledger";
 import { notifyOrderStatus } from "./lib/notify";
-import { partialRefundSplit, splitPayout } from "./lib/orderRules";
+import {
+  campaignEarned,
+  campaignTranche,
+  partialRefundSplit,
+  splitPayout,
+} from "./lib/orderRules";
 import type { Role } from "./lib/roles";
 import { rebuildTrackRecord } from "./lib/trackRecord";
 
@@ -17,6 +22,8 @@ type Transition = {
   actors: readonly OrderActor[];
   orderTypes?: readonly Doc<"orders">["orderType"][];
   productTypes?: readonly Doc<"briefs">["productType"][];
+  // true: campaign orders only; false: direct-hire only; missing: both.
+  campaign?: boolean;
 };
 
 const POSTED_TYPES = ["post_on_page", "both"] as const;
@@ -49,9 +56,12 @@ const TRANSITIONS: readonly Transition[] = [
   { from: "revision_requested", to: "disputed", actors: ["brand"] },
   { from: "draft_submitted", to: "draft_approved", actors: ["brand", "system"] },
   { from: "draft_approved", to: "posted", actors: ["creator"] },
-  { from: "posted", to: "live_period", actors: ["brand", "system"] },
-  { from: "live_period", to: "completed", actors: ["brand", "system"] },
-  { from: "live_period", to: "removed_early", actors: ["admin"] },
+  { from: "posted", to: "live_period", actors: ["brand", "system"], campaign: false },
+  { from: "live_period", to: "completed", actors: ["brand", "system"], campaign: false },
+  { from: "live_period", to: "removed_early", actors: ["admin"], campaign: false },
+  { from: "posted", to: "live_period", actors: ["system"], campaign: true },
+  { from: "live_period", to: "completed", actors: ["system"], campaign: true },
+  { from: "live_period", to: "removed_early", actors: ["system"], campaign: true },
   { from: "delivered", to: "approved", actors: ["brand", "system"] },
   { from: "approved", to: "paid_out", actors: ["system"] },
   { from: "disputed", to: "refunded", actors: ["admin"] },
@@ -68,7 +78,12 @@ const REFUND_STATUSES: readonly OrderStatus[] = [
   "refunded",
 ];
 
-// Ledger effect of a move (tech-stack.md section 7, "Money rules").
+function isCampaignOrder(order: Doc<"orders">) {
+  return order.payModel !== undefined;
+}
+
+// Ledger effect of a move (tech-stack.md section 7, "Money rules"). Campaign
+// orders have no upfront or final split; `completed` refunds what is held.
 async function applyLedgerEffect(
   ctx: MutationCtx,
   order: Doc<"orders">,
@@ -78,10 +93,11 @@ async function applyLedgerEffect(
   const { _id: orderId, price, platformFee } = order;
   const from = order.status;
   const split = splitPayout(price, platformFee);
+  const campaign = isCampaignOrder(order);
 
   if (to === "paid_in_escrow") {
     await addEntry(ctx, orderId, "hold", price);
-  } else if (REFUND_STATUSES.includes(to)) {
+  } else if (REFUND_STATUSES.includes(to) || (campaign && to === "completed")) {
     const { remaining } = await ledgerTotals(ctx, orderId);
 
     if (from === "disputed" && refundAmount !== undefined) {
@@ -97,6 +113,8 @@ async function applyLedgerEffect(
     } else {
       await addEntry(ctx, orderId, "refund", remaining);
     }
+  } else if (campaign) {
+    // Campaign pay is written by payCampaign during the live period.
   } else if (from === "posted" && to === "live_period") {
     await addEntry(ctx, orderId, "release", split.upfrontRelease);
     await addEntry(ctx, orderId, "fee", split.upfrontFee);
@@ -130,6 +148,9 @@ export function isOpenStatus(status: OrderStatus) {
  * notifies the other side, all in the caller's mutation. Callers check that the user may act on this order.
  * Only an admin moves an order out of `disputed`; that revision is not limited
  * by the free count, and `refundAmount` makes that refund a partial one.
+ * Rows marked `campaign` apply only to campaign orders (`payModel` set), or
+ * only to direct-hire orders: `system` alone moves a campaign order from
+ * `posted` and `live_period`, with no upfront or final split.
  */
 export async function transition(
   ctx: MutationCtx,
@@ -152,7 +173,13 @@ export async function transition(
 
   const from = order.status;
   const rejected = `This order can't move from ${from} to ${to}.`;
-  const row = TRANSITIONS.find((t) => t.from === from && t.to === to);
+  const campaign = isCampaignOrder(order);
+  const row = TRANSITIONS.find(
+    (t) =>
+      t.from === from &&
+      t.to === to &&
+      (t.campaign === undefined || t.campaign === campaign),
+  );
 
   if (
     row === undefined ||
@@ -186,4 +213,56 @@ export async function transition(
     await rebuildTrackRecord(ctx, order.creatorId);
   }
   await notifyOrderStatus(ctx, order, to, actor);
+}
+
+/**
+ * Pays a `live_period` campaign order what its `api` post has earned so far,
+ * less what the ledger already shows as paid (`release + fee`). Safe to call
+ * again: it writes nothing when nothing new is earned. Writes no `orderEvents`
+ * row. See docs/v2/tech-stack.md section 7, "Earning in the live period".
+ */
+export async function payCampaign(ctx: MutationCtx, orderId: Id<"orders">) {
+  const order = await ctx.db.get("orders", orderId);
+
+  if (
+    order === null ||
+    order.status !== "live_period" ||
+    order.payModel === undefined ||
+    order.terms === undefined
+  ) {
+    throw new Error("Only a live campaign order can be paid.");
+  }
+
+  const post = await ctx.db
+    .query("posts")
+    .withIndex("by_order", (q) => q.eq("orderId", orderId))
+    .filter((q) => q.eq(q.field("source"), "api"))
+    .first();
+
+  if (post === null) {
+    throw new Error("This campaign order has no linked post.");
+  }
+
+  const earned = campaignEarned(order.payModel, order.terms, {
+    postedAt: post.postedAt,
+    liveUntil:
+      post.liveUntil ??
+      post.postedAt + order.terms.payDays * 24 * 60 * 60 * 1000,
+    lastSeenAt: post.lastSeenAt ?? post.postedAt,
+    views: post.views ?? 0,
+  });
+  const { released, fees } = await ledgerTotals(ctx, orderId);
+  const paid = Math.max(0, earned - (released + fees));
+
+  if (paid > 0) {
+    const { release, fee } = campaignTranche(
+      paid,
+      order.price,
+      order.platformFee,
+    );
+    await addEntry(ctx, orderId, "release", release);
+    await addEntry(ctx, orderId, "fee", fee);
+  }
+
+  return { earned, paid };
 }

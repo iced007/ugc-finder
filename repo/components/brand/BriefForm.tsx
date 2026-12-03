@@ -7,6 +7,7 @@ import { FormEvent, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { api } from "@/convex/_generated/api";
+import { CATEGORIES } from "@/convex/lib/validation";
 import {
   BRIEF_TEMPLATES,
   type BriefTemplateId,
@@ -67,6 +68,7 @@ export function BriefForm() {
   });
   const [templateId, setTemplateId] = useState<BriefTemplateId>();
   const [productType, setProductType] = useState<ProductType>("none");
+  const [category, setCategory] = useState("");
   const [declaredValue, setDeclaredValue] = useState("");
   const [links, setLinks] = useState<{ id: number; url: string }[]>([]);
   const [nextLinkId, setNextLinkId] = useState(0);
@@ -111,6 +113,7 @@ export function BriefForm() {
       referenceLinks: links.map((link) => link.url),
       deadline: endOfLocalDay(deadline),
       templateId,
+      category,
       productType,
       declaredValue: needsDeclaredValue(productType)
         ? Number(declaredValue)
@@ -185,6 +188,22 @@ export function BriefForm() {
         </fieldset>
         {textField("title", "Title")}
         {textField("product", "Product")}
+        <label className="block">
+          <span className={labelClass}>Category</span>
+          <select
+            className={`mt-2 min-w-0 ${inputClass}`}
+            onChange={(event) => setCategory(event.target.value)}
+            value={category}
+          >
+            <option value="">Choose a category</option>
+            {CATEGORIES.map((item) => (
+              <option key={item} value={item}>
+                {item.charAt(0).toUpperCase() + item.slice(1)}
+              </option>
+            ))}
+          </select>
+          <FieldError message={errors.category} />
+        </label>
         {textField("goals", "Goals", true)}
         {textField("tone", "Tone")}
         {textField("requirements", "Requirements", true)}

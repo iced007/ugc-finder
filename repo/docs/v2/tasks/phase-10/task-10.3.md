@@ -16,7 +16,7 @@
   - "Either" (the default).
 - Public profile and directory cards: a small label "Prefers: Fixed price + bonus", "Prefers: Pay per view" or "Open to either".
 
-**Files:** convex/schema.ts, convex/creatorProfiles.ts, convex/creatorProfiles.test.ts, convex/creators.ts, lib/validation/creatorProfile.ts, components/creator/CreatorProfileForm.tsx, app/creators/[profileId]/page.tsx, docs/v2/STATUS.md
+**Files:** convex/schema.ts, convex/creatorProfiles.ts, convex/creatorProfiles.test.ts, convex/creators.ts, lib/validation/creatorProfile.ts, components/creator/CreatorProfileForm.tsx, app/creators/[profileId]/page.tsx, app/creators/page.tsx, docs/v2/STATUS.md
 **Data:** `creatorProfiles.preferredPayModel?` (new, optional, so old rows stay valid)
 **Config:** none
 **Allowed new dependencies:** none

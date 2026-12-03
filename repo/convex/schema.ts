@@ -46,6 +46,13 @@ export const payModel = v.union(
   v.literal("pay_per_view"),
 );
 
+// A creator's preferred campaign pay model (10.3). Missing means "either".
+export const preferredPayModel = v.union(
+  v.literal("fixed_bonus"),
+  v.literal("pay_per_view"),
+  v.literal("either"),
+);
+
 // Whole taka and whole views. Checked by checkTerms in lib/campaignTerms.ts.
 export const campaignTerms = v.object({
   payDays: v.number(),
@@ -95,6 +102,8 @@ export default defineSchema({
         ratingSum: v.number(),
       }),
     ),
+    // Missing means "either" (10.3).
+    preferredPayModel: v.optional(preferredPayModel),
   })
     .index("by_user", ["userId"])
     .index("by_approved", ["approvedByAdmin"])
@@ -147,6 +156,8 @@ export default defineSchema({
       v.literal("return_required"),
     ),
     declaredValue: v.optional(v.number()),
+    // Shown on open campaign cards (10.4, owner decision 2026-12-03).
+    category: v.optional(v.string()),
   }).index("by_brand", ["brandId"]),
   orders: defineTable({
     briefId: v.id("briefs"),
@@ -164,11 +175,17 @@ export default defineSchema({
     deliveryDeadline: v.optional(v.number()),
     autoApproveAt: v.optional(v.number()),
     revisionsUsed: v.number(),
+    // Campaign orders (10.5). Missing payModel means a direct-hire order;
+    // terms are copied at creation and never edited.
+    campaignId: v.optional(v.id("campaigns")),
+    payModel: v.optional(payModel),
+    terms: v.optional(campaignTerms),
   })
     .index("by_brand", ["brandId"])
     .index("by_creator", ["creatorId"])
     .index("by_status", ["status"])
-    .index("by_brief", ["briefId"]),
+    .index("by_brief", ["briefId"])
+    .index("by_campaign", ["campaignId"]),
   campaigns: defineTable({
     brandId: v.id("users"),
     briefId: v.id("briefs"),
@@ -187,6 +204,25 @@ export default defineSchema({
   })
     .index("by_brand", ["brandId"])
     .index("by_status_and_applyBy", ["status", "applyBy"]),
+  // A creator's application to an open campaign (10.4).
+  applications: defineTable({
+    campaignId: v.id("campaigns"),
+    creatorId: v.id("users"),
+    pitch: v.string(),
+    sampleId: v.optional(v.id("sampleVideos")),
+    status: v.union(
+      v.literal("applied"),
+      v.literal("accepted"),
+      v.literal("rejected"),
+      v.literal("withdrawn"),
+    ),
+    rejectNote: v.optional(v.string()),
+    orderId: v.optional(v.id("orders")),
+    createdAt: v.number(),
+  })
+    .index("by_campaign", ["campaignId"])
+    .index("by_creator", ["creatorId"])
+    .index("by_campaign_and_creator", ["campaignId", "creatorId"]),
   orderEvents: defineTable({
     orderId: v.id("orders"),
     from: orderStatus,
@@ -300,9 +336,20 @@ export default defineSchema({
     ),
     removalRejectReason: v.optional(v.string()),
     removalReviewedAt: v.optional(v.number()),
+    // Campaign posts (10.6). Missing source means "manual". For an "api" post
+    // postUrl is the media permalink and proofKeys is [].
+    source: v.optional(v.union(v.literal("manual"), v.literal("api"))),
+    mediaExternalId: v.optional(v.string()),
+    // Never goes down.
+    views: v.optional(v.number()),
+    lastSeenAt: v.optional(v.number()),
+    missingChecks: v.optional(v.number()),
+    nextCheckAt: v.optional(v.number()),
+    aftercareUntil: v.optional(v.number()),
   })
     .index("by_order", ["orderId"])
-    .index("by_removalStatus", ["removalStatus"]),
+    .index("by_removalStatus", ["removalStatus"])
+    .index("by_nextCheckAt", ["nextCheckAt"]),
   // Notes between an order's brand and creator.
   messages: defineTable({
     orderId: v.id("orders"),

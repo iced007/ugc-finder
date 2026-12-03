@@ -82,7 +82,7 @@ export const create = mutation({
       args.slots >= 1 &&
       args.slots <= CAMPAIGN_MAX_SLOTS
     )) {
-      throw new Error(`Creators must be 1 to ${CAMPAIGN_MAX_SLOTS}.`);
+      throw new Error(`Applications must be 1 to ${CAMPAIGN_MAX_SLOTS}.`);
     }
 
     const now = Date.now();

@@ -9,7 +9,7 @@ import {
   DECLARED_VALUE_MAX_TAKA,
   MAX_REFERENCE_LINKS,
 } from "@/convex/lib/config";
-import { assertHttpsUrl } from "@/convex/lib/validation";
+import { assertHttpsUrl, CATEGORIES } from "@/convex/lib/validation";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -83,6 +83,7 @@ export const briefSchema = z
         "Unknown template.",
       )
       .optional(),
+    category: z.enum(CATEGORIES, { error: "Choose a category." }),
     productType: z.enum(
       PRODUCT_TYPES.map((type) => type.id),
       { error: "Choose a product type." },

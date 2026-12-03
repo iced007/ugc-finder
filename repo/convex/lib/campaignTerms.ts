@@ -82,9 +82,12 @@ export function checkTerms(
 
   if (viewTarget !== undefined) {
     const ratePer1k = Math.floor((maxPrice * 1000) / viewTarget);
-    if (ratePer1k < CAMPAIGN_RATE_PER_1K_MIN_TAKA) {
+    if (
+      ratePer1k < CAMPAIGN_RATE_PER_1K_MIN_TAKA ||
+      ratePer1k > CAMPAIGN_RATE_PER_1K_MAX_TAKA
+    ) {
       throw new Error(
-        `The max price and view target give ৳${ratePer1k} per 1,000 views. It must be at least ৳${CAMPAIGN_RATE_PER_1K_MIN_TAKA}.`,
+        `The max price and view target give ৳${ratePer1k} per 1,000 views. It must be ৳${CAMPAIGN_RATE_PER_1K_MIN_TAKA} to ৳${CAMPAIGN_RATE_PER_1K_MAX_TAKA}.`,
       );
     }
     return { payDays, viewTarget, maxPrice, ratePer1k };

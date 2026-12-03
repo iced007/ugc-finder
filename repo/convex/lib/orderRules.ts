@@ -62,3 +62,68 @@ export function deliveryDeadlineFrom(briefDeadline: number, startAt: number) {
     startAt + MIN_DELIVERY_DAYS * 24 * 60 * 60 * 1000,
   );
 }
+
+type CampaignPayModel = "fixed_bonus" | "pay_per_view";
+
+type CampaignTerms = {
+  payDays: number;
+  viewTarget?: number;
+  fixedPrice?: number;
+  bonus?: number;
+  maxPrice?: number;
+  ratePer1k?: number;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The whole-taka gross a campaign order has earned so far.
+ * See docs/v2/tech-stack.md section 7, "Earning in the live period".
+ */
+export function campaignEarned(
+  payModel: CampaignPayModel,
+  terms: CampaignTerms,
+  post: {
+    postedAt: number;
+    liveUntil: number;
+    lastSeenAt: number;
+    views: number;
+  },
+) {
+  const reachedTarget =
+    terms.viewTarget !== undefined && post.views >= terms.viewTarget;
+
+  if (payModel === "pay_per_view") {
+    const maxPrice = terms.maxPrice ?? 0;
+
+    if (reachedTarget) {
+      return maxPrice;
+    }
+    return Math.min(
+      maxPrice,
+      Math.floor((post.views * (terms.ratePer1k ?? 0)) / 1000),
+    );
+  }
+
+  const end = Math.min(post.lastSeenAt, post.liveUntil);
+  const daysLive = Math.min(
+    terms.payDays,
+    Math.max(0, Math.floor((end - post.postedAt) / DAY_MS)),
+  );
+  const fixed = Math.floor(
+    ((terms.fixedPrice ?? 0) * daysLive) / terms.payDays,
+  );
+
+  return fixed + (reachedTarget ? (terms.bonus ?? 0) : 0);
+}
+
+/** One campaign payment's release and fee out of `gross`. */
+export function campaignTranche(
+  gross: number,
+  price: number,
+  platformFee: number,
+) {
+  const fee = Math.round((gross * platformFee) / price);
+
+  return { release: gross - fee, fee };
+}

@@ -29,6 +29,9 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
       ? [{ href: "/creator/orders", label: "Orders" }]
       : []),
     ...(role === "creator"
+      ? [{ href: "/creator/campaigns", label: "Campaigns" }]
+      : []),
+    ...(role === "creator"
       ? [{ href: "/creator/earnings", label: "Earnings" }]
       : []),
     ...(role === "brand" ? [{ href: "/brand/briefs", label: "Briefs" }] : []),

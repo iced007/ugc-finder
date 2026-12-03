@@ -105,6 +105,21 @@ describe("campaigns", () => {
         defaultTerms: { payDays: 14, maxPrice: 5000 },
       }),
     ).rejects.toThrow("Set a rate per 1,000 views or a view target.");
+
+    // ৳100,000 at 1,000 views gives ৳100,000 per 1,000, over the ৳1,000 cap.
+    await expect(
+      brand.mutation(api.campaigns.create, {
+        ...base,
+        defaultTerms: { payDays: 14, maxPrice: 100000, viewTarget: 1000 },
+      }),
+    ).rejects.toThrow("It must be ৳10 to ৳1000.");
+    // Exactly at the cap is allowed: ৳1,000 at 1,000 views.
+    await expect(
+      brand.mutation(api.campaigns.create, {
+        ...base,
+        defaultTerms: { payDays: 14, maxPrice: 1000, viewTarget: 1000 },
+      }),
+    ).resolves.toBeDefined();
   });
 
   test.each([
@@ -118,8 +133,8 @@ describe("campaigns", () => {
       { defaultTerms: { payDays: 61, fixedPrice: 7000 } },
       "Pay days must be",
     ],
-    ["zero slots", { slots: 0 }, "Creators must be 1 to 20."],
-    ["too many slots", { slots: 21 }, "Creators must be 1 to 20."],
+    ["zero slots", { slots: 0 }, "Applications must be 1 to 20."],
+    ["too many slots", { slots: 21 }, "Applications must be 1 to 20."],
     [
       "a low price",
       { defaultTerms: { payDays: 14, fixedPrice: 499 } },

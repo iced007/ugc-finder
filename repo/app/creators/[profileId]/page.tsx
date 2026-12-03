@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/States";
 import { Header } from "@/components/landing/Header";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
+import { preferredPayModelLabel } from "@/lib/validation/creatorProfile";
 
 type Props = { params: Promise<{ profileId: string }> };
 
@@ -70,6 +71,9 @@ export default async function CreatorPage({ params }: Props) {
             ))}
           </ul>
           <TrackRecord record={creator.trackRecord} />
+          <p className="bg-primary-soft text-primary rounded-full px-3 py-1 text-sm font-medium">
+            {preferredPayModelLabel(creator.preferredPayModel)}
+          </p>
           <p className="text-ink-soft whitespace-pre-line">{creator.bio}</p>
           <p className="text-lg font-semibold">
             <Money amount={creator.pricePerVideo} /> per video

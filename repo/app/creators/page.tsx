@@ -15,6 +15,7 @@ import { Money } from "@/components/ui/Money";
 import { EmptyState, LoadingState } from "@/components/ui/States";
 import { Header } from "@/components/landing/Header";
 import { api } from "@/convex/_generated/api";
+import { preferredPayModelLabel } from "@/lib/validation/creatorProfile";
 
 type Filters = ReturnType<typeof readFilters>;
 
@@ -91,6 +92,9 @@ function ResultsPage({
               </p>
             ) : null}
             <TrackRecord compact record={creator.trackRecord} />
+            <p className="text-primary mt-2 text-sm font-medium">
+              {preferredPayModelLabel(creator.preferredPayModel)}
+            </p>
           </Card>
         );
       })}

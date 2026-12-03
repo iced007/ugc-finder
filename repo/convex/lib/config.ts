@@ -106,3 +106,12 @@ export const CAMPAIGN_VIEW_TARGET_MIN = 1000;
 export const CAMPAIGN_VIEW_TARGET_MAX = 10000000;
 export const CAMPAIGN_RATE_PER_1K_MIN_TAKA = 10;
 export const CAMPAIGN_RATE_PER_1K_MAX_TAKA = 1000;
+// Fixed price campaigns: the form warns (but allows saving) when the fixed
+// price pays less than this per pay day, before the platform fee.
+export const CAMPAIGN_DAILY_WARN_TAKA = 10;
+
+// Applications (10.4): open campaigns per page for creators, applications per
+// creator in any 24 hours, and the pitch length.
+export const CAMPAIGN_PAGE_SIZE = 12;
+export const MAX_APPLICATIONS_PER_DAY = 10;
+export const APPLICATION_PITCH_MAX_CHARS = 500;

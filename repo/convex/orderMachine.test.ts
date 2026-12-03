@@ -22,6 +22,8 @@ type Setup = {
   orderType?: OrderType;
   productType?: ProductType;
   revisionsUsed?: number;
+  // A campaign order (payModel and terms set).
+  campaign?: boolean;
 };
 
 // Written out from tech-stack.md section 7, not imported, so a wrong or missing
@@ -74,6 +76,7 @@ async function createOrder({
   orderType = "post_on_page",
   productType = "none",
   revisionsUsed = 0,
+  campaign = false,
 }: Setup) {
   const t = convexTest(schema, modules);
   const orderId = await t.run(async (ctx) => {
@@ -99,6 +102,10 @@ async function createOrder({
       platformFee: 200,
       status,
       revisionsUsed,
+      ...(campaign && {
+        payModel: "fixed_bonus" as const,
+        terms: { payDays: 14, fixedPrice: 1000 },
+      }),
     });
     // Orders past checkout hold their price, as the ledger would after 4.4.
     if (status !== "draft" && status !== "awaiting_payment") {
@@ -316,5 +323,46 @@ describe("order state machine", () => {
     await move("in_progress", "creator", fields);
 
     expect(await order()).toMatchObject({ status: "in_progress", ...fields });
+  });
+
+  test.each<[OrderStatus, OrderStatus]>([
+    ["posted", "live_period"],
+    ["live_period", "completed"],
+    ["live_period", "removed_early"],
+  ])("only system moves a campaign order from %s to %s", async (from, to) => {
+    for (const actor of ["brand", "creator", "admin"] as const) {
+      await expectRejected({ status: from, campaign: true }, to, actor);
+    }
+
+    const { move, order, events } = await createOrder({
+      status: from,
+      campaign: true,
+    });
+    await move(to, "system");
+
+    expect((await order())?.status).toBe(to);
+    expect(await events()).toMatchObject([{ from, to, actor: "system" }]);
+  });
+
+  test("system cannot remove a direct-hire post with the campaign row", async () => {
+    await expectRejected({ status: "live_period" }, "removed_early", "system");
+  });
+
+  test("a campaign order has no upfront or final split", async () => {
+    const { move, totals } = await createOrder({
+      status: "posted",
+      campaign: true,
+    });
+
+    await move("live_period", "system");
+    expect(await totals()).toMatchObject({ released: 0, fees: 0 });
+
+    await move("completed", "system");
+    expect(await totals()).toMatchObject({
+      released: 0,
+      fees: 0,
+      refunded: 1000,
+      remaining: 0,
+    });
   });
 });

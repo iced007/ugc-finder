@@ -9,9 +9,11 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as applications from "../applications.js";
 import type * as auth from "../auth.js";
 import type * as brandProfiles from "../brandProfiles.js";
 import type * as briefs from "../briefs.js";
+import type * as campaignOrders from "../campaignOrders.js";
 import type * as campaigns from "../campaigns.js";
 import type * as creatorProfiles from "../creatorProfiles.js";
 import type * as creators from "../creators.js";
@@ -54,9 +56,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  applications: typeof applications;
   auth: typeof auth;
   brandProfiles: typeof brandProfiles;
   briefs: typeof briefs;
+  campaignOrders: typeof campaignOrders;
   campaigns: typeof campaigns;
   creatorProfiles: typeof creatorProfiles;
   creators: typeof creators;

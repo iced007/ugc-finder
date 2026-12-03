@@ -2,6 +2,17 @@
 
 Known gaps that are deliberate for now, with the reason and a way to close each one. Bugs go in [known-issues.md](known-issues.md).
 
+## Reminder: recheck the campaign pay methods
+
+**What:** Before campaigns go to real users, recheck both pay models (`fixed_bonus` and `pay_per_view`) against tech-stack.md section 7, "Campaign orders", and the campaign form (`components/brand/CampaignForm.tsx`, `convex/lib/campaignTerms.ts`).
+
+**Check:**
+- Whether brands should still type a pay-per-view rate, or the rate should always be worked out from the max price and an optional target (open since 2026-12-03).
+- The ৳1,000 cap on a rate worked out from a target (`CAMPAIGN_RATE_PER_1K_MAX_TAKA`).
+- The fixed price's per-day warning under ৳10 (`CAMPAIGN_DAILY_WARN_TAKA`): warning only for now, not a server rule.
+- A bonus requires a view target; for fixed price the target only decides the bonus.
+- tech-stack.md sections 4 and 5 still lack these 2026-12-03 decisions.
+
 ## L.1 Courier tracking is not checked automatically
 
 **What:** Shipment progress (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`) comes only from the brand, through `updateStage` in `convex/shipments.ts`. The app does not check Pathao, Steadfast or RedX when the brand taps "Delivered". It also does not sync with them on a schedule. Both sides get a link to the courier's official tracking page (`COURIERS` in `convex/lib/couriers.ts`), and nothing more.

@@ -12,7 +12,7 @@ import {
   MAX_REFERENCE_LINKS,
 } from "./lib/config";
 import { requireRole } from "./lib/roles";
-import { assertHttpsUrl } from "./lib/validation";
+import { assertHttpsUrl, CATEGORIES } from "./lib/validation";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -55,9 +55,18 @@ export const create = mutation({
       v.literal("return_required"),
     ),
     declaredValue: v.optional(v.number()),
+    // Optional so older callers still work; the brief form always sends it.
+    category: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await requireRole(ctx, ["brand"]);
+
+    if (
+      args.category !== undefined &&
+      !(CATEGORIES as readonly string[]).includes(args.category)
+    ) {
+      throw new Error("Choose a category.");
+    }
 
     const profile = await ctx.db
       .query("brandProfiles")

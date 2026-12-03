@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Money } from "@/components/ui/Money";
 import { StatusChip } from "@/components/ui/StatusChip";
 import type { Id } from "@/convex/_generated/dataModel";
+import { CAMPAIGN_CREATOR_TERMS } from "@/lib/campaignText";
 import {
   SIMULATED_PAYMENT_NOTE,
   STATUS_LABELS,
@@ -56,6 +57,11 @@ const FROM_POSTING: string[] = [
   "removed_early",
 ];
 
+const PAY_MODEL_LABELS = {
+  fixed_bonus: "Fixed price",
+  pay_per_view: "Pay per view",
+};
+
 const cardClass =
   "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
 
@@ -71,6 +77,8 @@ function errorMessage(error: unknown, fallback: string) {
 
 export function CreatorOrderView({ orderId }: { orderId: string }) {
   const order = useQuery(api.orders.getMine, { orderId });
+  // Campaign orders only (10.5); null for a direct-hire order.
+  const offer = useQuery(api.campaignOrders.getOffer, { orderId });
   const accept = useMutation(api.orders.accept);
   const decline = useMutation(api.orders.decline);
 
@@ -180,6 +188,65 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
 
       <OrderTimeline orderId={orderId} status={order.status} />
       {order.status !== "draft" && <OrderNotes orderId={id} viewer="creator" />}
+
+      {offer && (
+        <section className={`${cardClass} [overflow-wrap:anywhere]`}>
+          <h2 className="text-ink text-base font-semibold">
+            Campaign offer: {offer.campaignTitle}
+          </h2>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-ink-soft">Pay model</dt>
+            <dd>{PAY_MODEL_LABELS[offer.payModel]}</dd>
+            <dt className="text-ink-soft">Pay days</dt>
+            <dd>{offer.terms.payDays}</dd>
+            {offer.terms.fixedPrice !== undefined && (
+              <>
+                <dt className="text-ink-soft">Fixed price</dt>
+                <dd>
+                  <Money amount={offer.terms.fixedPrice} />
+                </dd>
+              </>
+            )}
+            {offer.terms.bonus !== undefined && (
+              <>
+                <dt className="text-ink-soft">Bonus</dt>
+                <dd>
+                  <Money amount={offer.terms.bonus} />
+                </dd>
+              </>
+            )}
+            {offer.terms.maxPrice !== undefined && (
+              <>
+                <dt className="text-ink-soft">Max price</dt>
+                <dd>
+                  <Money amount={offer.terms.maxPrice} />
+                </dd>
+              </>
+            )}
+            {offer.terms.ratePer1k !== undefined && (
+              <>
+                <dt className="text-ink-soft">Per 1,000 views</dt>
+                <dd>
+                  <Money amount={offer.terms.ratePer1k} />
+                </dd>
+              </>
+            )}
+            {offer.terms.viewTarget !== undefined && (
+              <>
+                <dt className="text-ink-soft">View target</dt>
+                <dd>{offer.terms.viewTarget.toLocaleString("en-GB")} views</dd>
+              </>
+            )}
+            <dt className="text-ink-soft">Maximum earning</dt>
+            <dd>
+              <Money amount={offer.maxEarning} /> before the platform fee
+            </dd>
+          </dl>
+          <p className="bg-pending-soft text-pending mt-3 rounded-(--radius-control) p-3 text-sm">
+            {CAMPAIGN_CREATOR_TERMS}
+          </p>
+        </section>
+      )}
 
       {order.status === "paid_in_escrow" ? (
         <section className={`${cardClass} space-y-4`}>

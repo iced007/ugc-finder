@@ -29,6 +29,28 @@ export const socialAccountSchema = z.object({
   avgViews: wholeNumber("Average views"),
 });
 
+// Same literals as `preferredPayModel` in convex/schema.ts (10.3).
+export const PREFERRED_PAY_MODELS = [
+  "fixed_bonus",
+  "pay_per_view",
+  "either",
+] as const;
+export type PreferredPayModel = (typeof PREFERRED_PAY_MODELS)[number];
+
+/** The form's option text for each pay model. */
+export const PAY_MODEL_CHOICES: Record<PreferredPayModel, string> = {
+  fixed_bonus: "Fixed price + bonus",
+  pay_per_view: "Pay per view",
+  either: "Either",
+};
+
+/** The small label brands see on the profile and directory cards. */
+export function preferredPayModelLabel(model: PreferredPayModel) {
+  return model === "either"
+    ? "Open to either"
+    : `Prefers: ${PAY_MODEL_CHOICES[model]}`;
+}
+
 export const creatorProfileSchema = z.object({
   displayName: z
     .string()
@@ -51,6 +73,9 @@ export const creatorProfileSchema = z.object({
   socialAccounts: z
     .array(socialAccountSchema)
     .max(MAX_SOCIAL_ACCOUNTS, `Add up to ${MAX_SOCIAL_ACCOUNTS} accounts.`),
+  preferredPayModel: z.enum(PREFERRED_PAY_MODELS, {
+    error: "Choose how you prefer to be paid.",
+  }),
 });
 
 export type CreatorProfileInput = z.infer<typeof creatorProfileSchema>;
