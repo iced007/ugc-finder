@@ -59,9 +59,9 @@ export const PAY_MODEL_CHOICES: Record<PreferredPayModel, string> = {
 
 /** The small label brands see on the profile and directory cards. */
 export function preferredPayModelLabel(model: PreferredPayModel) {
-  return model === "either"
-    ? "Open to either"
-    : `Prefers: ${PAY_MODEL_CHOICES[model]}`;
+  return `Preferred pay model: ${
+    model === "either" ? "Open to either" : PAY_MODEL_CHOICES[model]
+  }`;
 }
 
 export const creatorProfileSchema = z.object({
