@@ -1,0 +1,16 @@
+---
+# cPanel Git deployment for JORA.
+# Repo is cloned at /home/smartco1/repositories/ugc-finder; the Next.js app lives in its repo/ folder.
+# The Node.js app (cPanel > Setup Node.js App) must use:
+#   Application root:   jora-app
+#   Startup file:       server.js
+#   Node.js version:    20 or newer
+# Put .env.production (NEXT_PUBLIC_CONVEX_URL etc.) in /home/smartco1/jora-app by hand; deploys never touch it.
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/smartco1/jora-app
+    - export NODEENV=/home/smartco1/nodevenv/jora-app/20/bin/activate
+    - mkdir -p $DEPLOYPATH
+    - /bin/rsync -a --delete --exclude '.git' --exclude 'node_modules' --exclude '.next' --exclude '.env*' --exclude 'tmp' ./repo/ $DEPLOYPATH/
+    - cd $DEPLOYPATH && source $NODEENV && npm ci && npm run build
+    - mkdir -p $DEPLOYPATH/tmp && touch $DEPLOYPATH/tmp/restart.txt
