@@ -1,0 +1,16 @@
+---
+# cPanel Git deployment for JORA.
+# cPanel tracks the `deploy` branch, which GitHub Actions (.github/workflows/build-cpanel.yml)
+# fills with a ready-to-run Next.js standalone build. The server never builds; it only copies and restarts.
+# Node.js app (cPanel > Setup Node.js App): root jora-app, startup file server.js, URL jora.bd.
+# node_modules in the app root is cPanel's symlink into the Node virtualenv, so files are copied into it.
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/smartco1/jora-app
+    - mkdir -p $DEPLOYPATH/node_modules $DEPLOYPATH/tmp
+    - /bin/rm -rf $DEPLOYPATH/.next
+    - /bin/cp -R ./.next $DEPLOYPATH/
+    - /bin/cp -R ./node_modules/. $DEPLOYPATH/node_modules/
+    - /bin/cp ./server.js ./package.json $DEPLOYPATH/
+    - if [ -d ./public ]; then /bin/cp -R ./public $DEPLOYPATH/; fi
+    - touch $DEPLOYPATH/tmp/restart.txt

@@ -1,0 +1,10 @@
+:HL["/_next/static/chunks/0q6rr_7031ip0.css","style"]
+:HL["/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/fe077642404ed562-s.p.3eswb6t44uyhi.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+3:[["children",{"s":"__PAGE__","h":8354}]]
+2:[["children",{"s":"briefs","h":8290,"c":"$Q3"}]]
+1:[["children",{"s":"brand","h":8290,"c":"$Q2"}]]
+0:{"b":"ZgkBO1-XpUgWVWUUs4bKr","t":{"t":{"s":"","h":8274,"c":"$Q1"}}}
