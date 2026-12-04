@@ -44,5 +44,8 @@ next-env.d.ts
 #folders
 docs/v1/
 CODEX-WORKFLOW.md
-docs/v2/tasks/bugfix-01.md
+docs/v2/tasks/bugfix-*.md
+docs/v2/tasks/fixes-*.md
+docs/v2/tasks/timers-*.md
+docs/v2/tasks/flow-01.md
 grant-form.md
