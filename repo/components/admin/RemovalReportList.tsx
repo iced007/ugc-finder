@@ -12,6 +12,7 @@ import { Money } from "@/components/ui/Money";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
+import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
 type Report = NonNullable<
   FunctionReturnType<typeof api.posts.listRemovalReports>
@@ -165,8 +166,8 @@ function Decision({ orderId, held }: { orderId: Id<"orders">; held: number }) {
     <div className="border-line space-y-3 border-t pt-4">
       {step === "approve" && (
         <p className="text-ink text-sm">
-          Refunds {amount} to the brand and ends the order. This can&apos;t be
-          undone.
+          Returns everything still on hold ({amount}) to the brand and ends the
+          order. This can&apos;t be undone.
         </p>
       )}
       {step === "reject" && (
@@ -197,7 +198,7 @@ function Decision({ orderId, held }: { orderId: Id<"orders">; held: number }) {
               onClick={() => show("approve")}
               type="button"
             >
-              Approve and refund {amount}
+              Approve and return {amount}
             </button>
             <button
               className={dangerButton}
@@ -254,7 +255,7 @@ function ReportCard({ report }: { report: Report }) {
       <div>
         <h2 className="text-lg font-semibold">{report.title}</h2>
         <div className="mt-1">
-          <StatusChip tone="attention">Removal reported</StatusChip>
+          <StatusChip tone="attention">Problem reported</StatusChip>
         </div>
         <p className="text-ink-soft text-sm">
           Brand: {report.businessName || "Unknown"} · Creator:{" "}
@@ -273,7 +274,12 @@ function ReportCard({ report }: { report: Report }) {
         {(
           [
             ["Posted", when(report.postedAt)],
-            ["Live until", when(report.liveUntil)],
+            [
+              "Live until",
+              report.liveUntil === undefined
+                ? "Not live yet (first part not paid)"
+                : when(report.liveUntil),
+            ],
             ["Reported", when(report.removedAt)],
             ["On hold", <Money amount={report.held} key="held" />],
           ] as [string, ReactNode][]
@@ -284,10 +290,11 @@ function ReportCard({ report }: { report: Report }) {
           </div>
         ))}
       </dl>
+      <p className="text-ink-soft text-xs">{SIMULATED_PAYMENT_NOTE}</p>
       <Screenshots
         count={report.removalCount}
         kind="removal"
-        label="removal screenshots"
+        label="report screenshots"
         orderId={report.orderId}
       />
       <Screenshots
@@ -307,7 +314,10 @@ function ReportCard({ report }: { report: Report }) {
   );
 }
 
-/** Removal reports waiting for an admin, oldest first. */
+/**
+ * Post reports (missing, wrong or removed posts) waiting for an admin, oldest
+ * first. A report can come before the live period, so `liveUntil` may be unset.
+ */
 export function RemovalReportList() {
   const reports = useQuery(api.posts.listRemovalReports);
 
@@ -317,14 +327,14 @@ export function RemovalReportList() {
   if (reports === null) {
     return (
       <p className="text-ink-soft text-sm">
-        Sign in as an admin to see removal reports.
+        Sign in as an admin to see post reports.
       </p>
     );
   }
   if (reports.length === 0) {
     return (
       <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
-        No removal reports waiting
+        No post reports waiting
       </p>
     );
   }

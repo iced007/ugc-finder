@@ -1,17 +1,19 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { z } from "zod";
 
 import { SuggestedCreators } from "@/components/brand/SuggestedCreators";
 import { RankBadge } from "@/components/creator/RankBadge";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
+import { DIRECTORY_PAGE_SIZE, ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
+import { userMessage } from "@/lib/userError";
 
 type Campaign = Doc<"campaigns">;
 type PayModel = Campaign["defaultPayModel"];
@@ -42,16 +44,6 @@ const inputClass =
 const labelClass = "block text-sm font-semibold";
 const cardClass =
   "border-line bg-card min-w-0 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere]";
-
-/** The thrown message without the Convex request details around it. */
-function errorMessage(error: unknown, fallback: string) {
-  const match =
-    error instanceof Error
-      ? error.message.match(/Uncaught Error: (.+?)(?:\n|\s+at |$)/)
-      : null;
-
-  return match?.[1] ?? fallback;
-}
 
 // Whole numbers; an empty optional field means "not set".
 const wholeNumber = z.coerce
@@ -106,6 +98,41 @@ function termsFor(model: PayModel, parsed: z.output<typeof offerSchema>) {
 }
 
 /** Pulls the profile ID out of a /creators/<id> link, or takes a bare ID. */
+/**
+ * Signed photo URLs by profile ID, fetched in groups of DIRECTORY_PAGE_SIZE.
+ * Empty until they load, so initials show first.
+ */
+function usePhotoUrls(profileIds: string[]) {
+  const getUrls = useAction(api.creatorPhoto.getUrls);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const key = profileIds.join(",");
+
+  useEffect(() => {
+    if (key === "") return;
+    let live = true;
+    const ids = key.split(",");
+    const groups: string[][] = [];
+    for (let i = 0; i < ids.length; i += DIRECTORY_PAGE_SIZE) {
+      groups.push(ids.slice(i, i + DIRECTORY_PAGE_SIZE));
+    }
+    Promise.all(groups.map((group) => getUrls({ profileIds: group })))
+      .then((results) => {
+        if (!live) return;
+        setUrls(
+          Object.fromEntries(
+            results.flat().map(({ profileId, url }) => [profileId, url]),
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [getUrls, key]);
+
+  return urls;
+}
+
 function profileIdFrom(input: string) {
   const trimmed = input.trim();
 
@@ -163,7 +190,7 @@ function OfferForm({
       });
       onDone();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not send the offer."));
+      setError(userMessage(caught, "Could not send the offer."));
       setSending(false);
     }
   }
@@ -278,7 +305,7 @@ function RejectForm({
       });
       onDone();
     } catch (caught) {
-      setError(errorMessage(caught, "Could not reject."));
+      setError(userMessage(caught, "Could not reject."));
       setSending(false);
     }
   }
@@ -321,9 +348,11 @@ function RejectForm({
 function ApplicantCard({
   applicant,
   campaign,
+  photoUrl,
 }: {
   applicant: Applicant;
   campaign: Campaign;
+  photoUrl?: string;
 }) {
   const [mode, setMode] = useState<"offer" | "reject" | null>(null);
   // Read once per render; the server checks the time again on reject.
@@ -332,16 +361,19 @@ function ApplicantCard({
   return (
     <li className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-semibold">
-          <a
-            className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
-            href={`/creators/${applicant.profileId}`}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            {applicant.displayName}
-          </a>
-        </h4>
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={applicant.displayName} url={photoUrl} />
+          <h4 className="min-w-0 font-semibold">
+            <a
+              className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
+              href={`/creators/${applicant.profileId}`}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {applicant.displayName}
+            </a>
+          </h4>
+        </div>
         {applicant.status === "accepted" && (
           <StatusChip tone="done">Offer sent</StatusChip>
         )}
@@ -397,24 +429,65 @@ function ApplicantCard({
   );
 }
 
+const PLATFORM_LABELS: Record<string, string> = {
+  instagram: "Instagram",
+  facebook: "Facebook",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+};
+
+type Found = NonNullable<
+  FunctionReturnType<typeof api.creators.listPublic>
+>["creators"][number];
+
+/** The platform with the most followers, for the search results. */
+function topPlatform(creator: Found) {
+  const top = [...creator.socialAccounts].sort(
+    (a, b) => b.followerCount - a.followerCount,
+  )[0];
+
+  return top === undefined
+    ? null
+    : (PLATFORM_LABELS[top.platform] ?? top.platform);
+}
+
+const SEARCH_RESULTS = 5;
+
 function InviteCreator({ campaign }: { campaign: Campaign }) {
-  const [link, setLink] = useState("");
-  const [profileId, setProfileId] = useState<string | null>(null);
+  const [input, setInput] = useState("");
+  const [picked, setPicked] = useState<{
+    profileId: string;
+    name: string | null;
+  } | null>(null);
   const [sent, setSent] = useState(false);
   const id = useId();
 
-  if (profileId !== null) {
+  const term = input.trim();
+  // A pasted /creators/<id> link still opens the offer form directly.
+  const isLink = term.includes("/creators/");
+  const results = useQuery(
+    api.creators.listPublic,
+    !isLink && term.length >= 2 ? { search: term, page: 0 } : "skip",
+  );
+  const found = results?.creators.slice(0, SEARCH_RESULTS);
+  const photos = usePhotoUrls(
+    picked === null ? (found?.map((creator) => creator.profileId) ?? []) : [],
+  );
+
+  if (picked !== null) {
     return (
       <div className={cardClass}>
-        <p className="text-sm font-semibold">Offer to {profileId}</p>
+        <p className="text-sm font-semibold">
+          Offer to {picked.name ?? "this creator"}
+        </p>
         <OfferForm
           campaign={campaign}
           onDone={() => {
-            setProfileId(null);
-            setLink("");
+            setPicked(null);
+            setInput("");
             setSent(true);
           }}
-          profileId={profileId}
+          profileId={picked.profileId}
         />
       </div>
     );
@@ -425,26 +498,30 @@ function InviteCreator({ campaign }: { campaign: Campaign }) {
       className={`${cardClass} space-y-3`}
       onSubmit={(event) => {
         event.preventDefault();
-        const parsed = profileIdFrom(link);
+        const parsed = isLink ? profileIdFrom(term) : "";
         if (parsed !== "") {
           setSent(false);
-          setProfileId(parsed);
+          setPicked({ profileId: parsed, name: null });
         }
       }}
     >
       <div>
-        <label className={labelClass} htmlFor={`${id}-link`}>
-          Invite someone else
+        <label className={labelClass} htmlFor={`${id}-search`}>
+          Invite a creator
         </label>
         <input
+          autoComplete="off"
           className={inputClass}
-          id={`${id}-link`}
-          onChange={(event) => setLink(event.target.value)}
-          placeholder="Profile link or ID"
-          value={link}
+          id={`${id}-search`}
+          onChange={(event) => {
+            setInput(event.target.value);
+            setSent(false);
+          }}
+          type="search"
+          value={input}
         />
         <p className="text-ink-soft mt-1 text-xs">
-          Copy it from the creator&apos;s page in Find creators.
+          Type a name to find approved creators.
         </p>
       </div>
       {sent && (
@@ -452,14 +529,48 @@ function InviteCreator({ campaign }: { campaign: Campaign }) {
           Offer sent. It waits for your payment under Hired creators.
         </p>
       )}
-      <Button
-        className="w-full sm:w-auto"
-        disabled={link.trim() === ""}
-        type="submit"
-        variant="secondary"
-      >
-        Next: set the offer
-      </Button>
+      {isLink ? (
+        <Button className="w-full sm:w-auto" type="submit" variant="secondary">
+          Next: set the offer
+        </Button>
+      ) : term.length < 2 ? null : found === undefined ? (
+        <p className="text-ink-soft text-sm">Searching…</p>
+      ) : found.length === 0 ? (
+        <p className="text-ink-soft text-sm" role="status">
+          No creators match.
+        </p>
+      ) : (
+        <ul aria-label="Matching creators" className="space-y-2">
+          {found.map((creator) => {
+            const platform = topPlatform(creator);
+            return (
+              <li key={creator.profileId}>
+                <button
+                  className="border-line hover:border-primary flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-card) border px-3 py-2 text-left"
+                  onClick={() => {
+                    setSent(false);
+                    setPicked({
+                      profileId: creator.profileId,
+                      name: creator.displayName,
+                    });
+                  }}
+                  type="button"
+                >
+                  <Avatar
+                    name={creator.displayName}
+                    url={photos[creator.profileId]}
+                  />
+                  <span className="font-semibold">{creator.displayName}</span>
+                  {platform !== null && (
+                    <span className="text-ink-soft text-sm">{platform}</span>
+                  )}
+                  <RankBadge completedOrders={creator.completedOrders} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </form>
   );
 }
@@ -475,6 +586,9 @@ export function CampaignSection({
   const applicants = useQuery(api.campaignOrders.listApplicants, {
     campaignId: campaign._id,
   });
+  const photos = usePhotoUrls(
+    applicants?.map((applicant) => applicant.profileId) ?? [],
+  );
 
   return (
     <section
@@ -507,6 +621,7 @@ export function CampaignSection({
               applicant={applicant}
               campaign={campaign}
               key={applicant._id}
+              photoUrl={photos[applicant.profileId]}
             />
           ))}
         </ul>

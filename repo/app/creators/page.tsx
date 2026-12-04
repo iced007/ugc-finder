@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { RankBadge } from "@/components/creator/RankBadge";
 import { TrackRecord } from "@/components/creator/TrackRecord";
@@ -10,17 +10,54 @@ import {
   DirectoryFilters,
   readFilters,
 } from "@/components/directory/DirectoryFilters";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
 import { EmptyState, LoadingState } from "@/components/ui/States";
 import { DirectoryFrame } from "@/components/directory/DirectoryFrame";
 import { api } from "@/convex/_generated/api";
+import { DIRECTORY_PAGE_SIZE } from "@/convex/lib/config";
 import { preferredPayModelLabel } from "@/lib/validation/creatorProfile";
 
 type Filters = ReturnType<typeof readFilters>;
 
 const toNumber = (value: string) => (value === "" ? undefined : Number(value));
+
+/**
+ * Signed photo URLs by profile ID, fetched in groups of DIRECTORY_PAGE_SIZE.
+ * Empty until they load, so initials show first.
+ */
+function usePhotoUrls(profileIds: string[]) {
+  const getUrls = useAction(api.creatorPhoto.getUrls);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const key = profileIds.join(",");
+
+  useEffect(() => {
+    if (key === "") return;
+    let live = true;
+    const ids = key.split(",");
+    const groups: string[][] = [];
+    for (let i = 0; i < ids.length; i += DIRECTORY_PAGE_SIZE) {
+      groups.push(ids.slice(i, i + DIRECTORY_PAGE_SIZE));
+    }
+    Promise.all(groups.map((group) => getUrls({ profileIds: group })))
+      .then((results) => {
+        if (!live) return;
+        setUrls(
+          Object.fromEntries(
+            results.flat().map(({ profileId, url }) => [profileId, url]),
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [getUrls, key]);
+
+  return urls;
+}
 
 function ResultsPage({
   filters,
@@ -40,6 +77,10 @@ function ResultsPage({
     minFollowers: toNumber(filters.minFollowers),
     page,
   });
+  // One getUrls call per page of cards.
+  const photos = usePhotoUrls(
+    result?.creators.map((creator) => creator.profileId) ?? [],
+  );
 
   if (result === undefined) {
     return (
@@ -77,9 +118,15 @@ function ResultsPage({
             href={`/creators/${creator.profileId}`}
             key={creator.profileId}
           >
-            <h2 className="text-lg font-semibold break-words">
-              {creator.displayName}
-            </h2>
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar
+                name={creator.displayName}
+                url={photos[creator.profileId]}
+              />
+              <h2 className="min-w-0 text-lg font-semibold break-words">
+                {creator.displayName}
+              </h2>
+            </div>
             <p className="text-ink-soft text-sm capitalize">
               {creator.categories.join(", ")}
             </p>

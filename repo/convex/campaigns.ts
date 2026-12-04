@@ -1,5 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import {
@@ -9,7 +9,11 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { checkTerms, holdFor } from "./lib/campaignTerms";
-import { BRIEF_TITLE_MAX_CHARS, CAMPAIGN_MAX_SLOTS } from "./lib/config";
+import {
+  BRIEF_TITLE_MAX_CHARS,
+  CAMPAIGN_MAX_SLOTS,
+  CAMPAIGN_MIN_SLOTS,
+} from "./lib/config";
 import { requireRole } from "./lib/roles";
 import { campaignTerms, payModel } from "./schema";
 
@@ -38,10 +42,10 @@ async function requireOwnOpenCampaign(
   const campaign = await ctx.db.get("campaigns", campaignId);
 
   if (campaign === null || campaign.brandId !== user._id) {
-    throw new Error("Campaign not found.");
+    throw new ConvexError("Campaign not found.");
   }
   if (campaign.status !== "open") {
-    throw new Error("Only an open campaign can be changed.");
+    throw new ConvexError("Only an open campaign can be changed.");
   }
 
   return campaign;
@@ -62,33 +66,35 @@ export const create = mutation({
 
     const brief = await ctx.db.get("briefs", args.briefId);
     if (brief === null || brief.brandId !== user._id) {
-      throw new Error("Brief not found.");
+      throw new ConvexError("Brief not found.");
     }
 
     const title = args.title.trim();
     if (title.length < 1 || title.length > BRIEF_TITLE_MAX_CHARS) {
-      throw new Error(
+      throw new ConvexError(
         `Title must be 1 to ${BRIEF_TITLE_MAX_CHARS} characters.`,
       );
     }
 
     const platforms = [...new Set(args.platforms)];
     if (platforms.length < 1 || platforms.length !== args.platforms.length) {
-      throw new Error("Pick Instagram, Facebook or both, once each.");
+      throw new ConvexError("Pick Instagram, Facebook or both, once each.");
     }
 
     if (!(
       Number.isInteger(args.slots) &&
-      args.slots >= 1 &&
+      args.slots >= CAMPAIGN_MIN_SLOTS &&
       args.slots <= CAMPAIGN_MAX_SLOTS
     )) {
-      throw new Error(`Applications must be 1 to ${CAMPAIGN_MAX_SLOTS}.`);
+      throw new ConvexError(
+        `Applications must be ${CAMPAIGN_MIN_SLOTS} to ${CAMPAIGN_MAX_SLOTS}.`,
+      );
     }
 
     const now = Date.now();
     // Negated so that NaN is rejected too.
     if (!(args.applyBy >= now + DAY_MS && args.applyBy <= brief.deadline)) {
-      throw new Error(
+      throw new ConvexError(
         "Apply-by date must be at least 1 day away and no later than the brief's deadline.",
       );
     }

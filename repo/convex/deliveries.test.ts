@@ -141,7 +141,10 @@ describe("deliveries", () => {
       [{ durationSeconds: 181 }, "180 seconds or shorter"],
       [{ previewContentType: "video/quicktime" }, "MP4 or WebM"],
       [{ previewSizeBytes: 0 }, "The preview is empty or its size is invalid."],
-      [{ previewSizeBytes: 1.5 }, "The preview is empty or its size is invalid."],
+      [
+        { previewSizeBytes: 1.5 },
+        "The preview is empty or its size is invalid.",
+      ],
       [{ previewSizeBytes: PREVIEW_MAX_BYTES + 1 }, "40 MB or smaller"],
       [{ notes: "a".repeat(1001) }, "1000 characters or fewer"],
     ] as const;
@@ -508,6 +511,38 @@ describe("revisions", () => {
       });
     },
   );
+
+  test("change requests work up to MAX_FREE_REVISIONS, and the next is rejected", async () => {
+    const { t, addOrder, brand, creator, file } = await setup();
+    const orderId = await addOrder({ orderType: "post_on_page" });
+    const send = async () => {
+      const { deliveryId } = await creator.mutation(
+        internal.deliveries.insertPending,
+        { ...file, orderId },
+      );
+      await creator.mutation(internal.deliveries.submit, { deliveryId });
+    };
+    const ask = () =>
+      brand.mutation(api.deliveries.requestChanges, {
+        orderId,
+        feedback: "Show the bottle",
+      });
+
+    for (let round = 1; round <= MAX_FREE_REVISIONS; round++) {
+      await send();
+      await ask();
+      expect(await t.run((ctx) => ctx.db.get("orders", orderId))).toMatchObject(
+        { status: "revision_requested", revisionsUsed: round },
+      );
+    }
+    await send();
+
+    await expect(ask()).rejects.toThrow("You've used all free revisions.");
+    expect(await t.run((ctx) => ctx.db.get("orders", orderId))).toMatchObject({
+      status: "draft_submitted",
+      revisionsUsed: MAX_FREE_REVISIONS,
+    });
+  });
 
   test("requestChanges stops at the free limit with a helpful message", async () => {
     const { t, addOrder, brand } = await setup();

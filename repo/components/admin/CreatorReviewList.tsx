@@ -1,16 +1,18 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ReviewBadge } from "@/components/creator/SampleList";
+import { Avatar } from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { DIRECTORY_PAGE_SIZE } from "@/convex/lib/config";
 
 type Creator = NonNullable<
   FunctionReturnType<typeof api.admin.listCreators>
@@ -107,12 +109,49 @@ function SignInPrompt() {
   );
 }
 
+/**
+ * Signed photo URLs by profile ID, fetched in groups of DIRECTORY_PAGE_SIZE.
+ * Empty until they load, so initials show first.
+ */
+function usePhotoUrls(profileIds: string[]) {
+  const getUrls = useAction(api.creatorPhoto.getUrls);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const key = profileIds.join(",");
+
+  useEffect(() => {
+    if (key === "") return;
+    let live = true;
+    const ids = key.split(",");
+    const groups: string[][] = [];
+    for (let i = 0; i < ids.length; i += DIRECTORY_PAGE_SIZE) {
+      groups.push(ids.slice(i, i + DIRECTORY_PAGE_SIZE));
+    }
+    Promise.all(groups.map((group) => getUrls({ profileIds: group })))
+      .then((results) => {
+        if (!live) return;
+        setUrls(
+          Object.fromEntries(
+            results.flat().map(({ profileId, url }) => [profileId, url]),
+          ),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [getUrls, key]);
+
+  return urls;
+}
+
 function CreatorCard({
   creator,
   approved,
+  photoUrl,
 }: {
   creator: Creator;
   approved: boolean;
+  photoUrl?: string;
 }) {
   const setCreatorApproval = useMutation(api.admin.setCreatorApproval);
   const [saving, setSaving] = useState(false);
@@ -138,9 +177,12 @@ function CreatorCard({
 
   return (
     <li className="border-line bg-card rounded-(--radius-card) border p-4">
-      <h2 className="text-lg font-semibold break-words">
-        {creator.displayName}
-      </h2>
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar name={creator.displayName} url={photoUrl} />
+        <h2 className="min-w-0 text-lg font-semibold break-words">
+          {creator.displayName}
+        </h2>
+      </div>
       <p className="text-ink-soft mt-1 text-sm">
         {creator.categories.join(", ")} · ৳
         {creator.pricePerVideo.toLocaleString("en-US")} per video
@@ -228,6 +270,8 @@ function CreatorCard({
 
 function Creators({ approved }: { approved: boolean }) {
   const creators = useQuery(api.admin.listCreators, { approved });
+  // Admins get every creator's photo, approved or not.
+  const photos = usePhotoUrls(creators?.map((creator) => creator._id) ?? []);
 
   if (creators === undefined) {
     return <p className="text-ink-soft mt-4 text-sm">Loading creators…</p>;
@@ -248,7 +292,12 @@ function Creators({ approved }: { approved: boolean }) {
   return (
     <ul className="mt-4 space-y-4">
       {creators.map((creator) => (
-        <CreatorCard key={creator._id} approved={approved} creator={creator} />
+        <CreatorCard
+          key={creator._id}
+          approved={approved}
+          creator={creator}
+          photoUrl={photos[creator._id]}
+        />
       ))}
     </ul>
   );

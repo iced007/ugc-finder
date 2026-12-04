@@ -4,7 +4,9 @@ import { describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import { transition } from "./orderMachine";
-import { ACCEPT_WINDOW_HOURS, MIN_DELIVERY_DAYS } from "./lib/config";
+import { ACCEPT_WINDOW_HOURS, DRAFT_DAYS_DEFAULT } from "./lib/config";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -42,6 +44,8 @@ async function setup() {
       pricePerVideo: 1000,
       socialAccounts: [],
       approvedByAdmin: true,
+      contactPhone: "01812345678",
+      shippingAddress: "Mirpur, Dhaka",
     }),
   }));
 
@@ -281,29 +285,41 @@ describe("orders", () => {
       await brand.query(api.orders.getMine, { orderId: "bad-id" }),
     ).toBeNull();
   });
-  test("accepting a none order starts work with a delivery deadline", async () => {
+  test.each([
+    ["later", 20],
+    ["earlier", 1],
+  ])(
+    "accepting a none order sets deliveryDeadline from draftDays when the brief deadline is %s",
+    async (_name, deadlineDays) => {
+      const { t, brand, creator, args } = await setup();
+      await t.run((ctx) =>
+        ctx.db.patch("briefs", args.briefId, {
+          deadline: Date.now() + deadlineDays * DAY_MS,
+          draftDays: 4,
+        }),
+      );
+      const orderId = await brand.mutation(api.orders.create, args);
+      await brand.mutation(api.orders.pay, { orderId });
+
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+      try {
+        const now = Date.now();
+        await creator.mutation(api.orders.accept, { orderId });
+
+        const order = await t.run((ctx) => ctx.db.get("orders", orderId));
+        expect(order?.status).toBe("in_progress");
+        // convex-test may move its clock forward a few ms between commits.
+        const expected = now + 4 * DAY_MS;
+        expect(order?.deliveryDeadline).toBeGreaterThanOrEqual(expected);
+        expect(order?.deliveryDeadline).toBeLessThan(expected + 100);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  test("a brief without draftDays uses DRAFT_DAYS_DEFAULT", async () => {
     const { t, brand, creator, args } = await setup();
-    const orderId = await brand.mutation(api.orders.create, args);
-    await brand.mutation(api.orders.pay, { orderId });
-
-    await creator.mutation(api.orders.accept, { orderId });
-
-    const { order, brief } = await t.run(async (ctx) => ({
-      order: await ctx.db.get("orders", orderId),
-      brief: await ctx.db.get("briefs", args.briefId),
-    }));
-    expect(order?.status).toBe("in_progress");
-    // The brief is due in 10 days, later than now + MIN_DELIVERY_DAYS.
-    expect(order?.deliveryDeadline).toBe(brief!.deadline);
-  });
-
-  test("a near brief deadline still gives MIN_DELIVERY_DAYS", async () => {
-    const { t, brand, creator, args } = await setup();
-    await t.run((ctx) =>
-      ctx.db.patch("briefs", args.briefId, {
-        deadline: Date.now() + 24 * 60 * 60 * 1000,
-      }),
-    );
     const orderId = await brand.mutation(api.orders.create, args);
     await brand.mutation(api.orders.pay, { orderId });
 
@@ -313,9 +329,7 @@ describe("orders", () => {
       await creator.mutation(api.orders.accept, { orderId });
 
       const order = await t.run((ctx) => ctx.db.get("orders", orderId));
-      expect(MIN_DELIVERY_DAYS).toBe(3);
-      // convex-test may move its clock forward a few ms between commits.
-      const expected = now + MIN_DELIVERY_DAYS * 24 * 60 * 60 * 1000;
+      const expected = now + DRAFT_DAYS_DEFAULT * DAY_MS;
       expect(order?.deliveryDeadline).toBeGreaterThanOrEqual(expected);
       expect(order?.deliveryDeadline).toBeLessThan(expected + 100);
     } finally {

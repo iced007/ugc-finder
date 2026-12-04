@@ -38,15 +38,28 @@ export const PLATFORM_FEE_PERCENT = 20;
 export const UPFRONT_PERCENT = 50;
 
 export const ACCEPT_WINDOW_HOURS = 48;
-export const MIN_DELIVERY_DAYS = 3;
-export const MAX_FREE_REVISIONS = 2;
+/** Days a brand may give for the first draft (`briefs.draftDays`). */
+export const DRAFT_DAYS_MIN = 1;
+export const DRAFT_DAYS_MAX = 30;
+/** Draft days for a brief saved without `draftDays`. */
+export const DRAFT_DAYS_DEFAULT = 7;
+/** Hours from `revision_requested` to the new version (Timers 01). */
+export const REVISION_DUE_HOURS = 20;
+/** Hours from `draft_approved` to the post link; no extensions (Timers 01). */
+export const POST_DUE_HOURS = 25;
+/** Extra time a creator may ask for and a brand may give (Timers 01). */
+export const EXTENSION_CHOICES_HOURS = [12, 24, 48, 72] as const;
+/** Characters in a creator's request for more time. */
+export const EXTENSION_NOTE_MAX = 300;
+export const MAX_FREE_REVISIONS = 1;
 export const SHIPMENT_TEXT_MAX_CHARS = 60;
 export const RECEIPT_GRACE_HOURS = 24;
 export const STAY_UP_DAYS = 14;
-// How long the brand has before a decision is made for it, and the days after
-// the start on which it is reminded.
-export const AUTO_APPROVE_DAYS = 7;
-export const AUTO_APPROVE_REMINDER_DAYS = [3, 6] as const;
+// How long the brand has to review a draft or delivered video before it is
+// approved for it (48 hours), and the days after the start on which it is
+// reminded (about 24 and 40 hours).
+export const AUTO_APPROVE_DAYS = 2;
+export const AUTO_APPROVE_REMINDER_DAYS = [1, 40 / 24] as const;
 
 // Screenshots that prove a post.
 export const PROOF_CONTENT_TYPES = [
@@ -55,6 +68,8 @@ export const PROOF_CONTENT_TYPES = [
   "image/webp",
 ] as const;
 export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
+// Brand logos and creator photos (BP.7, BP.8). Types are PROOF_CONTENT_TYPES.
+export const PROFILE_IMAGE_MAX_BYTES = 1024 * 1024;
 export const MAX_PROOF_IMAGES = 3;
 
 export const MAX_NOTES_PER_ORDER = 200;
@@ -74,6 +89,15 @@ export const LEDGER_RANGE_DAYS = [7, 30] as const;
 
 export const USERNAME_MIN_CHARS = 3;
 export const USERNAME_MAX_CHARS = 30;
+
+// Brand and creator profile text.
+export const BUSINESS_NAME_MIN_CHARS = 2;
+export const BUSINESS_NAME_MAX_CHARS = 80;
+export const DISPLAY_NAME_MIN_CHARS = 2;
+export const DISPLAY_NAME_MAX_CHARS = 80;
+export const BIO_MAX_CHARS = 1000;
+// Creator shipping address, one text field (BP.5).
+export const SHIPPING_ADDRESS_MAX_CHARS = 300;
 
 // Demo data (7.1a). Seed users' usernames start with this prefix; seed samples
 // are the owner's R2 objects samples/seed/1.mp4 to SEED_SAMPLE_COUNT.mp4.
@@ -101,6 +125,7 @@ export const CAMPAIGN_PRICE_MAX_TAKA = 100000;
 export const CAMPAIGN_PAY_DAYS_MIN = 7;
 export const CAMPAIGN_PAY_DAYS_MAX = 60;
 // Creators per campaign.
+export const CAMPAIGN_MIN_SLOTS = 3;
 export const CAMPAIGN_MAX_SLOTS = 20;
 export const CAMPAIGN_VIEW_TARGET_MIN = 1000;
 export const CAMPAIGN_VIEW_TARGET_MAX = 10000000;

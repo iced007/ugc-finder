@@ -131,7 +131,10 @@ describe("email sync", () => {
   test("myEmail is null for an account without an email", async () => {
     const { asUser } = await setupWithEmail(null);
 
-    expect(await asUser.query(api.users.myEmail, {})).toEqual({ email: null });
+    expect(await asUser.query(api.users.myEmail, {})).toEqual({
+      email: null,
+      managedByGoogle: false,
+    });
   });
 
   test("myEmail returns the verified email", async () => {
@@ -139,7 +142,43 @@ describe("email sync", () => {
 
     expect(await asUser.query(api.users.myEmail, {})).toEqual({
       email: "me@example.com",
+      managedByGoogle: false,
     });
+  });
+
+  test("myEmail marks a Google account as managed by Google", async () => {
+    const { t, userId, asUser } = await setupWithEmail(null);
+    await t.run((ctx) =>
+      ctx.db.patch("users", userId, {
+        email: "g@example.com",
+        signedUpWith: "google",
+      }),
+    );
+
+    expect(await asUser.query(api.users.myEmail, {})).toEqual({
+      email: "g@example.com",
+      managedByGoogle: true,
+    });
+  });
+
+  test("markGoogleSignups marks an email with no verified email", async () => {
+    const { t, userId, getUser } = await setupWithEmail(null);
+    await t.run((ctx) =>
+      ctx.db.patch("users", userId, { email: "g@example.com" }),
+    );
+
+    expect(await t.mutation(internal.users.markGoogleSignups, {})).toBe(1);
+    expect((await getUser())?.signedUpWith).toBe("google");
+  });
+
+  test("markGoogleSignups skips an account with a verified email", async () => {
+    const { t, userId, getUser } = await setupWithEmail("me@example.com");
+    await t.run((ctx) =>
+      ctx.db.patch("users", userId, { email: "me@example.com" }),
+    );
+
+    expect(await t.mutation(internal.users.markGoogleSignups, {})).toBe(0);
+    expect((await getUser())?.signedUpWith).toBeUndefined();
   });
 
   test("a signed-out caller gets no email and cannot sync", async () => {
@@ -176,6 +215,7 @@ describe("Google sign-up", () => {
     expect(user).toMatchObject({
       email: "rahim@example.com",
       name: "Rahim Uddin",
+      signedUpWith: "google",
     });
     expect(user?.role).toBeUndefined();
     expect(user?.username).toBeUndefined();
@@ -258,7 +298,9 @@ describe("profileStatus", () => {
         bio: "Food videos",
         categories: ["food"],
         pricePerVideo: 1000,
-        socialAccounts: [],
+        socialAccounts: [
+          { platform: "instagram", pageUrl: "https://instagram.com/test", followerCount: 1000, avgViews: 500 },
+        ],
         approvedByAdmin: false,
       }),
     );

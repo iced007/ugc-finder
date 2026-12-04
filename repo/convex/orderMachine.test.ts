@@ -1,16 +1,28 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { MAX_FREE_REVISIONS } from "./lib/config";
+import {
+  MAX_FREE_REVISIONS,
+  POST_DUE_HOURS,
+  REVISION_DUE_HOURS,
+} from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
 import { rankFor } from "./lib/ranks";
 import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
 
+// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
+vi.mock("@convex-dev/auth/server", () => ({
+  getAuthUserId: async (ctx: {
+    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
+  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
+}));
+
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
+const HOUR_MS = 60 * 60 * 1000;
 
 const ACTORS: OrderActor[] = ["brand", "creator", "admin", "system"];
 const STATUSES = schema.tables.orders.validator.fields.status.members.map(
@@ -26,6 +38,7 @@ type Setup = {
   revisionsUsed?: number;
   // A campaign order (payModel and terms set).
   campaign?: boolean;
+  stepOverdue?: boolean;
 };
 
 // Written out from tech-stack.md section 7, not imported, so a wrong or missing
@@ -63,6 +76,7 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["draft_approved", "posted", ["creator"]],
   ["posted", "live_period", ["brand", "system"]],
   ["live_period", "completed", ["brand", "system"]],
+  ["posted", "removed_early", ["admin"]],
   ["live_period", "removed_early", ["admin"]],
   ["delivered", "approved", ["brand", "system"], "deliver_to_brand"],
   ["approved", "paid_out", ["system"], "deliver_to_brand"],
@@ -79,6 +93,7 @@ async function createOrder({
   productType = "none",
   revisionsUsed = 0,
   campaign = false,
+  stepOverdue,
 }: Setup) {
   const t = convexTest(schema, modules);
   const orderId = await t.run(async (ctx) => {
@@ -104,6 +119,7 @@ async function createOrder({
       platformFee: 200,
       status,
       revisionsUsed,
+      stepOverdue,
       ...(campaign && {
         payModel: "fixed_bonus" as const,
         terms: { payDays: 14, fixedPrice: 1000 },
@@ -121,7 +137,15 @@ async function createOrder({
     return orderId;
   });
 
+  const ids = await t.run(async (ctx) => {
+    const order = await ctx.db.get("orders", orderId);
+    return { brandId: order!.brandId, creatorId: order!.creatorId };
+  });
+
   return {
+    t,
+    orderId,
+    ...ids,
     move: (
       to: OrderStatus,
       actor: OrderActor,
@@ -350,6 +374,29 @@ describe("order state machine", () => {
     await expectRejected({ status: "live_period" }, "removed_early", "system");
   });
 
+  test("an admin removing a posted order refunds the full hold", async () => {
+    const { move, totals } = await createOrder({ status: "posted" });
+
+    await move("removed_early", "admin");
+
+    expect(await totals()).toMatchObject({
+      released: 0,
+      fees: 0,
+      refunded: 1000,
+      remaining: 0,
+    });
+  });
+
+  test("a posted campaign order has no admin removal row", async () => {
+    for (const actor of ACTORS) {
+      await expectRejected(
+        { status: "posted", campaign: true },
+        "removed_early",
+        actor,
+      );
+    }
+  });
+
   test("a campaign order has no upfront or final split", async () => {
     const { move, totals } = await createOrder({
       status: "posted",
@@ -498,4 +545,142 @@ describe("ranks", () => {
     await t.mutation(internal.creators.backfillCompletedOrders, {});
     expect(await counts()).toEqual([2, 0]);
   });
+});
+
+describe("step clocks (Timers 01)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // convex-test may move its clock forward a few ms between commits.
+  function expectNear(actual: number | undefined, expected: number) {
+    expect(actual).toBeGreaterThanOrEqual(expected);
+    expect(actual).toBeLessThan(expected + 100);
+  }
+
+  test("revision and post steps set and clear stepDueAt", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    const now = Date.now();
+    const { move, order } = await createOrder({ status: "draft_submitted" });
+
+    await move("revision_requested", "brand");
+    expectNear((await order())?.stepDueAt, now + REVISION_DUE_HOURS * HOUR_MS);
+
+    await move("draft_submitted", "creator");
+    expect((await order())?.stepDueAt).toBeUndefined();
+
+    await move("draft_approved", "brand");
+    expectNear((await order())?.stepDueAt, now + POST_DUE_HOURS * HOUR_MS);
+
+    await move("posted", "creator");
+    expect((await order())?.stepDueAt).toBeUndefined();
+  });
+
+  async function notifications(
+    t: Awaited<ReturnType<typeof createOrder>>["t"],
+  ) {
+    return t.run((ctx) => ctx.db.query("notifications").collect());
+  }
+
+  test("the timer warns both sides once the step is late", async () => {
+    const { t, orderId, brandId, creatorId, move, order } = await createOrder({
+      status: "draft_submitted",
+    });
+    await move("revision_requested", "brand");
+    await t.run((ctx) =>
+      ctx.db.patch("orders", orderId, { stepDueAt: Date.now() - 1 }),
+    );
+
+    await t.mutation(internal.orderTimers.warnStepOverdue, { orderId });
+
+    expect((await order())?.stepOverdue).toBe(true);
+    const warned = (await notifications(t)).filter(
+      (item) => item.kind === "step_overdue",
+    );
+    expect(warned.map((item) => item.userId).sort()).toEqual(
+      [brandId, creatorId].sort(),
+    );
+    expect(warned[0]?.status).toBe("revision_requested");
+
+    // A second run does not warn again.
+    await t.mutation(internal.orderTimers.warnStepOverdue, { orderId });
+    expect(
+      (await notifications(t)).filter((item) => item.kind === "step_overdue"),
+    ).toHaveLength(2);
+  });
+
+  test.each<[string, OrderStatus | "later"]>([
+    ["after the creator acted", "draft_submitted"],
+    ["during a dispute", "disputed"],
+    ["when the due time moved later", "later"],
+  ])("the timer does nothing %s", async (_name, next) => {
+    const { t, orderId, move, order } = await createOrder({
+      status: "draft_submitted",
+    });
+    await move("revision_requested", "brand");
+    if (next === "later") {
+      await t.run((ctx) =>
+        ctx.db.patch("orders", orderId, { stepDueAt: Date.now() + HOUR_MS }),
+      );
+    } else {
+      await move(next, next === "disputed" ? "brand" : "creator");
+    }
+
+    await t.mutation(internal.orderTimers.warnStepOverdue, { orderId });
+
+    expect((await order())?.stepOverdue).toBeUndefined();
+    expect(
+      (await notifications(t)).filter((item) => item.kind === "step_overdue"),
+    ).toEqual([]);
+  });
+
+  test.each<OrderStatus>(["revision_requested", "draft_approved"])(
+    "cancelOverdue from %s works only after the warning, for the own brand",
+    async (status) => {
+      const { t, orderId, brandId, totals, order } = await createOrder({
+        status,
+      });
+      const brand = t.withIdentity({ subject: brandId });
+
+      await expect(
+        brand.mutation(api.orders.cancelOverdue, { orderId }),
+      ).rejects.toThrow("only be cancelled once it is late");
+
+      await t.run((ctx) =>
+        ctx.db.patch("orders", orderId, { stepOverdue: true }),
+      );
+      const otherBrandId = await t.run((ctx) =>
+        ctx.db.insert("users", { role: "brand" }),
+      );
+      await expect(
+        t
+          .withIdentity({ subject: otherBrandId })
+          .mutation(api.orders.cancelOverdue, { orderId }),
+      ).rejects.toThrow("Order not found.");
+
+      await brand.mutation(api.orders.cancelOverdue, { orderId });
+
+      expect((await order())?.status).toBe("cancelled");
+      expect(await totals()).toMatchObject({ refunded: 1000, remaining: 0 });
+    },
+  );
+
+  test.each<OrderStatus>(["revision_requested", "draft_approved"])(
+    "%s to cancelled needs stepOverdue and the brand",
+    async (status) => {
+      await expectRejected({ status }, "cancelled", "brand");
+
+      for (const actor of ACTORS) {
+        const { move, order } = await createOrder({ status, stepOverdue: true });
+        if (actor === "brand") {
+          await move("cancelled", actor);
+          expect((await order())?.status).toBe("cancelled");
+        } else {
+          await expect(move("cancelled", actor)).rejects.toThrow(
+            `This order can't move from ${status} to cancelled.`,
+          );
+        }
+      }
+    },
+  );
 });

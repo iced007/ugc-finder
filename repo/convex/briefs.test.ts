@@ -3,6 +3,7 @@ import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
+import { DRAFT_DAYS_MAX } from "./lib/config";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -69,14 +70,29 @@ describe("briefs", () => {
     });
   });
 
-  test("create rejects a creator and a brand without a profile", async () => {
-    const { addUser } = await setup();
+  test("create rejects a creator and a brand without a complete profile", async () => {
+    const { t, addUser } = await setup();
     const noProfile = await addUser("brand");
     const creator = await addUser("creator");
+    const noLinkId = await t.run((ctx) => ctx.db.insert("users", { role: "brand" }));
+    await t.run((ctx) =>
+      ctx.db.insert("brandProfiles", {
+        userId: noLinkId,
+        businessName: "No Link Brand",
+        category: "beauty",
+      }),
+    );
+    const noLink = t.withIdentity({ subject: noLinkId });
 
     await expect(
       noProfile.mutation(api.briefs.create, validBrief()),
-    ).rejects.toThrow("Set up your brand profile first.");
+    ).rejects.toThrow("Complete your brand profile before posting a brief.");
+    await expect(
+      noLink.mutation(api.briefs.create, validBrief()),
+    ).rejects.toThrow("Complete your brand profile before posting a brief.");
+    expect(await noLink.query(api.users.profileStatus, {})).toMatchObject({
+      status: "incomplete",
+    });
     await expect(
       creator.mutation(api.briefs.create, validBrief()),
     ).rejects.toThrow("You do not have permission to do that.");
@@ -131,6 +147,27 @@ describe("briefs", () => {
     await expect(
       brand.mutation(api.briefs.create, { ...validBrief(), ...change }),
     ).rejects.toThrow(message);
+  });
+
+  test("draftDays is saved, optional, and checked against the range", async () => {
+    const { t, brand } = await setup();
+
+    const withDays = await brand.mutation(api.briefs.create, {
+      ...validBrief(),
+      draftDays: 5,
+    });
+    const withoutDays = await brand.mutation(api.briefs.create, validBrief());
+
+    await t.run(async (ctx) => {
+      expect((await ctx.db.get("briefs", withDays))?.draftDays).toBe(5);
+      expect((await ctx.db.get("briefs", withoutDays))?.draftDays).toBeUndefined();
+    });
+
+    for (const draftDays of [0, 2.5, DRAFT_DAYS_MAX + 1]) {
+      await expect(
+        brand.mutation(api.briefs.create, { ...validBrief(), draftDays }),
+      ).rejects.toThrow("Days for the first draft");
+    }
   });
 
   test("queries return null to anyone who may not read", async () => {

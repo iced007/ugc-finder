@@ -1,5 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
@@ -80,8 +80,7 @@ export const listOpen = query({
       return null;
     }
 
-    const page =
-      Number.isInteger(args.page) && args.page >= 0 ? args.page : 0;
+    const page = Number.isInteger(args.page) && args.page >= 0 ? args.page : 0;
     const start = page * CAMPAIGN_PAGE_SIZE;
     const now = Date.now();
 
@@ -137,26 +136,26 @@ export const apply = mutation({
     const user = await requireRole(ctx, ["creator"]);
 
     if (args.agreedToTerms !== true) {
-      throw new Error("Please agree to keep the video up.");
+      throw new ConvexError("Please agree to keep the video up.");
     }
     if (!(await isApprovedCreator(ctx, user._id))) {
-      throw new Error("Your profile must be approved before you apply.");
+      throw new ConvexError("Your profile must be approved before you apply.");
     }
 
     const campaign = await ctx.db.get("campaigns", args.campaignId);
     const now = Date.now();
 
     if (campaign === null) {
-      throw new Error("Campaign not found.");
+      throw new ConvexError("Campaign not found.");
     }
     if (campaign.status !== "open" || campaign.applyBy <= now) {
-      throw new Error("This campaign is no longer taking applications.");
+      throw new ConvexError("This campaign is no longer taking applications.");
     }
     if ((await liveApplication(ctx, campaign._id, user._id)) !== null) {
-      throw new Error("You have already applied to this campaign.");
+      throw new ConvexError("You have already applied to this campaign.");
     }
     if ((await placesTaken(ctx, campaign._id)) >= campaign.slots) {
-      throw new Error("This campaign has no places left.");
+      throw new ConvexError("This campaign has no places left.");
     }
 
     const recent = await ctx.db
@@ -166,14 +165,14 @@ export const apply = mutation({
       .take(MAX_APPLICATIONS_PER_DAY * 2);
     const inLastDay = recent.filter((row) => row.createdAt > now - DAY_MS);
     if (inLastDay.length >= MAX_APPLICATIONS_PER_DAY) {
-      throw new Error(
+      throw new ConvexError(
         `You can apply to at most ${MAX_APPLICATIONS_PER_DAY} campaigns in 24 hours.`,
       );
     }
 
     const pitch = args.pitch.trim();
     if (pitch.length < 1 || pitch.length > APPLICATION_PITCH_MAX_CHARS) {
-      throw new Error(
+      throw new ConvexError(
         `Pitch must be 1 to ${APPLICATION_PITCH_MAX_CHARS} characters.`,
       );
     }
@@ -185,7 +184,7 @@ export const apply = mutation({
         sample.creatorId !== user._id ||
         !isPublicSample(sample)
       ) {
-        throw new Error("Pick one of your approved samples.");
+        throw new ConvexError("Pick one of your approved samples.");
       }
     }
 
@@ -207,10 +206,10 @@ export const withdraw = mutation({
     const application = await ctx.db.get("applications", args.applicationId);
 
     if (application === null || application.creatorId !== user._id) {
-      throw new Error("Application not found.");
+      throw new ConvexError("Application not found.");
     }
     if (application.status !== "applied") {
-      throw new Error("Only a pending application can be withdrawn.");
+      throw new ConvexError("Only a pending application can be withdrawn.");
     }
 
     await ctx.db.patch("applications", application._id, {

@@ -425,7 +425,7 @@ export const insertOrders = internalMutation({
       }
       for (const to of steps) {
         await transition(ctx, orderId, to, ACTOR[to] ?? "system", {
-          ...stepFields(to, deadline, now),
+          ...stepFields(to, now),
         });
         if (to === "draft_submitted" || to === "delivered") {
           await ctx.db.insert("deliveries", {
@@ -450,12 +450,12 @@ export const insertOrders = internalMutation({
 });
 
 // Deadlines and decision times each step sets, as the real flows set them.
-function stepFields(to: OrderStatus, briefDeadline: number, now: number) {
+function stepFields(to: OrderStatus, now: number) {
   switch (to) {
     case "paid_in_escrow":
       return { acceptDeadline: now + ACCEPT_WINDOW_HOURS * HOUR_MS };
     case "in_progress":
-      return { deliveryDeadline: deliveryDeadlineFrom(briefDeadline, now) };
+      return { deliveryDeadline: deliveryDeadlineFrom(now, undefined) };
     case "draft_submitted":
     case "delivered":
     case "posted":

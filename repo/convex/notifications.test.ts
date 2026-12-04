@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { AUTO_APPROVE_DAYS } from "./lib/config";
+import { AUTO_APPROVE_DAYS, AUTO_APPROVE_REMINDER_DAYS } from "./lib/config";
 import { transition } from "./orderMachine";
 import schema from "./schema";
 
@@ -172,20 +172,20 @@ describe("notifications", () => {
 
     await creator.mutation(api.notifications.markAllRead, {});
     expect((await rowsFor(creatorId))[0].readAt).toEqual(expect.any(Number));
-    expect(
-      (await brand.query(api.notifications.listMine, {}))?.unread,
-    ).toBe(1);
+    expect((await brand.query(api.notifications.listMine, {}))?.unread).toBe(1);
 
-    await expect(
-      t.mutation(api.notifications.markAllRead, {}),
-    ).rejects.toThrow("You must be signed in to do that.");
+    await expect(t.mutation(api.notifications.markAllRead, {})).rejects.toThrow(
+      "You must be signed in to do that.",
+    );
   });
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const [FIRST, LAST] = AUTO_APPROVE_REMINDER_DAYS;
 
 describe("decision reminders", () => {
-  test("day 3 once however often it runs, day 6, and again for a new wait", async () => {
+  test("first reminder once however often it runs, the last, and again for a new wait", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       const start = Date.now();
@@ -199,24 +199,31 @@ describe("decision reminders", () => {
           .map((n) => n.day);
 
       await setAt(start + AUTO_APPROVE_DAYS * DAY_MS);
-      vi.setSystemTime(start + 3.5 * DAY_MS);
+      // The hourly job runs just before, then just after, the first reminder.
+      vi.setSystemTime(start + FIRST * DAY_MS - HOUR_MS);
+      await run();
+      expect(await days()).toEqual([]);
+      vi.setSystemTime(start + FIRST * DAY_MS + HOUR_MS);
       await run();
       await run();
-      expect(await days()).toEqual([3]);
+      expect(await days()).toEqual([FIRST]);
 
-      vi.setSystemTime(start + 6.2 * DAY_MS);
+      vi.setSystemTime(start + LAST * DAY_MS - HOUR_MS);
+      await run();
+      expect(await days()).toEqual([FIRST]);
+      vi.setSystemTime(start + LAST * DAY_MS + HOUR_MS);
       await run();
       await run();
-      expect(await days()).toEqual([3, 6]);
+      expect(await days()).toEqual([FIRST, LAST]);
 
       // A new version restarts the wait.
-      const restart = start + 6.2 * DAY_MS;
+      const restart = start + LAST * DAY_MS + HOUR_MS;
       await setAt(restart + AUTO_APPROVE_DAYS * DAY_MS);
       await run();
-      expect(await days()).toEqual([3, 6]);
-      vi.setSystemTime(restart + 3.1 * DAY_MS);
+      expect(await days()).toEqual([FIRST, LAST]);
+      vi.setSystemTime(restart + FIRST * DAY_MS + HOUR_MS);
       await run();
-      expect(await days()).toEqual([3, 6, 3]);
+      expect(await days()).toEqual([FIRST, LAST, FIRST]);
       expect((await rowsFor(brandId)).at(-1)).toMatchObject({
         orderId,
         status: "draft_submitted",
@@ -227,27 +234,32 @@ describe("decision reminders", () => {
     }
   });
 
-  test("an order 1 day in and a disputed one get none", async () => {
+  test("an order before the first reminder, and disputed, posted and live ones, get none", async () => {
     const { t, orderId, brandId, rowsFor } = await setup("delivered");
     const now = Date.now();
 
     await t.run(async (ctx) => {
       await ctx.db.patch("orders", orderId, {
-        autoApproveAt: now + (AUTO_APPROVE_DAYS - 1) * DAY_MS,
+        autoApproveAt:
+          now + AUTO_APPROVE_DAYS * DAY_MS - FIRST * DAY_MS + HOUR_MS,
       });
       const order = await ctx.db.get("orders", orderId);
       if (order === null) throw new Error("Order missing.");
-      await ctx.db.insert("orders", {
-        briefId: order.briefId,
-        brandId: order.brandId,
-        creatorId: order.creatorId,
-        orderType: order.orderType,
-        price: order.price,
-        platformFee: order.platformFee,
-        revisionsUsed: 0,
-        status: "disputed",
-        autoApproveAt: now + (AUTO_APPROVE_DAYS - 3.5) * DAY_MS,
-      });
+      for (const status of ["disputed", "posted", "live_period"] as const) {
+        await ctx.db.insert("orders", {
+          briefId: order.briefId,
+          brandId: order.brandId,
+          creatorId: order.creatorId,
+          orderType: order.orderType,
+          price: order.price,
+          platformFee: order.platformFee,
+          revisionsUsed: 0,
+          status,
+          // Past the last reminder time, if they were reminded.
+          autoApproveAt:
+            now + AUTO_APPROVE_DAYS * DAY_MS - LAST * DAY_MS - HOUR_MS,
+        });
+      }
     });
     await t.mutation(internal.notifications.sendReminders, {});
 

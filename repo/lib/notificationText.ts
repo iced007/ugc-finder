@@ -51,6 +51,30 @@ export function notificationText(
             : `Decide on ${title} by ${dateFormat.format(item.autoApproveAt)}, or it goes ahead automatically`,
         href: orderHref,
       };
+    case "step_overdue": {
+      const step =
+        item.status === "draft_approved" ? "posting" : "sending the changes";
+      return {
+        text:
+          role === "creator"
+            ? `You are late ${step} for ${title}. The brand can now cancel the order.`
+            : `The creator is late ${step} for ${title}`,
+        href: orderHref,
+      };
+    }
+    case "extension_requested":
+      return {
+        text: `The creator asks for more time on ${title}`,
+        href: orderHref,
+      };
+    case "extension_answered":
+      return {
+        text:
+          item.outcome === "declined"
+            ? `The brand declined your request for more time on ${title}`
+            : `The brand gave you more time on ${title}`,
+        href: orderHref,
+      };
     case "profile_approved":
       return {
         text: "Your profile is approved. Brands can now find you.",

@@ -23,6 +23,17 @@ async function setup() {
     t.run((ctx) => ctx.db.insert("users", { role }));
   const brandId = await addUser("brand");
   const creatorId = await addUser("creator");
+  await t.run((ctx) =>
+    ctx.db.insert("creatorProfiles", {
+      userId: creatorId,
+      displayName: "Rima",
+      bio: "",
+      categories: ["beauty"],
+      pricePerVideo: 1000,
+      socialAccounts: [],
+      approvedByAdmin: true,
+    }),
+  );
   const briefId = await t.run((ctx) =>
     ctx.db.insert("briefs", {
       brandId,
@@ -89,11 +100,31 @@ describe("wallet", () => {
       balance: 1050,
       canWithdraw: true,
       toGo: 0,
+      payout: null,
     });
+    await expect(creator.mutation(api.wallet.withdraw, {})).rejects.toThrow(
+      "Add a bKash, Nagad or Rocket number before withdrawing.",
+    );
+
+    await creator.mutation(api.wallet.setPayout, {
+      method: "bkash",
+      number: "+8801712345678",
+    });
+    const wallet = await creator.query(api.wallet.getMine, {});
+    expect(wallet?.payout).toEqual({
+      method: "bkash",
+      maskedNumber: "01•••••••78",
+    });
+    expect(JSON.stringify(wallet)).not.toContain("01712345678");
     expect(await creator.mutation(api.wallet.withdraw, {})).toBe(1050);
 
     expect(await withdrawals()).toMatchObject([
-      { amount: 1050, status: "paid" },
+      {
+        amount: 1050,
+        status: "paid",
+        payoutMethod: "bkash",
+        payoutNumber: "01712345678",
+      },
     ]);
     expect(await creator.query(api.wallet.getMine, {})).toMatchObject({
       balance: 0,
@@ -110,6 +141,23 @@ describe("wallet", () => {
     await expect(brand.mutation(api.wallet.withdraw, {})).rejects.toThrow(
       "You do not have permission to do that.",
     );
+    await expect(
+      brand.mutation(api.wallet.setPayout, {
+        method: "nagad",
+        number: "01712345678",
+      }),
+    ).rejects.toThrow("You do not have permission to do that.");
+  });
+
+  test("setPayout rejects a number that is not a Bangladesh mobile", async () => {
+    const { creator } = await setup();
+
+    await expect(
+      creator.mutation(api.wallet.setPayout, {
+        method: "rocket",
+        number: "12345",
+      }),
+    ).rejects.toThrow("Enter a Bangladesh mobile number");
   });
 
   test("fees and refunds never count toward the balance", async () => {

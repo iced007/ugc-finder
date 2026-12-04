@@ -7,6 +7,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import { approveDelivered } from "./deliveries";
+import { notify } from "./lib/notify";
 import { transition } from "./orderMachine";
 import { completePost, confirmPost } from "./posts";
 import { receiveShipment } from "./shipments";
@@ -60,6 +61,36 @@ export const autoReceive = internalMutation({
   },
 });
 
+/**
+ * Warns both sides that a revision or post step is late. Does nothing once the
+ * order left that step (a dispute included) or its due time moved later.
+ */
+export const warnStepOverdue = internalMutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await ctx.db.get("orders", orderId);
+
+    if (
+      (order?.status !== "revision_requested" &&
+        order?.status !== "draft_approved") ||
+      order.stepDueAt === undefined ||
+      order.stepDueAt > Date.now() ||
+      order.stepOverdue === true
+    ) {
+      return;
+    }
+
+    await ctx.db.patch("orders", orderId, { stepOverdue: true });
+    for (const userId of [order.brandId, order.creatorId]) {
+      await notify(ctx, userId, {
+        kind: "step_overdue",
+        orderId,
+        status: order.status,
+      });
+    }
+  },
+});
+
 /** Expires an order whose delivery deadline passed; refunds what is held. */
 export const expireDelivery = internalMutation({
   args: { orderId: v.id("orders") },
@@ -103,36 +134,85 @@ export const autoApprove = internalMutation({
   },
 });
 
-/** Confirms a post the brand never answered; releases the upfront share. */
+function postOf(ctx: MutationCtx, orderId: Id<"orders">) {
+  return ctx.db
+    .query("posts")
+    .withIndex("by_order", (q) => q.eq("orderId", orderId))
+    .first();
+}
+
+/**
+ * Pays the first part of a post `AUTO_APPROVE_DAYS` after posting, unless a
+ * report is waiting.
+ */
 export const autoConfirmPost = internalMutation({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
     const order = await dueDecision(ctx, orderId);
 
-    if (order?.status === "posted") {
+    if (
+      order?.status === "posted" &&
+      (await postOf(ctx, orderId))?.removalStatus !== "pending"
+    ) {
       await confirmPost(ctx, order, "system");
     }
   },
 });
 
-/** Completes a live post whose insights the brand never answered. */
+/**
+ * Completes a direct-hire live order at `liveUntil`, which pays the rest,
+ * unless a report is waiting. Insights are not needed.
+ */
 export const autoComplete = internalMutation({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
-    const order = await dueDecision(ctx, orderId);
+    const order = await ctx.db.get("orders", orderId);
 
-    if (order?.status !== "live_period") {
+    if (order?.status !== "live_period" || order.payModel !== undefined) {
       return;
     }
 
-    const post = await ctx.db
-      .query("posts")
-      .withIndex("by_order", (q) => q.eq("orderId", orderId))
-      .first();
+    const post = await postOf(ctx, orderId);
 
-    // A waiting removal report holds the order until an admin decides.
-    if (post?.insightsAt !== undefined && post.removalStatus !== "pending") {
+    if (
+      post?.liveUntil !== undefined &&
+      post.liveUntil <= Date.now() &&
+      post.removalStatus !== "pending"
+    ) {
       await completePost(ctx, order, "system");
     }
+  },
+});
+
+/**
+ * Schedules `autoComplete` for every direct-hire `live_period` order, at its
+ * `liveUntil` or now if that has passed. Run once after F.3 is deployed. Safe
+ * to run again: `autoComplete` rechecks the order, so it completes once.
+ */
+export const scheduleLiveEnds = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const orders = await ctx.db
+      .query("orders")
+      .withIndex("by_status", (q) => q.eq("status", "live_period"))
+      .collect();
+    let scheduled = 0;
+
+    for (const order of orders) {
+      const liveUntil = (await postOf(ctx, order._id))?.liveUntil;
+
+      if (order.payModel !== undefined || liveUntil === undefined) {
+        continue;
+      }
+
+      await ctx.scheduler.runAt(
+        Math.max(liveUntil, Date.now()),
+        internal.orderTimers.autoComplete,
+        { orderId: order._id },
+      );
+      scheduled++;
+    }
+
+    return { scheduled };
   },
 });

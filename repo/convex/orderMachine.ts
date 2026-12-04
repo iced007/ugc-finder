@@ -1,6 +1,12 @@
+import { ConvexError } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { MAX_FREE_REVISIONS } from "./lib/config";
+import {
+  MAX_FREE_REVISIONS,
+  POST_DUE_HOURS,
+  REVISION_DUE_HOURS,
+} from "./lib/config";
 import { addEntry, ledgerTotals } from "./lib/ledger";
 import { notifyOrderStatus } from "./lib/notify";
 import {
@@ -56,8 +62,11 @@ const TRANSITIONS: readonly Transition[] = [
   { from: "revision_requested", to: "disputed", actors: ["brand"] },
   { from: "draft_submitted", to: "draft_approved", actors: ["brand", "system"] },
   { from: "draft_approved", to: "posted", actors: ["creator"] },
+  { from: "revision_requested", to: "cancelled", actors: ["brand"] },
+  { from: "draft_approved", to: "cancelled", actors: ["brand"] },
   { from: "posted", to: "live_period", actors: ["brand", "system"], campaign: false },
   { from: "live_period", to: "completed", actors: ["brand", "system"], campaign: false },
+  { from: "posted", to: "removed_early", actors: ["admin"], campaign: false },
   { from: "live_period", to: "removed_early", actors: ["admin"], campaign: false },
   { from: "posted", to: "live_period", actors: ["system"], campaign: true },
   { from: "live_period", to: "completed", actors: ["system"], campaign: true },
@@ -77,6 +86,13 @@ const REFUND_STATUSES: readonly OrderStatus[] = [
   "removed_early",
   "refunded",
 ];
+
+// Creator steps with a clock in `stepDueAt` (Timers 01). Missing one only
+// warns; then the brand may cancel (only while `stepOverdue`).
+const STEP_DUE_HOURS: Partial<Record<OrderStatus, number>> = {
+  revision_requested: REVISION_DUE_HOURS,
+  draft_approved: POST_DUE_HOURS,
+};
 
 function isCampaignOrder(order: Doc<"orders">) {
   return order.payModel !== undefined;
@@ -183,7 +199,7 @@ export async function transition(
   const order = await ctx.db.get("orders", orderId);
 
   if (order === null) {
-    throw new Error("Order not found.");
+    throw new ConvexError("Order not found.");
   }
 
   const from = order.status;
@@ -202,20 +218,38 @@ export async function transition(
     (row.orderTypes && !row.orderTypes.includes(order.orderType)) ||
     (to === "revision_requested" &&
       from !== "disputed" &&
-      order.revisionsUsed >= MAX_FREE_REVISIONS)
+      order.revisionsUsed >= MAX_FREE_REVISIONS) ||
+    (to === "cancelled" &&
+      STEP_DUE_HOURS[from] !== undefined &&
+      order.stepOverdue !== true)
   ) {
-    throw new Error(rejected);
+    throw new ConvexError(rejected);
   }
 
   if (row.productTypes) {
     const brief = await ctx.db.get("briefs", order.briefId);
 
     if (brief === null || !row.productTypes.includes(brief.productType)) {
-      throw new Error(rejected);
+      throw new ConvexError(rejected);
     }
   }
 
-  await ctx.db.patch("orders", orderId, { ...fields, status: to });
+  // Entering a clocked step starts a fresh clock; leaving one clears it.
+  // Every brand, auto and admin move passes here, disputes included.
+  const stepHours = STEP_DUE_HOURS[to];
+  const stepDueAt =
+    stepHours === undefined ? undefined : Date.now() + stepHours * 60 * 60 * 1000;
+  await ctx.db.patch("orders", orderId, {
+    ...fields,
+    status: to,
+    stepDueAt,
+    stepOverdue: undefined,
+  });
+  if (stepDueAt !== undefined) {
+    await ctx.scheduler.runAt(stepDueAt, internal.orderTimers.warnStepOverdue, {
+      orderId,
+    });
+  }
   await applyLedgerEffect(ctx, order, to, refundAmount);
   await ctx.db.insert("orderEvents", {
     orderId,

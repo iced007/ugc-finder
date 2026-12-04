@@ -2,12 +2,15 @@
 
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { inputClass } from "@/components/ui/Field";
 import { Money } from "@/components/ui/Money";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
+import { PAYOUT_METHODS, type PayoutMethod } from "@/convex/lib/validation";
+import { userMessage } from "@/lib/userError";
 import {
   SIMULATED_PAYMENT_NOTE,
   STATUS_LABELS,
@@ -40,6 +43,139 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+const PAYOUT_LABELS: Record<PayoutMethod, string> = {
+  bkash: "bKash",
+  nagad: "Nagad",
+  rocket: "Rocket",
+};
+
+const NO_PAYOUT_MESSAGE =
+  "Add a bKash, Nagad or Rocket number before withdrawing.";
+
+type Payout = { method: PayoutMethod; maskedNumber: string } | null;
+
+function PayoutCard({
+  hasProfile,
+  payout,
+}: {
+  hasProfile: boolean;
+  payout: Payout;
+}) {
+  const setPayout = useMutation(api.wallet.setPayout);
+  const [editing, setEditing] = useState(false);
+  const [method, setMethod] = useState<PayoutMethod>(payout?.method ?? "bkash");
+  const [number, setNumber] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await setPayout({ method, number });
+      setNumber("");
+      setEditing(false);
+    } catch (caught) {
+      setError(userMessage(caught, "Could not save your payout number."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const showForm = editing || payout === null;
+
+  return (
+    <section className="border-line bg-paper rounded-2xl border p-5">
+      <h2 className="text-ink text-lg font-semibold">Payout number</h2>
+      {payout !== null && (
+        <p className="text-ink mt-2 text-sm">
+          {PAYOUT_LABELS[payout.method]}{" "}
+          <span className="font-semibold tracking-wide">
+            {payout.maskedNumber}
+          </span>
+        </p>
+      )}
+      {!hasProfile ? (
+        <p className="text-ink-soft mt-2 text-sm">
+          <Link
+            className="inline-flex min-h-11 items-center font-semibold underline"
+            href="/creator/profile"
+          >
+            Save your profile
+          </Link>{" "}
+          first.
+        </p>
+      ) : showForm ? (
+        <form className="mt-3 space-y-3" noValidate onSubmit={onSubmit}>
+          <fieldset>
+            <legend className="text-ink text-sm font-semibold">Service</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PAYOUT_METHODS.map((item) => (
+                <label
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium ${method === item ? "border-primary bg-primary-soft text-primary font-semibold" : "border-line bg-card text-ink-soft"}`}
+                  key={item}
+                >
+                  <input
+                    checked={method === item}
+                    className="accent-primary size-4"
+                    name="payoutMethod"
+                    onChange={() => setMethod(item)}
+                    type="radio"
+                  />
+                  {PAYOUT_LABELS[item]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block">
+            <span className="text-ink text-sm font-semibold">Number</span>
+            <input
+              autoComplete="tel"
+              className={`mt-2 ${inputClass}`}
+              inputMode="tel"
+              onChange={(event) => setNumber(event.target.value)}
+              placeholder="01712345678"
+              type="tel"
+              value={number}
+            />
+            <span className="text-ink-soft mt-1 block text-sm">
+              Only the JORA team can see this.
+            </span>
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button className="w-full sm:w-auto" disabled={busy} type="submit">
+              {busy ? "Saving…" : "Save number"}
+            </Button>
+            {payout !== null && (
+              <button
+                className="border-line min-h-11 rounded-full border px-4 text-sm font-semibold"
+                onClick={() => setEditing(false)}
+                type="button"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      ) : (
+        <button
+          className="border-line mt-3 min-h-11 rounded-full border px-4 text-sm font-semibold"
+          onClick={() => setEditing(true)}
+          type="button"
+        >
+          Change number
+        </button>
+      )}
+      {error && (
+        <p className="text-danger mt-2 text-sm break-words" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function WalletCard() {
   const wallet = useQuery(api.wallet.getMine);
   const withdraw = useMutation(api.wallet.withdraw);
@@ -63,58 +199,70 @@ function WalletCard() {
     setError(null);
     try {
       await withdraw();
-    } catch {
-      setError("Could not withdraw. Please try again.");
+    } catch (caught) {
+      setError(userMessage(caught, "Could not withdraw. Please try again."));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="border-line bg-paper rounded-2xl border p-5">
-      <h2 className="text-ink text-2xl font-semibold break-words">
-        Wallet <Money amount={wallet.balance} />
-      </h2>
-      <Button
-        className="mt-3 w-full sm:w-auto"
-        disabled={!wallet.canWithdraw || busy}
-        onClick={() => void onWithdraw(wallet.balance)}
-        type="button"
-      >
-        {busy ? "Withdrawing…" : "Withdraw"}
-      </Button>
-      {!wallet.canWithdraw && (
-        <p className="text-ink-soft mt-2 text-sm leading-6">
-          You can withdraw from <Money amount={wallet.minimum} />.{" "}
-          <Money amount={wallet.toGo} /> to go.
-        </p>
-      )}
-      {error && (
-        <p className="text-danger mt-2 text-sm break-words" role="alert">
-          {error}
-        </p>
-      )}
-      {wallet.withdrawals.length > 0 && (
-        <div className="mt-4">
-          <h3 className="text-ink text-sm font-semibold">Withdrawals</h3>
-          <ul className="mt-2 space-y-1 text-sm">
-            {wallet.withdrawals.map((row) => (
-              <li
-                className="flex flex-wrap justify-between gap-x-4"
-                key={row._id}
-              >
-                <span className="text-ink-soft">
-                  {dateFormat.format(row.createdAt)}
-                </span>
-                <span className="text-ink font-semibold">
-                  <Money amount={row.amount} /> sent
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
+    <>
+      <section className="border-line bg-paper rounded-2xl border p-5">
+        <h2 className="text-ink text-2xl font-semibold break-words">
+          Wallet <Money amount={wallet.balance} />
+        </h2>
+        <Button
+          className="mt-3 w-full sm:w-auto"
+          disabled={!wallet.canWithdraw || wallet.payout === null || busy}
+          onClick={() => void onWithdraw(wallet.balance)}
+          type="button"
+        >
+          {busy ? "Withdrawing…" : "Withdraw"}
+        </Button>
+        {!wallet.canWithdraw && (
+          <p className="text-ink-soft mt-2 text-sm leading-6">
+            You can withdraw from <Money amount={wallet.minimum} />.{" "}
+            <Money amount={wallet.toGo} /> to go.
+          </p>
+        )}
+        {wallet.payout === null && (
+          <p className="text-ink-soft mt-2 text-sm leading-6">
+            {NO_PAYOUT_MESSAGE}
+          </p>
+        )}
+        {error && (
+          <p className="text-danger mt-2 text-sm break-words" role="alert">
+            {error}
+          </p>
+        )}
+        {wallet.withdrawals.length > 0 && (
+          <div className="mt-4">
+            <h3 className="text-ink text-sm font-semibold">Withdrawals</h3>
+            <ul className="mt-2 space-y-1 text-sm">
+              {wallet.withdrawals.map((row) => (
+                <li
+                  className="flex flex-wrap justify-between gap-x-4"
+                  key={row._id}
+                >
+                  <span className="text-ink-soft">
+                    {dateFormat.format(row.createdAt)}
+                  </span>
+                  <span className="text-ink font-semibold">
+                    <Money amount={row.amount} /> sent
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+      <PayoutCard
+        hasProfile={wallet.hasProfile}
+        key={wallet.payout?.maskedNumber ?? "none"}
+        payout={wallet.payout}
+      />
+    </>
   );
 }
 

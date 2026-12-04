@@ -1,5 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -32,7 +32,7 @@ async function requireBrandOrder(ctx: MutationCtx, orderId: Id<"orders">) {
   const order = await ctx.db.get("orders", orderId);
 
   if (order?.brandId !== user._id) {
-    throw new Error("Order not found.");
+    throw new ConvexError("Order not found.");
   }
 
   return order;
@@ -44,13 +44,13 @@ async function requireCreatorParcel(ctx: MutationCtx, orderId: Id<"orders">) {
   const order = await ctx.db.get("orders", orderId);
 
   if (order?.creatorId !== user._id) {
-    throw new Error("Order not found.");
+    throw new ConvexError("Order not found.");
   }
 
   const shipment = await findShipment(ctx, orderId);
 
   if (order.status !== "shipped" || shipment === null) {
-    throw new Error("This order has no parcel on its way.");
+    throw new ConvexError("This order has no parcel on its way.");
   }
 
   return { order, shipment };
@@ -71,7 +71,7 @@ export async function receiveShipment(
   const brief = await ctx.db.get("briefs", order.briefId);
 
   if (brief === null) {
-    throw new Error("Order not found.");
+    throw new ConvexError("Order not found.");
   }
 
   const receivedAt = Date.now();
@@ -79,7 +79,7 @@ export async function receiveShipment(
     receivedAt,
     autoReceiveAt: undefined,
   });
-  const deliveryDeadline = deliveryDeadlineFrom(brief.deadline, receivedAt);
+  const deliveryDeadline = deliveryDeadlineFrom(receivedAt, brief.draftDays);
   await transition(ctx, order._id, "received", actor);
   await transition(ctx, order._id, "in_progress", "system", {
     deliveryDeadline,
@@ -101,11 +101,11 @@ export const markShipped = mutation({
     const order = await requireBrandOrder(ctx, args.orderId);
 
     if ((await findShipment(ctx, order._id)) !== null) {
-      throw new Error("This order has already been shipped.");
+      throw new ConvexError("This order has already been shipped.");
     }
 
     if (order.status !== "awaiting_shipment") {
-      throw new Error("This order is not waiting for a shipment.");
+      throw new ConvexError("This order is not waiting for a shipment.");
     }
 
     const trackingNumber = args.trackingNumber.trim();
@@ -113,7 +113,7 @@ export const markShipped = mutation({
     const trackingLink = args.trackingLink?.trim() ?? "";
 
     if (!isTrackingNumber(trackingNumber, SHIPMENT_TEXT_MAX_CHARS)) {
-      throw new Error(
+      throw new ConvexError(
         `Enter the tracking number: up to ${SHIPMENT_TEXT_MAX_CHARS} letters, digits or hyphens.`,
       );
     }
@@ -124,19 +124,19 @@ export const markShipped = mutation({
       recipientPhone = normalizeBdPhone(phoneInput) ?? undefined;
 
       if (recipientPhone === undefined) {
-        throw new Error("Enter the recipient's phone as 01XXXXXXXXX.");
+        throw new ConvexError("Enter the recipient's phone as 01XXXXXXXXX.");
       }
     } else if (phoneInput !== "") {
-      throw new Error("Only Pathao needs the recipient's phone.");
+      throw new ConvexError("Only Pathao needs the recipient's phone.");
     }
 
     if (trackingLink !== "") {
       if (args.courier !== "steadfast") {
-        throw new Error("Only Steadfast takes a tracking link.");
+        throw new ConvexError("Only Steadfast takes a tracking link.");
       }
 
       if (!isSteadfastLink(trackingLink)) {
-        throw new Error(
+        throw new ConvexError(
           "The tracking link must be an https steadfast.com.bd link.",
         );
       }
@@ -165,11 +165,11 @@ export const updateStage = mutation({
     const shipment = await findShipment(ctx, orderId);
 
     if (order.status !== "shipped" || shipment === null) {
-      throw new Error("This order has no parcel on its way.");
+      throw new ConvexError("This order has no parcel on its way.");
     }
 
     if (stageIndex(stage) <= stageIndex(shipment.stage)) {
-      throw new Error("Progress can only move forward.");
+      throw new ConvexError("Progress can only move forward.");
     }
 
     const now = Date.now();
@@ -203,7 +203,9 @@ export const cancelBeforeShipping = mutation({
     const order = await requireBrandOrder(ctx, orderId);
 
     if (order.status !== "awaiting_shipment") {
-      throw new Error("Only an order waiting for shipment can be cancelled.");
+      throw new ConvexError(
+        "Only an order waiting for shipment can be cancelled.",
+      );
     }
 
     await transition(ctx, orderId, "cancelled", "brand");
@@ -229,13 +231,13 @@ export const reportNotReceived = mutation({
     const { shipment } = await requireCreatorParcel(ctx, orderId);
 
     if (shipment.stage !== "delivered") {
-      throw new Error(
+      throw new ConvexError(
         "You can report this once the brand marks the parcel delivered.",
       );
     }
 
     if (shipment.problemReportedAt !== undefined) {
-      throw new Error("You already reported this.");
+      throw new ConvexError("You already reported this.");
     }
 
     await ctx.db.patch("shipments", shipment._id, {
@@ -261,28 +263,53 @@ export const getForOrder = query({
 
     const order = await ctx.db.get("orders", orderId);
 
-    if (order?.brandId !== userId && order?.creatorId !== userId) {
+    if (
+      order === null ||
+      (order.brandId !== userId && order.creatorId !== userId)
+    ) {
       return null;
+    }
+
+    // The creator's private address, for the order's brand only, from accept
+    // until the creator confirms receipt.
+    let shipTo: { name: string; phone: string; address: string } | undefined;
+    if (
+      order.brandId === userId &&
+      (order.status === "awaiting_shipment" || order.status === "shipped")
+    ) {
+      const profile = await ctx.db
+        .query("creatorProfiles")
+        .withIndex("by_user", (q) => q.eq("userId", order.creatorId))
+        .unique();
+      if (profile?.contactPhone && profile.shippingAddress) {
+        shipTo = {
+          name: profile.displayName,
+          phone: profile.contactPhone,
+          address: profile.shippingAddress,
+        };
+      }
     }
 
     const shipment = await findShipment(ctx, orderId);
 
-    if (shipment === null) {
-      return null;
-    }
-
     return {
-      _id: shipment._id,
-      courier: shipment.courier,
-      trackingNumber: shipment.trackingNumber,
-      recipientPhone: shipment.recipientPhone,
-      trackingLink: shipment.trackingLink,
-      stage: shipment.stage,
-      stages: shipment.stages,
-      shippedAt: shipment.shippedAt,
-      autoReceiveAt: shipment.autoReceiveAt,
-      problemReportedAt: shipment.problemReportedAt,
-      receivedAt: shipment.receivedAt,
+      shipTo,
+      shipment:
+        shipment === null
+          ? null
+          : {
+              _id: shipment._id,
+              courier: shipment.courier,
+              trackingNumber: shipment.trackingNumber,
+              recipientPhone: shipment.recipientPhone,
+              trackingLink: shipment.trackingLink,
+              stage: shipment.stage,
+              stages: shipment.stages,
+              shippedAt: shipment.shippedAt,
+              autoReceiveAt: shipment.autoReceiveAt,
+              problemReportedAt: shipment.problemReportedAt,
+              receivedAt: shipment.receivedAt,
+            },
     };
   },
 });

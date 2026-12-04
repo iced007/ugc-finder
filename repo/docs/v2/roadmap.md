@@ -109,10 +109,10 @@ Accepting and declining move to Phase 4, because the state machine has the creat
 - Creator uploads the draft (or, for `deliver_to_brand`, the final video) to R2 with original and preview keys.
 - Brand watches the preview and approves, requests changes or opens a dispute.
 - Revision loop with version history, limited to `maxFreeRevisions`.
-- Post flow: post link and screenshot, brand confirmation, upfront release.
-- Live period: insights screenshot at the end, brand confirmation, final release. Early removal refunds the rest.
+- Post flow: post link and screenshot; the upfront part is paid automatically 48 hours after posting unless the brand reports a problem (planned, Flow 01).
+- Live period: the rest is paid automatically at `liveUntil` unless a report is waiting; the insights screenshot is optional (planned, Flow 01). An approved post report refunds what is still held.
 - `deliver_to_brand`: payout on approval and the original released to the brand.
-- Auto-approve and auto-confirm timers with day 3 and day 6 reminders; a dispute pauses them.
+- Auto-approve timer: the brand has 48 hours to review a draft or delivered video, with reminders at about 24 and 40 hours, and one free round of changes (planned, Flow 01); a dispute pauses it.
 - Creator earnings page (pending and paid). Order notes between brand and creator.
 
 **Depends on:** Phases 2 (R2) and 4.

@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
@@ -51,7 +52,7 @@ export async function addEntry(
   if (type === "hold") {
     // Zero amounts are never written, so any hold makes `held` positive.
     if (totals.held > 0) {
-      throw new Error("This order already has a hold.");
+      throw new ConvexError("This order already has a hold.");
     }
   } else if (amount > totals.remaining) {
     throw new Error("This entry is more than the order still holds.");

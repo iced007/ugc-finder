@@ -12,7 +12,7 @@ const STEPS: HowStep[] = [
   { title: "Make and approve", line: "The creator sends a draft. The brand reviews it." },
   {
     title: "Post and get paid",
-    line: "Part is paid when the brand confirms the post, the rest when the live period ends.",
+    line: "Part is paid once the post is up and no problem is reported, the rest when the live period ends.",
     note: SIMULATED_PAYMENT_NOTE,
   },
 ];

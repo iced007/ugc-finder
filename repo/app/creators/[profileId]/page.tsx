@@ -1,4 +1,4 @@
-import { fetchQuery } from "convex/nextjs";
+import { fetchAction, fetchQuery } from "convex/nextjs";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -6,6 +6,7 @@ import { cache } from "react";
 
 import { RankBadge } from "@/components/creator/RankBadge";
 import { TrackRecord } from "@/components/creator/TrackRecord";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
@@ -52,11 +53,21 @@ export default async function CreatorPage({ params }: Props) {
     notFound();
   }
 
+  // Signed fresh on each request (the route is never cached). Sent without a
+  // token, so only an approved creator's photo comes back; the Avatar falls
+  // back to initials if the link has expired by the time it loads.
+  const photoUrl = await fetchAction(api.creatorPhoto.getUrls, {
+    profileIds: [profileId],
+  })
+    .then((result) => result[0]?.url ?? null)
+    .catch(() => null);
+
   // Light colors to match the header, whatever the system theme is.
   return (
     <DirectoryFrame mainClassName="mx-auto w-full max-w-4xl px-5 py-8 sm:px-8">
       <div className="flex flex-col gap-8 wrap-anywhere">
         <section className="flex flex-col items-start gap-4">
+          <Avatar name={creator.displayName} size="lg" url={photoUrl} />
           <h1 className="text-3xl font-bold tracking-tight">
             {creator.displayName}
           </h1>

@@ -13,6 +13,7 @@ import {
   RATING_MAX,
   RATING_MIN,
 } from "@/convex/lib/config";
+import { userMessage } from "@/lib/userError";
 
 const STARS = Array.from(
   { length: RATING_MAX - RATING_MIN + 1 },
@@ -35,16 +36,6 @@ const ratingSchema = z.object({
 });
 
 const starLabel = (stars: number) => `${stars} star${stars === 1 ? "" : "s"}`;
-
-/** The thrown message without the Convex request details around it. */
-function errorMessage(error: unknown, fallback: string) {
-  const match =
-    error instanceof Error
-      ? error.message.match(/Uncaught Error: (.+?)(?:\n|\s+at |$)/)
-      : null;
-
-  return match?.[1] ?? fallback;
-}
 
 const cardClass =
   "rounded-(--radius-card) border border-line bg-card p-5 sm:p-8";
@@ -113,7 +104,7 @@ export function RatingPanel({ orderId }: { orderId: Id<"orders"> }) {
         comment: parsed.data.comment || undefined,
       });
     } catch (caught) {
-      setError(errorMessage(caught, "Could not send your rating."));
+      setError(userMessage(caught, "Could not send your rating."));
     } finally {
       setBusy(false);
     }

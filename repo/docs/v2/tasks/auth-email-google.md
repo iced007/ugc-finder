@@ -191,3 +191,28 @@ Dropped after A.1. `auth.convexProxyHandler` cannot be called with a request bui
 
 **STATUS line:** `A.7 Profile pre-fill and completeness badge — profileStatus query, site-wide ProfileBadge, username pre-fills profile name`
 **Out of scope:** email reminders, profile completion percentages, notifications (7.3).
+
+## A.9 Lock the email for Google-only accounts
+
+**Goal:** an account that signed up with Google sees its email as read-only ("managed by Google"), so `startChangeEmail` is never called without a password and no longer crashes on prod.
+
+**Reads:** convex/schema.ts (`users`), convex/users.ts (`createUserGoogle`, `myEmail`), convex/users.test.ts, components/account/EmailSettings.tsx
+
+**Build:**
+- `convex/schema.ts`: `users.signedUpWith?: "google"`. The auth components offer no lookup from a user to their Google account or password, so the app records it itself.
+- `convex/users.ts`: `createUserGoogle` sets `signedUpWith: "google"`. `myEmail` returns `{ email, managedByGoogle }`. Internal mutation `markGoogleSignups` marks existing users with `users.email` set and no verified email in the email component (only Google sign-up creates that state), and returns how many it marked.
+- `components/account/EmailSettings.tsx`: when `managedByGoogle`, show the email as plain text with "Your email is managed by your Google account." and no form or password field.
+- This replaces the change-email form from A.8 for Google accounts only.
+
+**Files:** convex/schema.ts, convex/users.ts, convex/users.test.ts, components/account/EmailSettings.tsx, docs/v2/tech-stack.md (section 5, `users`), docs/v2/STATUS.md
+**Data:** `users.signedUpWith?` (tech-stack.md section 5) · **Config:** none · **Allowed new dependencies:** none
+**Manual steps:** after deploying, run once on prod: `npx convex run --prod users:markGoogleSignups`. The owner signs in with a Google account and an email + password account to check the page.
+**Stop and ask if:** the backfill would mark a user that signed up with email + password
+
+**Acceptance:**
+- convex-test: a new Google user gets `managedByGoogle: true`; an email + password user gets `false`; signed out is `null`; `markGoogleSignups` marks a Google-shaped user and skips one with a verified email.
+- In the browser: a Google account sees its email, the Google note, and no password field or change button. An email + password account can still change its email.
+- Usable at 360px; tap targets at least 44px. `npm test`, `npm run typecheck`, `npm run lint` pass.
+
+**STATUS line:** `A.9 Lock the email for Google-only accounts — users.signedUpWith set on Google sign-up and backfilled; email shown read-only with a Google note`
+**Out of scope:** setting a password for Google accounts, account linking, wrapping `startChangeEmail` (the library export cannot be wrapped without leaving the original public).

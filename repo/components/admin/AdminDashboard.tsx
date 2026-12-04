@@ -89,7 +89,7 @@ const SECTIONS: {
     items: [
       { id: "orders", label: "All orders" },
       { id: "disputes", label: "Disputes" },
-      { id: "removals", label: "Removal reports" },
+      { id: "removals", label: "Post reports" },
       { id: "activity", label: "Activity log" },
     ],
   },

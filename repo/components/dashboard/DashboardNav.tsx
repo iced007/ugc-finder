@@ -99,8 +99,11 @@ function ListLink({
       onClick={onNavigate}
     >
       <Icon className="size-5 shrink-0" name={link.icon} />
-      {link.label}
-      {link.href === `/${role}/profile` ? <ProfileBadge /> : null}
+      {/* The badge sits under the label so it fits the side menu's width. */}
+      <span className="flex min-w-0 flex-col py-1.5">
+        {link.label}
+        {link.href === `/${role}/profile` ? <ProfileBadge /> : null}
+      </span>
     </Link>
   );
 }

@@ -118,7 +118,7 @@ function MakePicture() {
 }
 
 const PAYMENTS = [
-  ["First part", "Brand confirmed the post"],
+  ["First part", "Post is up, no problem reported"],
   ["The rest", "Live period ended"],
 ];
 

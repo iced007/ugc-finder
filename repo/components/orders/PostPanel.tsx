@@ -1,6 +1,6 @@
 "use client";
 
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import {
   useCallback,
@@ -11,7 +11,6 @@ import {
 } from "react";
 import { z } from "zod";
 
-import { AutoApproveNotice } from "@/components/orders/DeliveryPanel";
 import { buttonClass } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
@@ -21,7 +20,7 @@ import {
   PROOF_CONTENT_TYPES,
   PROOF_MAX_BYTES,
 } from "@/convex/lib/config";
-import { splitPayout } from "@/convex/lib/orderRules";
+import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 import type { Platform } from "@/convex/lib/validation";
 
 const MAX_MEGABYTES = PROOF_MAX_BYTES / (1024 * 1024);
@@ -292,7 +291,7 @@ function SubmitForm({
   );
 }
 
-/** The creator's insights, due once the live period has ended. */
+/** The creator's optional insights, taken once the live period has ended. */
 function InsightsForm({ orderId }: { orderId: Id<"orders"> }) {
   const upload = useUploadScreenshots(orderId);
   const submitInsights = useAction(api.posts.submitInsights);
@@ -322,7 +321,8 @@ function InsightsForm({ orderId }: { orderId: Id<"orders"> }) {
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
       <p className="text-ink text-sm leading-6">
-        Add your insights screenshot (views and reach)
+        Optional: add your insights screenshot (views and reach). Your payment
+        doesn&apos;t wait for it.
       </p>
       <ScreenshotPicker
         disabled={sending}
@@ -428,121 +428,10 @@ function Screenshots({
   );
 }
 
-/** The brand's confirmation, which releases the upfront share. */
-function ConfirmPost({
-  orderId,
-  upfront,
-}: {
-  orderId: Id<"orders">;
-  upfront: number;
-}) {
-  const confirm = useMutation(api.posts.confirm);
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function send() {
-    setError(null);
-    setBusy(true);
-    try {
-      await confirm({ orderId });
-    } catch (caught) {
-      console.error(caught);
-      setError(messageFor(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="border-line space-y-2 border-t pt-4">
-      {asking ? (
-        <>
-          <p className="text-ink text-sm">
-            Releases {taka(upfront)} to the creator
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button
-              className={primaryButton}
-              disabled={busy}
-              onClick={send}
-              type="button"
-            >
-              {busy ? "Confirming…" : "Yes, confirm"}
-            </button>
-            <button
-              className={secondaryButton}
-              disabled={busy}
-              onClick={() => setAsking(false)}
-              type="button"
-            >
-              Go back
-            </button>
-          </div>
-        </>
-      ) : (
-        <button
-          className={primaryButton}
-          onClick={() => setAsking(true)}
-          type="button"
-        >
-          Confirm the post is live
-        </button>
-      )}
-      {error && (
-        <p role="alert" className="text-danger text-sm break-words">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** The brand's final confirmation, which releases the rest of the payment. */
-function CompletePost({
-  orderId,
-  amount,
-}: {
-  orderId: Id<"orders">;
-  amount: number;
-}) {
-  const complete = useMutation(api.posts.complete);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function send() {
-    setError(null);
-    setBusy(true);
-    try {
-      await complete({ orderId });
-    } catch (caught) {
-      console.error(caught);
-      setError(messageFor(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="space-y-2">
-      <button
-        className={primaryButton}
-        disabled={busy}
-        onClick={send}
-        type="button"
-      >
-        {busy ? "Confirming…" : `Confirm and release ${taka(amount)}`}
-      </button>
-      {error && (
-        <p role="alert" className="text-danger text-sm break-words">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** The brand reports the post removed early, for an admin to decide. */
+/**
+ * The brand reports a missing, wrong or removed post, with a screenshot, for an
+ * admin to decide. Payment waits until then.
+ */
 function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
   const upload = useUploadScreenshots(orderId);
   const reportRemoval = useAction(api.posts.reportRemoval);
@@ -580,13 +469,16 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
         onClick={() => setStep("choose")}
         type="button"
       >
-        Report post removed
+        Report a problem
       </button>
     );
   }
 
   return (
     <div className="border-line space-y-4 border-t pt-4">
+      <p className="text-ink text-sm leading-6">
+        Is the post missing, wrong or removed? Add a screenshot that shows it.
+      </p>
       <ScreenshotPicker
         disabled={sending || step === "confirm"}
         files={files}
@@ -596,10 +488,14 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
         }}
       />
       {step === "confirm" && timeline && (
-        <p className="text-ink text-sm">
-          An admin will review this. If approved,{" "}
-          {taka(timeline.money.remaining)} is refunded to you.
-        </p>
+        <div className="space-y-1">
+          <p className="text-ink text-sm">
+            An admin will review this, and payment is on hold until then. If
+            approved, everything still on hold ({taka(timeline.money.remaining)}
+            ) is returned to you.
+          </p>
+          <p className="text-ink-soft text-xs">{SIMULATED_PAYMENT_NOTE}</p>
+        </div>
       )}
       {progress && <p className="text-ink-soft text-sm">{progress}</p>}
       {error && (
@@ -640,14 +536,13 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
 
 /**
  * The order's post on both order pages: the creator's submission, the link and
- * screenshots, the live period with its two ways out, and how it ended.
+ * screenshots, when each part is paid, the brand's problem report, and how it
+ * ended. Payments happen on their own; the brand only reports a problem.
  */
 export function PostPanel({
   orderId,
   status,
   viewer,
-  price,
-  platformFee,
 }: {
   orderId: Id<"orders">;
   status: Doc<"orders">["status"];
@@ -662,8 +557,12 @@ export function PostPanel({
   const toSubmit =
     viewer === "creator" && status === "draft_approved" ? platforms : undefined;
   const ended = useHasPassed(post?.liveUntil);
-  // A waiting removal report holds the order: no confirming, no countdown.
+  // A waiting report holds both payments until an admin decides.
   const reviewing = post?.removalStatus === "pending";
+  const canReport =
+    viewer === "brand" &&
+    !reviewing &&
+    (status === "posted" || (status === "live_period" && !ended));
 
   if (!post && !toSubmit) {
     return null;
@@ -703,19 +602,38 @@ export function PostPanel({
             <div className="space-y-2">
               <StatusChip tone="stopped">Post removed early</StatusChip>
               <p className="text-ink text-sm">
-                Removal approved. The amount on hold was returned to the brand.
+                Report approved. Everything still on hold was returned to the
+                brand.
               </p>
             </div>
           )}
-          {post.removalStatus === "pending" && (
+          {reviewing && (status === "posted" || status === "live_period") && (
             <div className="space-y-2">
-              <StatusChip tone="attention">Removal reported</StatusChip>
-              <p className="text-ink text-sm">An admin is reviewing it.</p>
+              <StatusChip tone="attention">Problem reported</StatusChip>
+              <p className="text-ink text-sm">
+                Payment is on hold while an admin reviews this.
+              </p>
             </div>
           )}
+          {!reviewing && status === "posted" && data?.autoApproveAt && (
+            <p className="text-ink text-sm">
+              The first part of the payment is made on{" "}
+              {dateTimeFormat.format(data.autoApproveAt)}, unless a problem is
+              reported.
+            </p>
+          )}
+          {!reviewing &&
+            status === "live_period" &&
+            post.liveUntil !== undefined && (
+              <p className="text-ink text-sm">
+                The rest of the payment is made on{" "}
+                {dateTimeFormat.format(post.liveUntil)}, unless a problem is
+                reported.
+              </p>
+            )}
           {post.removalStatus === "rejected" && (
             <div className="space-y-2">
-              <StatusChip tone="stopped">Removal report rejected</StatusChip>
+              <StatusChip tone="stopped">Report rejected</StatusChip>
               <p className="text-ink text-sm [overflow-wrap:anywhere] whitespace-pre-line">
                 {post.removalRejectReason}
               </p>
@@ -739,60 +657,27 @@ export function PostPanel({
             <Screenshots
               count={post.removalCount}
               kind="removal"
-              label="removal screenshots"
+              label="report screenshots"
               orderId={orderId}
             />
           )}
-          {!reviewing &&
-            (status === "posted" ||
-              (status === "live_period" && post.insightsAt !== undefined)) && (
-              <AutoApproveNotice
-                autoApproveAt={data?.autoApproveAt}
-                viewer={viewer}
-                what={
-                  status === "posted"
-                    ? "the post is confirmed"
-                    : "the order is completed and the final payment is released"
-                }
-              />
-            )}
           {viewer === "creator" &&
             status === "live_period" &&
             post.liveUntil !== undefined &&
-            (post.insightsAt !== undefined ? (
-              <p className="text-ink text-sm">
-                {reviewing
-                  ? "Insights sent."
-                  : "Insights sent. Waiting for the brand to confirm."}
-              </p>
-            ) : ended ? (
-              <InsightsForm orderId={orderId} />
-            ) : (
+            !ended && (
               <p className="text-ink text-sm">
                 Keep the post up until {dateTimeFormat.format(post.liveUntil)}
               </p>
+            )}
+          {viewer === "creator" &&
+            (status === "live_period" || status === "completed") &&
+            ended &&
+            (post.insightsAt !== undefined ? (
+              <p className="text-ink text-sm">Insights sent.</p>
+            ) : (
+              <InsightsForm orderId={orderId} />
             ))}
-          {viewer === "brand" && status === "live_period" && !reviewing && (
-            <>
-              {post.insightsAt !== undefined ? (
-                <CompletePost
-                  amount={splitPayout(price, platformFee).finalRelease}
-                  orderId={orderId}
-                />
-              ) : (
-                <p className="text-ink text-sm">
-                  Waiting for the creator&apos;s insights
-                </p>
-              )}
-              {!ended && <RemovalReport orderId={orderId} />}
-            </>
-          )}
-          {viewer === "brand" && status === "posted" && (
-            <ConfirmPost
-              orderId={orderId}
-              upfront={splitPayout(price, platformFee).upfrontRelease}
-            />
-          )}
+          {canReport && <RemovalReport orderId={orderId} />}
         </>
       )}
     </section>

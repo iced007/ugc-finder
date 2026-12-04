@@ -15,12 +15,11 @@ import type { OrderStatus } from "./orderMachine";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Statuses that wait on a brand decision made automatically at autoApproveAt.
+// Statuses where the brand reviews a video, approved for it at autoApproveAt.
+// Posts and live periods move on by themselves, so they get no reminder.
 const DECISION_STATUSES: readonly OrderStatus[] = [
   "draft_submitted",
   "delivered",
-  "posted",
-  "live_period",
 ];
 
 /**

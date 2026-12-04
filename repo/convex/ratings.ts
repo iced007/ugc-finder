@@ -1,5 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./_generated/server";
@@ -22,15 +22,15 @@ export const rate = mutation({
     const order = await ctx.db.get("orders", orderId);
 
     if (order === null || order.brandId !== user._id) {
-      throw new Error("Order not found.");
+      throw new ConvexError("Order not found.");
     }
 
     if (!isFinished(order)) {
-      throw new Error("You can rate an order once it is finished.");
+      throw new ConvexError("You can rate an order once it is finished.");
     }
 
     if (!Number.isInteger(stars) || stars < RATING_MIN || stars > RATING_MAX) {
-      throw new Error(
+      throw new ConvexError(
         `Choose from ${RATING_MIN} to ${RATING_MAX} whole stars.`,
       );
     }
@@ -38,7 +38,7 @@ export const rate = mutation({
     const text = comment?.trim() ?? "";
 
     if (text.length > ORDER_TEXT_MAX_CHARS) {
-      throw new Error(
+      throw new ConvexError(
         `Keep your comment under ${ORDER_TEXT_MAX_CHARS} characters.`,
       );
     }
@@ -49,7 +49,7 @@ export const rate = mutation({
       .first();
 
     if (existing !== null) {
-      throw new Error("You already rated this order.");
+      throw new ConvexError("You already rated this order.");
     }
 
     await ctx.db.insert("ratings", {

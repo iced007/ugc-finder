@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   BRIEF_TITLE_MAX_CHARS,
   CAMPAIGN_MAX_SLOTS,
+  CAMPAIGN_MIN_SLOTS,
   CAMPAIGN_PAY_DAYS_MAX,
   CAMPAIGN_PAY_DAYS_MIN,
   CAMPAIGN_PRICE_MAX_TAKA,
@@ -84,7 +85,7 @@ const detailsSchema = z.object({
   platforms: z
     .array(z.enum(["instagram", "facebook"]))
     .min(1, "Pick at least one platform."),
-  slots: whole("Applications", 1, CAMPAIGN_MAX_SLOTS),
+  slots: whole("Applications", CAMPAIGN_MIN_SLOTS, CAMPAIGN_MAX_SLOTS),
   // An empty date input arrives as NaN.
   applyBy: z
     .number({ error: "Choose an apply-by date." })

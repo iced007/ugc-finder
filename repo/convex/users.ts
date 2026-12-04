@@ -11,6 +11,8 @@ import {
   USERNAME_MIN_CHARS,
 } from "./lib/config";
 import { requireRole, requireUser } from "./lib/roles";
+import { isBrandProfileComplete } from "./lib/brandProfile";
+import { isCreatorProfileComplete } from "./lib/creatorProfile";
 import { isOpenStatus } from "./orderMachine";
 
 const USERNAME_PATTERN = new RegExp(
@@ -91,6 +93,7 @@ export const createUserGoogle = internalMutation({
     return await ctx.db.insert("users", {
       email: emailVerified ? email : undefined,
       name,
+      signedUpWith: "google",
     });
   },
 });
@@ -136,11 +139,17 @@ export const syncEmail = internalMutation({
   },
 });
 
-/** The caller's own email, or `email: null` when the account has none. */
+/**
+ * The caller's own email, or `email: null` when the account has none.
+ * `managedByGoogle` accounts have no password, so their email cannot change.
+ */
 export const myEmail = query({
   args: {},
   returns: v.union(
-    v.object({ email: v.union(v.string(), v.null()) }),
+    v.object({
+      email: v.union(v.string(), v.null()),
+      managedByGoogle: v.boolean(),
+    }),
     v.null(),
   ),
   handler: async (ctx) => {
@@ -161,7 +170,41 @@ export const myEmail = query({
       { userId },
     );
 
-    return { email: verified ?? user.email ?? null };
+    return {
+      email: verified ?? user.email ?? null,
+      managedByGoogle: user.signedUpWith === "google",
+    };
+  },
+});
+
+/**
+ * One-time backfill for accounts made before `signedUpWith` existed. Only
+ * Google sign-up leaves `users.email` set with no verified email in the email
+ * component, so those users are marked. Returns how many were marked.
+ */
+export const markGoogleSignups = internalMutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx): Promise<number> => {
+    let marked = 0;
+
+    for await (const user of ctx.db.query("users")) {
+      if (user.signedUpWith !== undefined || user.email === undefined) {
+        continue;
+      }
+
+      const verified = await ctx.runQuery(
+        components.authEmail.verifiedEmails.getPrimaryEmail,
+        { userId: user._id },
+      );
+
+      if (verified === null) {
+        await ctx.db.patch("users", user._id, { signedUpWith: "google" });
+        marked += 1;
+      }
+    }
+
+    return marked;
   },
 });
 
@@ -205,11 +248,11 @@ export const setUsername = mutation({
     const user = await requireUser(ctx);
 
     if (user.username !== undefined) {
-      throw new Error("Your username has already been set.");
+      throw new ConvexError("Your username has already been set.");
     }
 
     if (!USERNAME_PATTERN.test(username)) {
-      throw new Error(
+      throw new ConvexError(
         `Use ${USERNAME_MIN_CHARS} to ${USERNAME_MAX_CHARS} letters, digits or _.`,
       );
     }
@@ -221,7 +264,7 @@ export const setUsername = mutation({
       .first();
 
     if (owner !== null) {
-      throw new Error("That username is taken.");
+      throw new ConvexError("That username is taken.");
     }
 
     await ctx.db.patch("users", user._id, { username: handle });
@@ -317,7 +360,7 @@ export const profileStatus = query({
         .query("brandProfiles")
         .withIndex("by_user", (q) => q.eq("userId", userId))
         .unique();
-      return brand === null ? incomplete : complete;
+      return isBrandProfileComplete(brand) ? complete : incomplete;
     }
 
     const creator = await ctx.db
@@ -325,7 +368,7 @@ export const profileStatus = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
 
-    if (creator === null) {
+    if (!isCreatorProfileComplete(creator)) {
       return incomplete;
     }
 
@@ -351,7 +394,7 @@ export const setRole = mutation({
     const user = await requireUser(ctx);
 
     if (user.role !== undefined) {
-      throw new Error("Your role has already been set.");
+      throw new ConvexError("Your role has already been set.");
     }
 
     await ctx.db.patch(user._id, { role });

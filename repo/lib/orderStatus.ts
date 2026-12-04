@@ -14,7 +14,7 @@ export const STATUS_LABELS: Record<Doc<"orders">["status"], string> = {
   draft_submitted: "Draft sent for review",
   revision_requested: "Changes requested",
   draft_approved: "Draft approved",
-  posted: "Posted, waiting for confirmation",
+  posted: "Posted, payment scheduled",
   live_period: "Post is live",
   completed: "Completed",
   delivered: "Video delivered",

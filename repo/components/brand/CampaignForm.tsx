@@ -14,6 +14,7 @@ import { holdFor } from "@/convex/lib/campaignTerms";
 import {
   BRIEF_TITLE_MAX_CHARS,
   CAMPAIGN_MAX_SLOTS,
+  CAMPAIGN_MIN_SLOTS,
   CAMPAIGN_PAY_DAYS_MAX,
   CAMPAIGN_DAILY_WARN_TAKA,
   CAMPAIGN_PAY_DAYS_MIN,
@@ -32,6 +33,7 @@ import {
   rateFromTarget,
   type PayModelId,
 } from "@/lib/validation/campaign";
+import { userMessage } from "@/lib/userError";
 
 // Set to "true" only once Meta checks V20 and V21 (task 9.1) are Confirmed.
 const FACEBOOK_ENABLED = process.env.NEXT_PUBLIC_FACEBOOK_CAMPAIGNS === "true";
@@ -98,7 +100,7 @@ type NumberField =
   | "viewTarget";
 
 const EMPTY_NUMBERS: Record<NumberField, string> = {
-  slots: "1",
+  slots: String(CAMPAIGN_MIN_SLOTS),
   payDays: "14",
   fixedPrice: "",
   bonus: "",
@@ -246,11 +248,7 @@ export function CampaignForm({
       setApplyBy("");
       onCreated(id);
     } catch (error) {
-      setServerError(
-        error instanceof Error
-          ? error.message
-          : "Could not save your campaign.",
-      );
+      setServerError(userMessage(error, "Could not save your campaign."));
     } finally {
       setSaving(false);
     }
@@ -417,7 +415,7 @@ export function CampaignForm({
         {numberField(
           "slots",
           "Applications",
-          `How many creators can apply, 1 to ${CAMPAIGN_MAX_SLOTS}. You can hire any of them.`,
+          `How many creators can apply, ${CAMPAIGN_MIN_SLOTS} to ${CAMPAIGN_MAX_SLOTS}. You can hire any of them.`,
         )}
         <label className="block">
           <span className={labelClass}>Apply by</span>
@@ -586,11 +584,7 @@ export function CampaignList({
       await run({ campaignId: confirming.id });
       setConfirming(null);
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Could not update the campaign.",
-      );
+      setError(userMessage(caught, "Could not update the campaign."));
     } finally {
       setBusy(false);
     }

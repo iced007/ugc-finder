@@ -74,6 +74,7 @@ describe("campaigns", () => {
     expect(campaign).toMatchObject({
       title: "Summer launch",
       status: "open",
+      slots: 3,
       hold: 10000,
     });
     expect(await brand.query(api.campaigns.listMine, {})).toHaveLength(1);
@@ -133,8 +134,8 @@ describe("campaigns", () => {
       { defaultTerms: { payDays: 61, fixedPrice: 7000 } },
       "Pay days must be",
     ],
-    ["zero slots", { slots: 0 }, "Applications must be 1 to 20."],
-    ["too many slots", { slots: 21 }, "Applications must be 1 to 20."],
+    ["two slots", { slots: 2 }, "Applications must be 3 to 20."],
+    ["too many slots", { slots: 21 }, "Applications must be 3 to 20."],
     [
       "a low price",
       { defaultTerms: { payDays: 14, fixedPrice: 499 } },

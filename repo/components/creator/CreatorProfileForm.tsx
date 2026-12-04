@@ -1,9 +1,9 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
@@ -12,7 +12,11 @@ import {
   MAX_SOCIAL_ACCOUNTS,
   PRICE_MAX_TAKA,
   PRICE_MIN_TAKA,
+  PROFILE_IMAGE_MAX_BYTES,
+  PROOF_CONTENT_TYPES,
+  SHIPPING_ADDRESS_MAX_CHARS,
 } from "@/convex/lib/config";
+import { Avatar } from "@/components/ui/Avatar";
 import {
   CATEGORIES,
   PLATFORMS,
@@ -25,6 +29,7 @@ import {
   creatorProfileSchema,
   type PreferredPayModel,
 } from "@/lib/validation/creatorProfile";
+import { userMessage } from "@/lib/userError";
 
 type SocialAccount = {
   platform: Platform;
@@ -39,11 +44,15 @@ type FormErrors = {
   pricePerVideo?: string;
   socialAccounts?: string;
   preferredPayModel?: string;
+  contactPhone?: string;
   socialFields: Record<number, string>;
 };
 
-const emptySocialAccount = (): SocialAccount => ({
-  platform: "facebook",
+/** A blank account on the first platform not already used. */
+const emptySocialAccount = (used: SocialAccount[]): SocialAccount => ({
+  platform:
+    PLATFORMS.find((p) => !used.some((account) => account.platform === p)) ??
+    "facebook",
   pageUrl: "",
   followerCount: "",
   avgViews: "",
@@ -81,7 +90,131 @@ export function CreatorProfileForm() {
     );
   }
 
-  return <ProfileFormFields profile={profile} username={me.username} />;
+  return (
+    <div className="space-y-8">
+      {profile !== null && (
+        <PhotoPicker name={profile.displayName} profileId={profile._id} />
+      )}
+      <ProfileFormFields profile={profile} username={me.username} />
+    </div>
+  );
+}
+
+const PHOTO_MAX_MB = PROFILE_IMAGE_MAX_BYTES / (1024 * 1024);
+
+function PhotoPicker({ name, profileId }: { name: string; profileId: string }) {
+  const createUpload = useAction(api.creatorPhoto.createUpload);
+  const confirm = useAction(api.creatorPhoto.confirm);
+  const remove = useAction(api.creatorPhoto.remove);
+  const getUrls = useAction(api.creatorPhoto.getUrls);
+
+  const [url, setUrl] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    getUrls({ profileIds: [profileId] })
+      .then((result) => live && setUrl(result[0]?.url ?? null))
+      .catch(() => live && setUrl(null));
+    return () => {
+      live = false;
+    };
+  }, [getUrls, profileId, version]);
+
+  async function onPick(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError(null);
+
+    if (!(PROOF_CONTENT_TYPES as readonly string[]).includes(file.type)) {
+      setError("Upload a JPG, PNG or WebP image.");
+      return;
+    }
+    if (file.size > PROFILE_IMAGE_MAX_BYTES) {
+      setError(`Your photo must be ${PHOTO_MAX_MB} MB or smaller.`);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { key, uploadUrl } = await createUpload({
+        contentType: file.type,
+        sizeBytes: file.size,
+      });
+      const response = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": file.type, "If-None-Match": "*" },
+        body: file,
+      });
+      if (!response.ok) {
+        throw new Error(`Upload failed with status ${response.status}`);
+      }
+      await confirm({ key });
+      setVersion((current) => current + 1);
+    } catch (caught) {
+      setError(userMessage(caught, "Could not upload your photo."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRemove() {
+    setBusy(true);
+    setError(null);
+    try {
+      await remove({});
+      setVersion((current) => current + 1);
+    } catch (caught) {
+      setError(userMessage(caught, "Could not remove your photo."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="border-line bg-card rounded-(--radius-card) border p-5 sm:p-8">
+      <h2 className="text-ink text-lg font-bold">Profile photo</h2>
+      <div className="mt-4 flex flex-wrap items-center gap-4">
+        <Avatar name={name} size="lg" url={url} />
+        <div className="flex flex-wrap gap-2">
+          <label
+            className={`border-line inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${busy ? "pointer-events-none opacity-50" : ""}`}
+          >
+            {busy ? "Working…" : url ? "Change" : "Upload photo"}
+            <input
+              accept={PROOF_CONTENT_TYPES.join(",")}
+              className="sr-only"
+              disabled={busy}
+              onChange={onPick}
+              type="file"
+            />
+          </label>
+          {url && (
+            <button
+              className="text-danger min-h-11 rounded-full px-4 text-sm font-semibold disabled:opacity-50"
+              disabled={busy}
+              onClick={() => void onRemove()}
+              type="button"
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="text-ink-soft mt-3 text-sm">
+        Shown on your public page once you are approved. JPG, PNG or WebP, up to{" "}
+        {PHOTO_MAX_MB} MB.
+      </p>
+      {error && (
+        <p className="text-danger mt-2 text-sm" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
 }
 
 function ProfileFormFields({
@@ -114,6 +247,10 @@ function ProfileFormFields({
   const [preferredPayModel, setPreferredPayModel] = useState<PreferredPayModel>(
     profile?.preferredPayModel ?? "either",
   );
+  const [contactPhone, setContactPhone] = useState(profile?.contactPhone ?? "");
+  const [shippingAddress, setShippingAddress] = useState(
+    profile?.shippingAddress ?? "",
+  );
   const [errors, setErrors] = useState<FormErrors>(initialErrors);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -132,6 +269,7 @@ function ProfileFormFields({
         avgViews: toNumber(account.avgViews),
       })),
       preferredPayModel,
+      contactPhone,
     });
     const nextErrors = initialErrors();
 
@@ -161,7 +299,8 @@ function ProfileFormFields({
         field === "bio" ||
         field === "categories" ||
         field === "pricePerVideo" ||
-        field === "preferredPayModel"
+        field === "preferredPayModel" ||
+        field === "contactPhone"
       ) {
         nextErrors[field] ??= issue.message;
       }
@@ -181,12 +320,11 @@ function ProfileFormFields({
 
     setSaving(true);
     try {
-      await upsertMine(data);
+      // The server trims the address and checks its length.
+      await upsertMine({ ...data, shippingAddress });
       setSaved(true);
     } catch (error) {
-      setServerError(
-        error instanceof Error ? error.message : "Could not save your profile.",
-      );
+      setServerError(userMessage(error, "Could not save your profile."));
     } finally {
       setSaving(false);
     }
@@ -307,6 +445,43 @@ function ProfileFormFields({
               </span>
             )}
           </fieldset>
+          <label className="block">
+            <span className="text-ink text-sm font-semibold">
+              Phone (optional)
+            </span>
+            <input
+              autoComplete="tel"
+              className={`mt-2 ${inputClass}`}
+              inputMode="tel"
+              onChange={(event) => setContactPhone(event.target.value)}
+              placeholder="01712345678"
+              type="tel"
+              value={contactPhone}
+            />
+            <span className="text-ink-soft mt-1 block text-sm">
+              Only the JORA team can see this, and brands you ship with.
+            </span>
+            {errors.contactPhone && (
+              <span className="text-danger mt-1 block text-sm">
+                {errors.contactPhone}
+              </span>
+            )}
+          </label>
+          <label className="block">
+            <span className="text-ink text-sm font-semibold">
+              Shipping address (for products brands send you)
+            </span>
+            <textarea
+              autoComplete="street-address"
+              className={`mt-2 min-h-24 ${inputClass}`}
+              maxLength={SHIPPING_ADDRESS_MAX_CHARS}
+              onChange={(event) => setShippingAddress(event.target.value)}
+              value={shippingAddress}
+            />
+            <span className="text-ink-soft mt-1 block text-sm">
+              Only JORA and brands you ship with can see this.
+            </span>
+          </label>
         </div>
       </section>
 
@@ -317,14 +492,20 @@ function ProfileFormFields({
               Social accounts
             </h2>
             <p className="text-ink-soft mt-1 text-sm leading-6">
-              Add up to four accounts brands can review.
+              Add at least one, one per platform.
             </p>
           </div>
           <button
             className="border-line min-h-11 rounded-full border px-4 text-sm font-semibold disabled:opacity-50"
-            disabled={socialAccounts.length >= MAX_SOCIAL_ACCOUNTS}
+            disabled={
+              socialAccounts.length >= MAX_SOCIAL_ACCOUNTS ||
+              socialAccounts.length >= PLATFORMS.length
+            }
             onClick={() =>
-              setSocialAccounts((current) => [...current, emptySocialAccount()])
+              setSocialAccounts((current) => [
+                ...current,
+                emptySocialAccount(current),
+              ])
             }
             type="button"
           >
@@ -345,7 +526,7 @@ function ProfileFormFields({
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-ink font-semibold">Account {index + 1}</h3>
                 <button
-                  className="text-danger text-sm font-semibold"
+                  className="text-danger min-h-11 px-2 text-sm font-semibold"
                   onClick={() =>
                     setSocialAccounts((current) =>
                       current.filter(
@@ -379,7 +560,13 @@ function ProfileFormFields({
                     }
                     value={account.platform}
                   >
-                    {PLATFORMS.map((platform) => (
+                    {PLATFORMS.filter(
+                      (platform) =>
+                        platform === account.platform ||
+                        !socialAccounts.some(
+                          (other) => other.platform === platform,
+                        ),
+                    ).map((platform) => (
                       <option key={platform} value={platform}>
                         {platform}
                       </option>

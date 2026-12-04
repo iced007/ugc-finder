@@ -13,7 +13,8 @@ import { signInSchema } from "@/lib/validation/auth";
 export function EmailWarning({ href }: { href: string }) {
   const account = useQuery(api.users.myEmail);
 
-  if (account?.email !== null) {
+  // A Google account cannot set an email here, so there is nothing to ask.
+  if (account?.email !== null || account.managedByGoogle) {
     return null;
   }
 
@@ -73,6 +74,26 @@ export function EmailSettings() {
 
   if (!account) {
     return null;
+  }
+
+  // Signed up with Google: no password to confirm with, so the email is locked.
+  if (account.managedByGoogle) {
+    return (
+      <section
+        className="border-line bg-card mt-6 rounded-(--radius-card) border p-6 break-words sm:p-8"
+        id="account-email"
+      >
+        <h2 className="text-ink text-2xl font-bold tracking-tight">Email</h2>
+        <p className="text-ink-soft mt-2 text-sm leading-6">
+          {account.email ? (
+            <>
+              Your email is <strong className="text-ink">{account.email}</strong>.{" "}
+            </>
+          ) : null}
+          Your email is managed by your Google account.
+        </p>
+      </section>
+    );
   }
 
   return (

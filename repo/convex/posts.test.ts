@@ -483,7 +483,7 @@ describe("live period", () => {
       denied,
     );
     await expect(brand.mutation(saveRemoval, removal)).rejects.toThrow(
-      "The live period has ended",
+      "This post can't be reported now.",
     );
     await creator.mutation(allowProofUpload, { ...image, kind: "insights" });
     expect((await live.order())?.status).toBe("live_period");
@@ -603,15 +603,14 @@ describe("removal decisions", () => {
     );
   });
 
-  test("a rejection stores the reason and the order carries on", async () => {
+  test("a report waiting at liveUntil holds the rest; rejection pays it at once", async () => {
     const live = await setupReported();
-    const { t, admin, brand, creator, orderId, posts, order } = live;
+    const { t, admin, brand, orderId, posts, order } = live;
     const { rejectRemoval, listRemovalReports } = api.posts;
     vi.setSystemTime(live.liveUntil);
-    await creator.mutation(internal.posts.saveInsights, {
-      orderId,
-      keys: [`orders/${orderId}/insights/a.png`],
-    });
+    await t.mutation(internal.orderTimers.autoComplete, { orderId });
+    expect((await order())?.status).toBe("live_period");
+    expect((await live.money()).remaining).toBe(500);
 
     await expect(
       admin.mutation(rejectRemoval, { orderId, reason: "  " }),
@@ -622,21 +621,167 @@ describe("removal decisions", () => {
     await admin.mutation(rejectRemoval, { orderId, reason: " Still up " });
 
     expect(await posts()).toMatchObject([
-      { removalStatus: "rejected", removalRejectReason: "Still up" },
+      {
+        status: "completed",
+        removalStatus: "rejected",
+        removalRejectReason: "Still up",
+      },
     ]);
-    expect((await order())?.status).toBe("live_period");
+    expect((await order())?.status).toBe("completed");
+    expect(await live.money()).toMatchObject({
+      released: 399 + 400,
+      fees: 200,
+      refunded: 0,
+      remaining: 0,
+    });
     expect(await admin.query(listRemovalReports, {})).toEqual([]);
     await expect(
       brand.mutation(internal.posts.saveRemoval, {
         orderId,
         keys: [`orders/${orderId}/removal/b.png`],
       }),
-    ).rejects.toThrow("The live period has ended");
+    ).rejects.toThrow("This post can't be reported now.");
+  });
 
-    vi.advanceTimersByTime(7 * DAY + 1000);
-    await t.finishInProgressScheduledFunctions();
+  test("a report waiting at liveUntil is refunded on approval", async () => {
+    const live = await setupReported();
+    const { admin, orderId, order } = live;
+    vi.setSystemTime(live.liveUntil + 1000);
 
+    await admin.mutation(api.posts.approveRemoval, { orderId });
+
+    expect((await order())?.status).toBe("removed_early");
+    expect(await live.money()).toMatchObject({
+      released: 399,
+      refunded: 500,
+      remaining: 0,
+    });
+  });
+});
+
+describe("reports on posted orders", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // A posted order at price 999 that the brand has not confirmed.
+  async function setupPostedReport() {
+    const base = await setup();
+    const { t, creator, post } = base;
+    await creator.mutation(internal.posts.insertPost, post);
+    const adminId = await t.run((ctx) =>
+      ctx.db.insert("users", { role: "admin" }),
+    );
+
+    return {
+      ...base,
+      admin: t.withIdentity({ subject: adminId }),
+      removal: {
+        orderId: base.orderId,
+        keys: [`orders/${base.orderId}/removal/a.png`],
+      },
+      money: () => t.run((ctx) => ledgerTotals(ctx, base.orderId)),
+    };
+  }
+
+  test("a report stops the first payment until an admin decides", async () => {
+    const { t, brand, orderId, removal, order, money } =
+      await setupPostedReport();
+
+    await brand.mutation(internal.posts.saveRemoval, removal);
+    expect((await order())?.autoApproveAt).toBeUndefined();
+    await expect(
+      brand.mutation(api.posts.confirm, { orderId }),
+    ).rejects.toThrow("A report is waiting for an admin.");
+
+    // Even a due timer pays nothing while the report waits.
+    await t.run((ctx) =>
+      ctx.db.patch("orders", orderId, { autoApproveAt: Date.now() }),
+    );
+    await t.mutation(internal.orderTimers.autoConfirmPost, { orderId });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    expect((await order())?.status).toBe("posted");
+    expect(await money()).toMatchObject({ released: 0, remaining: 999 });
+  });
+
+  test("approval refunds the full hold", async () => {
+    const { brand, admin, orderId, removal, order, posts, money } =
+      await setupPostedReport();
+    await brand.mutation(internal.posts.saveRemoval, removal);
+
+    await admin.mutation(api.posts.approveRemoval, { orderId });
+
+    expect((await order())?.status).toBe("removed_early");
+    expect((await posts())[0]).toMatchObject({
+      status: "removed_early",
+      removalStatus: "approved",
+    });
+    expect(await money()).toMatchObject({
+      released: 0,
+      fees: 0,
+      refunded: 999,
+      remaining: 0,
+    });
+  });
+
+  test("rejection pays the first part at once and starts the live period", async () => {
+    const { t, brand, admin, orderId, removal, order, posts, money } =
+      await setupPostedReport();
+    await brand.mutation(internal.posts.saveRemoval, removal);
+
+    await admin.mutation(api.posts.rejectRemoval, {
+      orderId,
+      reason: "The post is up",
+    });
+
+    expect((await order())?.status).toBe("live_period");
+    expect(await money()).toMatchObject({
+      released: 399,
+      fees: 100,
+      remaining: 500,
+    });
+    const events = await t.run((ctx) => ctx.db.query("orderEvents").collect());
+    expect(events.at(-1)).toMatchObject({
+      from: "posted",
+      to: "live_period",
+      actor: "system",
+    });
+
+    // The rest follows at liveUntil.
+    expect((await posts())[0].liveUntil).toEqual(expect.any(Number));
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect((await order())?.status).toBe("completed");
-    expect((await live.money()).remaining).toBe(0);
+    expect((await money()).remaining).toBe(0);
+  });
+
+  test("creators and other brands cannot report", async () => {
+    const { t, addUser, creator, removal, posts } = await setupPostedReport();
+    const other = t.withIdentity({ subject: await addUser("brand") });
+
+    await expect(
+      creator.mutation(internal.posts.saveRemoval, removal),
+    ).rejects.toThrow("You do not have permission to do that.");
+    await expect(
+      other.mutation(internal.posts.saveRemoval, removal),
+    ).rejects.toThrow("Order not found.");
+    expect((await posts())[0].removalStatus).toBeUndefined();
+  });
+
+  test("insights can be sent after completion", async () => {
+    const { t, creator, orderId, posts, order } = await setupPostedReport();
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await order())?.status).toBe("completed");
+
+    await creator.mutation(internal.posts.saveInsights, {
+      orderId,
+      keys: [`orders/${orderId}/insights/a.png`],
+    });
+
+    expect((await posts())[0].insightsAt).toEqual(expect.any(Number));
+    expect((await order())?.status).toBe("completed");
   });
 });

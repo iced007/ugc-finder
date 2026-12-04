@@ -1,5 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -24,13 +24,13 @@ export const create = mutation({
     const brief = await ctx.db.get("briefs", briefId);
 
     if (brief?.brandId !== user._id) {
-      throw new Error("Brief not found.");
+      throw new ConvexError("Brief not found.");
     }
 
     const profile = await ctx.db.get("creatorProfiles", profileId);
 
     if (profile === null || !profile.approvedByAdmin) {
-      throw new Error("This creator is not available.");
+      throw new ConvexError("This creator is not available.");
     }
 
     const existing = await ctx.db
@@ -44,7 +44,7 @@ export const create = mutation({
           order.creatorId === profile.userId && isOpenStatus(order.status),
       )
     ) {
-      throw new Error("You already sent this brief to this creator.");
+      throw new ConvexError("You already sent this brief to this creator.");
     }
 
     const price = profile.pricePerVideo;
@@ -108,7 +108,8 @@ export const listForBrief = query({
           price: order.price,
           platformFee: order.platformFee,
           status: order.status,
-          displayName: profile?.displayName ?? (await missingName(ctx, order.creatorId)),
+          displayName:
+            profile?.displayName ?? (await missingName(ctx, order.creatorId)),
           // A finished order the brand has not rated yet (7.5c).
           canRate: finished && rating === null,
         };
@@ -169,7 +170,8 @@ export const listForCreator = query({
             deadline: brief.deadline,
             productType: brief.productType,
             declaredValue: brief.declaredValue,
-            businessName: brand?.businessName ?? (await missingName(ctx, order.brandId)),
+            businessName:
+              brand?.businessName ?? (await missingName(ctx, order.brandId)),
           };
         }),
     );
@@ -228,6 +230,8 @@ export const getMine = query({
       status: order.status,
       acceptDeadline: order.acceptDeadline,
       deliveryDeadline: order.deliveryDeadline,
+      stepDueAt: order.stepDueAt,
+      stepOverdue: order.stepOverdue === true,
       title: brief.title,
       product: brief.product,
       goals: brief.goals,
@@ -237,8 +241,12 @@ export const getMine = query({
       deadline: brief.deadline,
       productType: brief.productType,
       declaredValue: brief.declaredValue,
-      displayName: creator?.displayName ?? (await missingName(ctx, order.creatorId)),
-      businessName: brand?.businessName ?? (await missingName(ctx, order.brandId)),
+      displayName:
+        creator?.displayName ?? (await missingName(ctx, order.creatorId)),
+      // The creator's profile ID (not a user ID), for creatorPhoto.getUrls.
+      creatorProfileId: creator?._id ?? null,
+      businessName:
+        brand?.businessName ?? (await missingName(ctx, order.brandId)),
     };
   },
 });
@@ -289,7 +297,7 @@ async function requireBrandOrder(ctx: MutationCtx, orderId: Id<"orders">) {
   const order = await ctx.db.get("orders", orderId);
 
   if (order?.brandId !== user._id) {
-    throw new Error("Order not found.");
+    throw new ConvexError("Order not found.");
   }
 
   return order;
@@ -322,26 +330,46 @@ export const cancel = mutation({
 });
 
 /**
+ * Cancels an order whose revision or post step is overdue (after the warning)
+ * and refunds what is held in full. See tech-stack.md section 7.
+ */
+export const cancelOverdue = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await requireBrandOrder(ctx, orderId);
+
+    if (
+      (order.status !== "revision_requested" &&
+        order.status !== "draft_approved") ||
+      order.stepOverdue !== true
+    ) {
+      throw new ConvexError(
+        "This order can only be cancelled once it is late.",
+      );
+    }
+
+    await transition(ctx, orderId, "cancelled", "brand");
+  },
+});
+
+/**
  * The paid order sent to the signed-in creator, still inside its accept
  * window; throws otherwise.
  */
-async function requireAcceptableOrder(
-  ctx: MutationCtx,
-  orderId: Id<"orders">,
-) {
+async function requireAcceptableOrder(ctx: MutationCtx, orderId: Id<"orders">) {
   const user = await requireRole(ctx, ["creator"]);
   const order = await ctx.db.get("orders", orderId);
 
   if (order?.creatorId !== user._id) {
-    throw new Error("Order not found.");
+    throw new ConvexError("Order not found.");
   }
 
   if (order.status !== "paid_in_escrow") {
-    throw new Error("This order is not waiting for you to accept.");
+    throw new ConvexError("This order is not waiting for you to accept.");
   }
 
   if (order.acceptDeadline !== undefined && Date.now() > order.acceptDeadline) {
-    throw new Error("The accept window has closed.");
+    throw new ConvexError("The accept window has closed.");
   }
 
   return order;
@@ -355,11 +383,29 @@ export const accept = mutation({
     const brief = await ctx.db.get("briefs", order.briefId);
 
     if (brief === null) {
-      throw new Error("Order not found.");
+      throw new ConvexError("Order not found.");
+    }
+
+    if (
+      brief.productType === "keep" ||
+      brief.productType === "return_required"
+    ) {
+      const profile = await ctx.db
+        .query("creatorProfiles")
+        .withIndex("by_user", (q) => q.eq("userId", order.creatorId))
+        .unique();
+      if (!profile?.contactPhone || !profile.shippingAddress) {
+        throw new ConvexError(
+          "Add your phone and shipping address in your profile before accepting.",
+        );
+      }
     }
 
     if (brief.productType === "none" || brief.productType === "reimbursed") {
-      const deliveryDeadline = deliveryDeadlineFrom(brief.deadline, Date.now());
+      const deliveryDeadline = deliveryDeadlineFrom(
+        Date.now(),
+        brief.draftDays,
+      );
       await transition(ctx, orderId, "in_progress", "creator", {
         deliveryDeadline,
       });

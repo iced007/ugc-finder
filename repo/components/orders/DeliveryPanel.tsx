@@ -712,6 +712,11 @@ function ReviewActions({
           "Yes, approve",
           () => send(() => approve({ orderId })),
         )}
+      {step === "feedback" && maxFree - used === 1 && (
+        <p className="text-ink text-sm font-semibold">
+          This is your only free round. List every change.
+        </p>
+      )}
       {step === "feedback" &&
         textStep(
           "What should change?",
@@ -797,7 +802,7 @@ export function AutoApproveNotice({
   if (day >= firstReminder) {
     return (
       <p className="rounded-lg bg-amber-100 p-3 text-sm font-semibold text-amber-900">
-        Reminder: {daysLeft} days left to review
+        Reminder: {daysLeft} {daysLeft === 1 ? "day" : "days"} left to review
       </p>
     );
   }

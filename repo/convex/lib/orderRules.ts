@@ -1,8 +1,9 @@
-// Fee and payout math. Plain TypeScript, no Convex imports.
+// Fee and payout math. Plain TypeScript; the only Convex import is ConvexError.
 // See docs/v2/tech-stack.md section 7, "Money rules".
 
+import { ConvexError } from "convex/values";
 import {
-  MIN_DELIVERY_DAYS,
+  DRAFT_DAYS_DEFAULT,
   PLATFORM_FEE_PERCENT,
   UPFRONT_PERCENT,
 } from "./config";
@@ -41,7 +42,7 @@ export function partialRefundSplit(
     refundAmount < 1 ||
     refundAmount > remaining - 1
   ) {
-    throw new Error(
+    throw new ConvexError(
       `The refund must be a whole amount from 1 to ${remaining - 1} taka.`,
     );
   }
@@ -53,14 +54,15 @@ export function partialRefundSplit(
 }
 
 /**
- * The brief's deadline, or `startAt` plus MIN_DELIVERY_DAYS if that is later.
- * See docs/v2/tech-stack.md section 7, "Delivery deadline".
+ * `startAt` plus the brief's draft days (DRAFT_DAYS_DEFAULT when it has none).
+ * The brief's own deadline is not used. See docs/v2/tech-stack.md section 7,
+ * "Delivery deadline".
  */
-export function deliveryDeadlineFrom(briefDeadline: number, startAt: number) {
-  return Math.max(
-    briefDeadline,
-    startAt + MIN_DELIVERY_DAYS * 24 * 60 * 60 * 1000,
-  );
+export function deliveryDeadlineFrom(
+  startAt: number,
+  draftDays: number | undefined,
+) {
+  return startAt + (draftDays ?? DRAFT_DAYS_DEFAULT) * 24 * 60 * 60 * 1000;
 }
 
 type CampaignPayModel = "fixed_bonus" | "pay_per_view";

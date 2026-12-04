@@ -107,11 +107,27 @@ function autoApproveTime() {
   return Date.now() + AUTO_APPROVE_DAYS * 24 * 60 * 60 * 1000;
 }
 
-/** The post, if its creator may send insights for it now. */
+/**
+ * The post, if its creator may send insights for it now: optional, after
+ * `liveUntil`, while the order is live or once it has completed.
+ */
 async function requireInsightsDue(ctx: QueryCtx, orderId: Id<"orders">) {
-  const { post, liveUntil } = await requireLivePost(ctx, orderId, "creator");
+  const user = await requireRole(ctx, ["creator"]);
+  const order = await ctx.db.get("orders", orderId);
 
-  if (Date.now() < liveUntil) {
+  if (order === null || order.creatorId !== user._id) {
+    throw new ConvexError("Order not found.");
+  }
+
+  const post = await postOf(ctx, orderId);
+
+  if (
+    (order.status !== "live_period" && order.status !== "completed") ||
+    post?.liveUntil === undefined
+  ) {
+    throw new ConvexError("This post is not in its live period.");
+  }
+  if (Date.now() < post.liveUntil) {
     throw new ConvexError("Send your insights after the live period ends.");
   }
   if (post.insightsAt !== undefined) {
@@ -121,17 +137,32 @@ async function requireInsightsDue(ctx: QueryCtx, orderId: Id<"orders">) {
   return post;
 }
 
-/** The post, if its brand may report it removed now. */
+/**
+ * The post, if its brand may report a problem with it now: a direct-hire order
+ * that is `posted`, or live before `liveUntil`, with no report waiting.
+ */
 async function requireRemovable(ctx: QueryCtx, orderId: Id<"orders">) {
-  const { post, liveUntil } = await requireLivePost(ctx, orderId, "brand");
+  const user = await requireRole(ctx, ["brand"]);
+  const order = await ctx.db.get("orders", orderId);
 
-  if (Date.now() >= liveUntil) {
-    throw new ConvexError(
-      "The live period has ended, so the post can't be reported removed.",
-    );
+  if (order === null || order.brandId !== user._id) {
+    throw new ConvexError("Order not found.");
+  }
+
+  const post = await postOf(ctx, orderId);
+  const reportable =
+    post !== null &&
+    order.payModel === undefined &&
+    (order.status === "posted" ||
+      (order.status === "live_period" &&
+        post.liveUntil !== undefined &&
+        Date.now() < post.liveUntil));
+
+  if (!reportable) {
+    throw new ConvexError("This post can't be reported now.");
   }
   if (post.removalStatus === "pending") {
-    throw new ConvexError("A removal report is already waiting for an admin.");
+    throw new ConvexError("A report is already waiting for an admin.");
   }
 
   return post;
@@ -266,18 +297,25 @@ async function requireWaitingReport(ctx: QueryCtx, orderId: Id<"orders">) {
   const order = await ctx.db.get("orders", orderId);
   const post = await postOf(ctx, orderId);
 
-  if (order?.status !== "live_period" || post?.removalStatus !== "pending") {
+  if (
+    order === null ||
+    (order.status !== "posted" && order.status !== "live_period") ||
+    post?.removalStatus !== "pending"
+  ) {
     throw new ConvexError("There is no removal report waiting.");
   }
 
-  return post;
+  return { order, post };
 }
 
-/** The admin accepts a removal report, which refunds what is still held. */
+/**
+ * The admin accepts a post report on a `posted` or live order, which refunds
+ * everything still held.
+ */
 export const approveRemoval = mutation({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
-    const post = await requireWaitingReport(ctx, orderId);
+    const { post } = await requireWaitingReport(ctx, orderId);
 
     await ctx.db.patch("posts", post._id, {
       status: "removed_early",
@@ -290,11 +328,16 @@ export const approveRemoval = mutation({
   },
 });
 
-/** The admin turns a removal report down, and the order carries on. */
+/**
+ * The admin turns a post report down, and the order carries on: a `posted`
+ * order goes live at once (paying the first part), and a live order past
+ * `liveUntil` completes at once. A live order before `liveUntil` keeps its
+ * completion timer.
+ */
 export const rejectRemoval = mutation({
   args: { orderId: v.id("orders"), reason: v.string() },
   handler: async (ctx, args) => {
-    const post = await requireWaitingReport(ctx, args.orderId);
+    const { order, post } = await requireWaitingReport(ctx, args.orderId);
     const reason = args.reason.trim();
 
     if (reason === "") {
@@ -312,15 +355,10 @@ export const rejectRemoval = mutation({
       removalReviewedAt: Date.now(),
     });
 
-    // Insights that arrived while it waited now start the brand's time.
-    if (post.insightsAt !== undefined) {
-      const autoApproveAt = autoApproveTime();
-      await ctx.db.patch("orders", args.orderId, { autoApproveAt });
-      await ctx.scheduler.runAt(
-        autoApproveAt,
-        internal.orderTimers.autoComplete,
-        { orderId: args.orderId },
-      );
+    if (order.status === "posted") {
+      await confirmPost(ctx, order, "system");
+    } else if (post.liveUntil !== undefined && post.liveUntil <= Date.now()) {
+      await completePost(ctx, order, "system");
     }
   },
 });
@@ -383,7 +421,10 @@ export const listRemovalReports = query({
   },
 });
 
-/** Records the creator's insights screenshots. The status does not change. */
+/**
+ * Records the creator's optional insights screenshots. The status does not
+ * change, and no timer depends on them.
+ */
 export const saveInsights = internalMutation({
   args: { orderId: v.id("orders"), keys: v.array(v.string()) },
   handler: async (ctx, { orderId, keys }) => {
@@ -394,25 +435,12 @@ export const saveInsights = internalMutation({
       insightsKeys: keys,
       insightsAt: Date.now(),
     });
-    // No timer while a removal report waits: the order cannot complete.
-    if (post.removalStatus === "pending") {
-      return;
-    }
-
-    // The status stays, so the brand's time to answer is set directly.
-    const autoApproveAt = autoApproveTime();
-    await ctx.db.patch("orders", orderId, { autoApproveAt });
-    await ctx.scheduler.runAt(
-      autoApproveAt,
-      internal.orderTimers.autoComplete,
-      { orderId },
-    );
   },
 });
 
 /**
- * Records the brand's report that the post was removed early, for an admin to
- * decide. No money moves, and the order cannot complete while it waits.
+ * Records the brand's report of a missing, wrong or removed post, for an admin
+ * to decide. No money moves, and neither payment happens while it waits.
  */
 export const saveRemoval = internalMutation({
   args: { orderId: v.id("orders"), keys: v.array(v.string()) },
@@ -432,7 +460,8 @@ export const saveRemoval = internalMutation({
 });
 
 /**
- * Starts the live period of a posted order, which releases the upfront share.
+ * Starts the live period of a posted order, which releases the upfront share,
+ * and schedules completion at `liveUntil` (now, if that has passed).
  * `liveUntil` counts from the posting time, so a slow confirmation never makes
  * the creator keep the post up longer. Callers check who may confirm.
  */
@@ -447,13 +476,20 @@ export async function confirmPost(
     throw new Error("Post not found.");
   }
 
+  const liveUntil = post.postedAt + STAY_UP_DAYS * 24 * 60 * 60 * 1000;
+
   await ctx.db.patch("posts", post._id, {
-    liveUntil: post.postedAt + STAY_UP_DAYS * 24 * 60 * 60 * 1000,
+    liveUntil,
     ...(actor === "brand" ? { brandConfirmedAt: Date.now() } : {}),
   });
   await transition(ctx, order._id, "live_period", actor, {
     autoApproveAt: undefined,
   });
+  await ctx.scheduler.runAt(
+    Math.max(liveUntil, Date.now()),
+    internal.orderTimers.autoComplete,
+    { orderId: order._id },
+  );
 }
 
 export const confirm = mutation({
@@ -467,6 +503,9 @@ export const confirm = mutation({
     }
     if (order.status !== "posted") {
       throw new ConvexError("This post is not waiting for your confirmation.");
+    }
+    if ((await postOf(ctx, orderId))?.removalStatus === "pending") {
+      throw new ConvexError("A report is waiting for an admin.");
     }
 
     await confirmPost(ctx, order, "brand");

@@ -20,10 +20,13 @@ import {
   stageIndex,
   TRACKING_STAGES,
 } from "@/convex/lib/couriers";
+import { userMessage } from "@/lib/userError";
 
-type Shipment = NonNullable<
+type ShipmentData = NonNullable<
   FunctionReturnType<typeof api.shipments.getForOrder>
 >;
+type Shipment = NonNullable<ShipmentData["shipment"]>;
+type ShipTo = NonNullable<ShipmentData["shipTo"]>;
 
 type Props = {
   orderId: Id<"orders">;
@@ -90,16 +93,6 @@ type FieldErrors = Partial<
   Record<"trackingNumber" | "recipientPhone" | "trackingLink", string>
 >;
 
-/** The thrown message without the Convex request details around it. */
-function errorMessage(error: unknown) {
-  const match =
-    error instanceof Error
-      ? error.message.match(/Uncaught Error: (.+?)(?:\n|\s+at |$)/)
-      : null;
-
-  return match?.[1] ?? "Something went wrong. Please try again.";
-}
-
 /** One pending key at a time, and the last server error. */
 function useRunner() {
   const [busy, setBusy] = useState<string | null>(null);
@@ -115,7 +108,7 @@ function useRunner() {
       await task();
       return true;
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError(userMessage(caught, "Something went wrong. Please try again."));
       return false;
     } finally {
       setBusy(null);
@@ -306,6 +299,25 @@ function ShipForm({ orderId }: { orderId: Id<"orders"> }) {
         )}
         <ErrorLine text={error} />
       </div>
+    </section>
+  );
+}
+
+/** The creator's name, phone and address, shown only to the order's brand. */
+function ShipToCard({ shipTo }: { shipTo: ShipTo }) {
+  return (
+    <section className="border-line bg-card rounded-(--radius-card) border p-5 text-sm sm:p-6">
+      <h2 className="text-ink text-lg font-bold">Ship to</h2>
+      <p className="text-ink mt-3 font-semibold">{shipTo.name}</p>
+      <a
+        className="text-accent-ink mt-1 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+        href={`tel:${shipTo.phone}`}
+      >
+        {shipTo.phone}
+      </a>
+      <p className="text-ink break-words whitespace-pre-line">
+        {shipTo.address}
+      </p>
     </section>
   );
 }
@@ -506,27 +518,39 @@ function Tracking({
 
 /** Courier details, progress and receipt for orders with a physical product. */
 export function ShipmentPanel({ orderId, status, viewer }: Props) {
-  const shipment = useQuery(api.shipments.getForOrder, { orderId });
+  const data = useQuery(api.shipments.getForOrder, { orderId });
+  const shipTo =
+    viewer === "brand" && data?.shipTo ? (
+      <ShipToCard shipTo={data.shipTo} />
+    ) : null;
 
   if (status === "awaiting_shipment") {
     // The creator's order view already says it is waiting for the brand.
-    return viewer === "brand" ? <ShipForm orderId={orderId} /> : null;
+    return viewer === "brand" ? (
+      <div className="space-y-4">
+        {shipTo}
+        <ShipForm orderId={orderId} />
+      </div>
+    ) : null;
   }
 
-  if (shipment === undefined) {
+  if (data === undefined) {
     return <p className="text-ink-soft text-sm">Loading shipment…</p>;
   }
 
-  if (shipment === null) {
-    return null;
+  if (data === null || data.shipment === null) {
+    return shipTo;
   }
 
   return (
-    <Tracking
-      orderId={orderId}
-      shipment={shipment}
-      status={status}
-      viewer={viewer}
-    />
+    <div className="space-y-4">
+      {shipTo}
+      <Tracking
+        orderId={orderId}
+        shipment={data.shipment}
+        status={status}
+        viewer={viewer}
+      />
+    </div>
   );
 }

@@ -10,6 +10,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/Button";
 import { Money } from "@/components/ui/Money";
 import { PLATFORM_FEE_PERCENT } from "@/convex/lib/config";
+import { userMessage } from "@/lib/userError";
 
 const ORDER_TYPES = [
   {
@@ -34,16 +35,6 @@ const legendClass = "text-sm font-semibold text-ink";
 const optionClass =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-(--radius-card) border border-line bg-card p-4 has-checked:border-primary has-checked:bg-primary-soft";
 const radioClass = "size-4 shrink-0 accent-primary";
-
-/** The thrown message without the Convex request details around it. */
-function errorMessage(error: unknown) {
-  const match =
-    error instanceof Error
-      ? error.message.match(/Uncaught Error: (.+?)(?:\n|\s+at |$)/)
-      : null;
-
-  return match?.[1] ?? "Could not send your order.";
-}
 
 export function HireForm({ briefs, price, profileId }: Props) {
   const create = useMutation(api.orders.create);
@@ -86,7 +77,7 @@ export function HireForm({ briefs, price, profileId }: Props) {
       // Stays pending until the list page replaces this form.
       router.push("/brand/briefs");
     } catch (error) {
-      setServerError(errorMessage(error));
+      setServerError(userMessage(error, "Could not send your order."));
       setSending(false);
     }
   }

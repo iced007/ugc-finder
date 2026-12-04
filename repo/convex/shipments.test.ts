@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { MIN_DELIVERY_DAYS, RECEIPT_GRACE_HOURS } from "./lib/config";
+import { RECEIPT_GRACE_HOURS } from "./lib/config";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -40,8 +40,9 @@ async function setup(productType: "keep" | "none" = "keep") {
       tone: "Friendly",
       requirements: "Show the box.",
       referenceLinks: [],
-      // Near enough that MIN_DELIVERY_DAYS from receipt is later.
+      // The brief's own date is earlier; the clock counts draftDays instead.
       deadline: Date.now() + DAY,
+      draftDays: 4,
       productType,
       ...(productType === "keep" && { declaredValue: 800 }),
     }),
@@ -53,6 +54,8 @@ async function setup(productType: "keep" | "none" = "keep") {
       pricePerVideo: 1000,
       socialAccounts: [],
       approvedByAdmin: true,
+      contactPhone: "01812345678",
+      shippingAddress: "House 1, Road 2, Dhanmondi, Dhaka",
     }),
   }));
   const brand = t.withIdentity({ subject: brandId });
@@ -247,10 +250,7 @@ describe("shipments", () => {
 
     const { order, shipment, events } = await read();
     expect(order.status).toBe("in_progress");
-    expect(MIN_DELIVERY_DAYS).toBe(3);
-    expect(order.deliveryDeadline).toBe(
-      shipment!.receivedAt! + MIN_DELIVERY_DAYS * DAY,
-    );
+    expect(order.deliveryDeadline).toBe(shipment!.receivedAt! + 4 * DAY);
     expect(events.slice(-2)).toEqual([
       { from: "shipped", to: "received", actor: "creator" },
       { from: "received", to: "in_progress", actor: "system" },
@@ -290,15 +290,15 @@ describe("shipments", () => {
 
     expect(
       await brand.query(api.shipments.getForOrder, { orderId }),
-    ).toBeNull();
+    ).toMatchObject({ shipment: null });
     await brand.mutation(api.shipments.markShipped, { orderId, ...pathao });
 
     for (const caller of [brand, creator]) {
-      const shipment = await caller.query(api.shipments.getForOrder, {
+      const data = await caller.query(api.shipments.getForOrder, {
         orderId,
       });
-      expect(shipment).toMatchObject({ courier: "pathao" });
-      expect(shipment).not.toHaveProperty("orderId");
+      expect(data?.shipment).toMatchObject({ courier: "pathao" });
+      expect(data?.shipment).not.toHaveProperty("orderId");
     }
     for (const caller of [t, other]) {
       expect(
@@ -308,5 +308,99 @@ describe("shipments", () => {
     expect(
       await brand.query(api.shipments.getForOrder, { orderId: "bad-id" }),
     ).toBeNull();
+  });
+
+  test("getForOrder gives shipTo to the order's brand only, until receipt", async () => {
+    const { t, addUser, brand, creator, orderId } = await setup();
+    const other = t.withIdentity({ subject: await addUser("brand") });
+    const shipTo = {
+      name: "Rima",
+      phone: "01812345678",
+      address: "House 1, Road 2, Dhanmondi, Dhaka",
+    };
+
+    expect(
+      (await brand.query(api.shipments.getForOrder, { orderId }))?.shipTo,
+    ).toEqual(shipTo);
+    await brand.mutation(api.shipments.markShipped, { orderId, ...pathao });
+    expect(
+      (await brand.query(api.shipments.getForOrder, { orderId }))?.shipTo,
+    ).toEqual(shipTo);
+    expect(
+      (await creator.query(api.shipments.getForOrder, { orderId }))?.shipTo,
+    ).toBeUndefined();
+    expect(
+      await other.query(api.shipments.getForOrder, { orderId }),
+    ).toBeNull();
+
+    await creator.mutation(api.shipments.confirmReceived, { orderId });
+    expect(
+      (await brand.query(api.shipments.getForOrder, { orderId }))?.shipTo,
+    ).toBeUndefined();
+  });
+
+  test("accept needs a phone and address for keep orders, not for none", async () => {
+    const { t, addUser } = await setup("none");
+    const brandId = await addUser("brand");
+    const creatorId = await addUser("creator");
+    const brand = t.withIdentity({ subject: brandId });
+    const creator = t.withIdentity({ subject: creatorId });
+    const { keepBrief, noneBrief, profileId } = await t.run(async (ctx) => {
+      const brief = {
+        brandId,
+        title: "Serum",
+        product: "Serum",
+        goals: "Show it.",
+        tone: "Friendly",
+        requirements: "Show the box.",
+        referenceLinks: [],
+        deadline: Date.now() + 10 * DAY,
+      };
+      return {
+        keepBrief: await ctx.db.insert("briefs", {
+          ...brief,
+          productType: "keep",
+          declaredValue: 800,
+        }),
+        noneBrief: await ctx.db.insert("briefs", {
+          ...brief,
+          productType: "none",
+        }),
+        profileId: await ctx.db.insert("creatorProfiles", {
+          userId: creatorId,
+          displayName: "Nadia",
+          bio: "",
+          categories: ["beauty"],
+          pricePerVideo: 1000,
+          socialAccounts: [],
+          approvedByAdmin: true,
+        }),
+      };
+    });
+    const order = async (briefId: Id<"briefs">) => {
+      const orderId = await brand.mutation(api.orders.create, {
+        briefId,
+        profileId,
+        orderType: "post_on_page",
+      });
+      await brand.mutation(api.orders.pay, { orderId });
+      return orderId;
+    };
+
+    const keepOrder = await order(keepBrief);
+    await expect(
+      creator.mutation(api.orders.accept, { orderId: keepOrder }),
+    ).rejects.toThrow(
+      "Add your phone and shipping address in your profile before accepting.",
+    );
+    await creator.mutation(api.orders.accept, { orderId: await order(noneBrief) });
+
+    await t.run((ctx) =>
+      ctx.db.patch(profileId, {
+        contactPhone: "01812345678",
+        shippingAddress: "Mirpur, Dhaka",
+      }),
+    );
+    await creator.mutation(api.orders.accept, { orderId: keepOrder });
   });
 });

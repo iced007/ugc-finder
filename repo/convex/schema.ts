@@ -46,6 +46,14 @@ export const payModel = v.union(
   v.literal("pay_per_view"),
 );
 
+// Where a creator's withdrawals go (BP.6). Same literals as PAYOUT_METHODS
+// in lib/validation.ts.
+export const payoutMethod = v.union(
+  v.literal("bkash"),
+  v.literal("nagad"),
+  v.literal("rocket"),
+);
+
 // A creator's preferred campaign pay model (10.3). Missing means "either".
 export const preferredPayModel = v.union(
   v.literal("fixed_bonus"),
@@ -73,6 +81,8 @@ export default defineSchema({
     // Verified address, copied from the auth email component.
     email: v.optional(v.string()),
     name: v.optional(v.string()),
+    // Set on Google sign-up. Such accounts have no password, so the email is locked.
+    signedUpWith: v.optional(v.literal("google")),
   })
     .index("by_username", ["username"])
     .index("by_role", ["role"]),
@@ -106,6 +116,15 @@ export default defineSchema({
     preferredPayModel: v.optional(preferredPayModel),
     // Completed and paid-out orders (10.12). Missing means 0.
     completedOrders: v.optional(v.number()),
+    // Private: only the creator's own getMine and admin queries return these,
+    // and shipments.getForOrder to the order's brand from accept to receipt.
+    contactPhone: v.optional(v.string()),
+    shippingAddress: v.optional(v.string()),
+    // Private: set by wallet.setPayout; the wallet shows it masked (BP.6).
+    payoutMethod: v.optional(payoutMethod),
+    payoutNumber: v.optional(v.string()),
+    // R2 key creators/<userId>/photo/<uuid>.<ext> (BP.8). Signed URLs only.
+    photoKey: v.optional(v.string()),
   })
     .index("by_user", ["userId"])
     .index("by_approved", ["approvedByAdmin"])
@@ -116,8 +135,16 @@ export default defineSchema({
   brandProfiles: defineTable({
     userId: v.id("users"),
     businessName: v.string(),
-    facebookPageUrl: v.string(),
+    facebookPageUrl: v.optional(v.string()),
+    instagramUrl: v.optional(v.string()),
+    tiktokUrl: v.optional(v.string()),
+    youtubeUrl: v.optional(v.string()),
     category: v.string(),
+    // Private: only the brand's own getMine and admin queries return these.
+    brandEmail: v.optional(v.string()),
+    contactPhone: v.optional(v.string()),
+    // R2 key brands/<userId>/logo/<uuid>.<ext> (BP.7). Signed URLs only.
+    logoKey: v.optional(v.string()),
   })
     .index("by_user", ["userId"])
     .searchIndex("search_name", { searchField: "businessName" }),
@@ -160,6 +187,8 @@ export default defineSchema({
     declaredValue: v.optional(v.number()),
     // Shown on open campaign cards (10.4, owner decision 2026-12-03).
     category: v.optional(v.string()),
+    // Days for the first draft, counted from the start of work (Timers 01).
+    draftDays: v.optional(v.number()),
   }).index("by_brand", ["brandId"]),
   orders: defineTable({
     briefId: v.id("briefs"),
@@ -182,6 +211,23 @@ export default defineSchema({
     campaignId: v.optional(v.id("campaigns")),
     payModel: v.optional(payModel),
     terms: v.optional(campaignTerms),
+    // Timers 01: when the current revision or post step is due, and true once
+    // both sides were warned that it is late.
+    stepDueAt: v.optional(v.number()),
+    stepOverdue: v.optional(v.boolean()),
+    // Timers 01 (T.4): the creator's request for more time, open only while
+    // the order is still in `forStatus` since `requestedAt`.
+    extensionRequest: v.optional(
+      v.object({
+        hours: v.number(),
+        note: v.optional(v.string()),
+        forStatus: v.union(
+          v.literal("in_progress"),
+          v.literal("revision_requested"),
+        ),
+        requestedAt: v.number(),
+      }),
+    ),
   })
     .index("by_brand", ["brandId"])
     .index("by_creator", ["creatorId"])
@@ -260,6 +306,9 @@ export default defineSchema({
     amount: v.number(),
     status: v.literal("paid"),
     createdAt: v.number(),
+    // A copy at the time of the withdrawal (BP.6); missing on older rows.
+    payoutMethod: v.optional(payoutMethod),
+    payoutNumber: v.optional(v.string()),
   }).index("by_creator", ["creatorId"]),
   ledgerEntries: defineTable({
     orderId: v.id("orders"),
@@ -376,6 +425,9 @@ export default defineSchema({
       v.literal("decision_reminder"),
       v.literal("profile_approved"),
       v.literal("sample_reviewed"),
+      v.literal("step_overdue"),
+      v.literal("extension_requested"),
+      v.literal("extension_answered"),
     ),
     orderId: v.optional(v.id("orders")),
     status: v.optional(orderStatus),

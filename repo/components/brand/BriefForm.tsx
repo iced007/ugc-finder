@@ -1,12 +1,15 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useSyncExternalStore } from "react";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { api } from "@/convex/_generated/api";
+import { isBrandProfileComplete } from "@/convex/lib/brandProfile";
 import { CATEGORIES } from "@/convex/lib/validation";
 import {
   BRIEF_TEMPLATES,
@@ -17,6 +20,9 @@ import {
   BRIEF_MIN_LEAD_DAYS,
   BRIEF_TEXT_MAX_CHARS,
   BRIEF_TITLE_MAX_CHARS,
+  DRAFT_DAYS_DEFAULT,
+  DRAFT_DAYS_MAX,
+  DRAFT_DAYS_MIN,
   MAX_REFERENCE_LINKS,
 } from "@/convex/lib/config";
 import {
@@ -26,6 +32,7 @@ import {
   PRODUCT_TYPES,
   type ProductType,
 } from "@/lib/validation/brief";
+import { userMessage } from "@/lib/userError";
 
 type TextField = "title" | "product" | "goals" | "tone" | "requirements";
 
@@ -46,6 +53,12 @@ function endOfLocalDay(value: string) {
   return new Date(`${value}T23:59:59.999`).getTime();
 }
 
+const draftDaysSchema = z
+  .number({ error: "Enter a number of days." })
+  .int(`Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`)
+  .min(DRAFT_DAYS_MIN, `Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`)
+  .max(DRAFT_DAYS_MAX, `Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`);
+
 const subscribeToNothing = () => () => {};
 const noDate = () => "";
 
@@ -56,6 +69,32 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export function BriefForm() {
+  const profile = useQuery(api.brandProfiles.getMine);
+
+  if (profile === undefined) {
+    return <p className="text-ink-soft text-sm">Loading…</p>;
+  }
+
+  if (!isBrandProfileComplete(profile)) {
+    return (
+      <section className={cardClass}>
+        <p className="text-ink text-base font-semibold">
+          Complete your brand profile to post a brief.
+        </p>
+        <Link
+          className="bg-primary text-white inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold sm:w-auto"
+          href="/brand/profile"
+        >
+          Complete profile
+        </Link>
+      </section>
+    );
+  }
+
+  return <BriefFields />;
+}
+
+function BriefFields() {
   const create = useMutation(api.briefs.create);
   const router = useRouter();
 
@@ -73,6 +112,7 @@ export function BriefForm() {
   const [links, setLinks] = useState<{ id: number; url: string }[]>([]);
   const [nextLinkId, setNextLinkId] = useState(0);
   const [deadline, setDeadline] = useState("");
+  const [draftDays, setDraftDays] = useState(String(DRAFT_DAYS_DEFAULT));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -119,10 +159,16 @@ export function BriefForm() {
         ? Number(declaredValue)
         : undefined,
     });
-    if (!result.success) {
+    const days = draftDaysSchema.safeParse(
+      draftDays.trim() === "" ? NaN : Number(draftDays),
+    );
+    if (!result.success || !days.success) {
       const next: Record<string, string> = {};
-      for (const issue of result.error.issues) {
+      for (const issue of result.success ? [] : result.error.issues) {
         next[issue.path.join(".")] ??= issue.message;
+      }
+      if (!days.success) {
+        next.draftDays = days.error.issues[0]?.message ?? "Check this field.";
       }
       setErrors(next);
       return;
@@ -131,13 +177,11 @@ export function BriefForm() {
 
     setSaving(true);
     try {
-      await create(result.data);
+      await create({ ...result.data, draftDays: days.data });
       // Stays pending until the list page replaces this form.
       router.push("/brand/briefs");
     } catch (error) {
-      setServerError(
-        error instanceof Error ? error.message : "Could not save your brief.",
-      );
+      setServerError(userMessage(error, "Could not save your brief."));
       setSaving(false);
     }
   }
@@ -311,6 +355,23 @@ export function BriefForm() {
             value={deadline}
           />
           <FieldError message={errors.deadline} />
+        </label>
+        <label className="block">
+          <span className={labelClass}>Days for the first draft</span>
+          <input
+            aria-describedby="draft-days-help"
+            className={`mt-2 min-w-0 ${inputClass}`}
+            inputMode="numeric"
+            max={DRAFT_DAYS_MAX}
+            min={DRAFT_DAYS_MIN}
+            onChange={(event) => setDraftDays(event.target.value)}
+            type="number"
+            value={draftDays}
+          />
+          <span className="text-ink-soft mt-1 block text-sm" id="draft-days-help">
+            Counted from when the creator starts work.
+          </span>
+          <FieldError message={errors.draftDays} />
         </label>
       </section>
 

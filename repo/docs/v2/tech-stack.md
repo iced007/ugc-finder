@@ -77,20 +77,30 @@ Every business number lives in one place, never inline.
 | `BRIEF_MIN_LEAD_DAYS` / `BRIEF_MAX_LEAD_DAYS` | 3 / 60 | Phase 3 |
 | `DECLARED_VALUE_MAX_TAKA` | 50000 | Phase 3 |
 | `ACCEPT_WINDOW_HOURS` | 48 | Phase 4 |
-| `AUTO_APPROVE_DAYS` | 7 (reminders on days 3 and 6) | Phase 5 |
-| `MAX_FREE_REVISIONS` | 2 | Phase 5 |
+| `AUTO_APPROVE_DAYS` | 2 (48 hours; reminders at about 24 and 40 hours) | Phase 5; planned value, Flow 01 (F.2) |
+| `MAX_FREE_REVISIONS` | 1 | Phase 5; planned value, Flow 01 (F.2) |
 | `PLATFORM_FEE_PERCENT` | 20 | Phase 3 |
 | `UPFRONT_PERCENT` | 50 | Phase 4 |
 | `STAY_UP_DAYS` | 14 | Phase 5 |
-| `MIN_DELIVERY_DAYS` | 3 | Phase 4 |
+| `DRAFT_DAYS_MIN` / `DRAFT_DAYS_MAX` | 1 / 30 (range for `briefs.draftDays`) | planned, Timers 01 (T.1) |
+| `DRAFT_DAYS_DEFAULT` | 7 (draft days for a brief saved without `draftDays`) | planned, Timers 01 (T.1) |
+| `REVISION_DUE_HOURS` | 20 (from `revision_requested` to the new version) | planned, Timers 01 (T.3) |
+| `POST_DUE_HOURS` | 25 (from `draft_approved` to the post link; no extensions) | planned, Timers 01 (T.3) |
+| `EXTENSION_CHOICES_HOURS` | `[12, 24, 48, 72]` (extra time a creator may ask for and a brand may give; no cap on how many) | planned, Timers 01 (T.4) |
+| `EXTENSION_NOTE_MAX` | 300 (characters in a creator's request note) | planned, Timers 01 (T.4) |
 | `SHIPMENT_TEXT_MAX_CHARS` | 60 | Phase 4 |
 | `RECEIPT_GRACE_HOURS` | 24 | Phase 4 |
 | `USERNAME_MIN_CHARS` / `USERNAME_MAX_CHARS` | 3 / 30 (letters, digits, `_`; stored lowercase) | Auth phase A |
+| `BUSINESS_NAME_MIN_CHARS` / `BUSINESS_NAME_MAX_CHARS` | 2 / 80 | Profiles (BP.1) |
+| `DISPLAY_NAME_MIN_CHARS` / `DISPLAY_NAME_MAX_CHARS` | 2 / 80 | Profiles (BP.1) |
+| `BIO_MAX_CHARS` | 1000 | Profiles (BP.1) |
+| `SHIPPING_ADDRESS_MAX_CHARS` | 300 | Profiles (BP.5) |
+| `PROFILE_IMAGE_MAX_BYTES` | 1 MB (types from `PROOF_CONTENT_TYPES`; brand logos and creator photos) | Profiles (BP.7) |
 | `DELIVERY_MAX_BYTES` / `DELIVERY_MAX_SECONDS` | 300 MB / 180 (types from `SAMPLE_CONTENT_TYPES`) | Phase 5 (5.1) |
 | `ORDER_TEXT_MAX_CHARS` | 1000 (delivery notes, revision feedback, dispute reasons, order notes) | Phase 5 (5.1) |
 | `PROOF_CONTENT_TYPES` | `image/jpeg`, `image/png`, `image/webp` | Phase 5 (5.4) |
 | `PROOF_MAX_BYTES` / `MAX_PROOF_IMAGES` | 5 MB / 3 per submission | Phase 5 (5.4) |
-| `AUTO_APPROVE_REMINDER_DAYS` | `[3, 6]` (days after a brand decision starts) | Phase 5 (5.7) |
+| `AUTO_APPROVE_REMINDER_DAYS` | `[1, 40 / 24]` (days after a draft or delivered video is sent; `draft_submitted` and `delivered` only) | Phase 5 (5.7); planned value, Flow 01 (F.2) |
 | `MAX_NOTES_PER_ORDER` | 200 | Phase 5 (5.9) |
 | `ADMIN_PAGE_SIZE` | 20 (rows per page in admin lists) | Phase 6 (6.1) |
 | `LEDGER_RANGE_DAYS` | `[7, 30]` (ledger totals ranges; "All time" is the default) | Phase 6 (6.2) |
@@ -125,6 +135,7 @@ Every business number lives in one place, never inline.
 | `SOCIAL_HIDE_AFTER_DAYS` / `SOCIAL_PURGE_AFTER_DAYS` | 30 / 90 | planned, Phase 9 (9.2) |
 | `CAMPAIGN_PRICE_MIN_TAKA` / `CAMPAIGN_PRICE_MAX_TAKA` | 500 / 100000 (fixed price, bonus and max price each) | planned, Phase 10 (10.1) |
 | `CAMPAIGN_PAY_DAYS_MIN` / `CAMPAIGN_PAY_DAYS_MAX` | 7 / 60 | planned, Phase 10 (10.1) |
+| `CAMPAIGN_MIN_SLOTS` | 3 (fewest applications a new campaign takes) | Fixes 02 (F.1) |
 | `CAMPAIGN_MAX_SLOTS` | 20 (creators per campaign) | planned, Phase 10 (10.1) |
 | `CAMPAIGN_VIEW_TARGET_MIN` / `CAMPAIGN_VIEW_TARGET_MAX` | 1000 / 10000000 | planned, Phase 10 (10.1) |
 | `CAMPAIGN_RATE_PER_1K_MIN_TAKA` / `CAMPAIGN_RATE_PER_1K_MAX_TAKA` | 10 / 1000 | planned, Phase 10 (10.1) |
@@ -146,12 +157,12 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 
 | Table | Fields | Indexes | Status |
 | --- | --- | --- | --- |
-| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?` | `by_username` | `role?` and `username?` built. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only. Planned (6.1): index `by_role` for the admin user list |
-| `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`), `approvedByAdmin` | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
-| `brandProfiles` | `userId`, `businessName`, `facebookPageUrl`, `category` | `by_user` | built |
+| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?`, `signedUpWith?` (`google`) | `by_username` | `role?` and `username?` built. A.9: `signedUpWith` is set on Google sign-up (existing accounts backfilled by `markGoogleSignups`) and locks the email. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only. Planned (6.1): index `by_role` for the admin user list |
+| `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`; at least one, each platform once, link on its platform), `approvedByAdmin`, `contactPhone?`, `shippingAddress?`, `payoutMethod?` (`bkash`, `nagad`, `rocket`), `payoutNumber?` (set by `wallet.setPayout`; the wallet returns it masked), `photoKey?` (R2, BP.8; not private, but served only through signed URLs) (private: only the owner's `getMine`, admin queries, and `shipments.getForOrder` for that order's brand from accept to receipt) | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
+| `brandProfiles` | `userId`, `businessName`, `category`, `facebookPageUrl?`, `instagramUrl?`, `tiktokUrl?`, `youtubeUrl?` (at least one link; each on its platform), `brandEmail?`, `contactPhone?` (private: only the owner's `getMine` and admin queries), `logoKey?` (R2, BP.7) | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
-| `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?` | `by_brand` | built |
-| `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed` | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
+| `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?`, `draftDays?` (planned, T.1: days for the first draft, `DRAFT_DAYS_MIN` to `DRAFT_DAYS_MAX`; none means `DRAFT_DAYS_DEFAULT`) | `by_brand` | built |
+| `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed`, `stepDueAt?` and `stepOverdue?` (planned, T.3: when the current revision or post step is due, and true once both sides were warned), `extensionRequest?` (planned, T.4: the creator's open request, `{ hours, note?, forStatus, requestedAt }`) | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
 | `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order`, `by_actor` | built. Planned (6.4): `by_actor` for the admin activity log |
 | `shipments` | `orderId`, `courier` (`pathao`, `steadfast`, `redx`), `trackingNumber`, `recipientPhone?` (Pathao only), `trackingLink?` (Steadfast only), `stage` (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`), `stages[]` (`stage`, `at`), `shippedAt`, `autoReceiveAt?`, `problemReportedAt?`, `receivedAt?` | `by_order` | built |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order`, `by_type` | built. Planned (6.2): `by_type` for the admin ledger view |
@@ -161,13 +172,13 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned (5.9) |
 | `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | built (5.2 opens). Planned (6.3): an admin resolves it and `resolution` holds the admin's note. The outcome and amounts are not copied here: the `orderEvents` row and ledger entries written with it record them |
 
-| `notifications` | `userId`, `kind` (`order_status`, `note`, `decision_reminder`, `profile_approved`, `sample_reviewed`), `orderId?`, `status?` (order status), `actor?` (as in `orderEvents`), `day?`, `autoApproveAt?`, `outcome?` (`approved`, `declined`), `readAt?`, `createdAt` | `by_user`, `by_user_and_readAt`, `by_order_and_kind` | planned (7.3a) |
+| `notifications` | `userId`, `kind` (`order_status`, `note`, `decision_reminder`, `profile_approved`, `sample_reviewed`; planned Timers 01: `step_overdue` (T.3), `extension_requested` and `extension_answered` with `outcome` (T.4)), `orderId?`, `status?` (order status), `actor?` (as in `orderEvents`), `day?`, `autoApproveAt?`, `outcome?` (`approved`, `declined`), `readAt?`, `createdAt` | `by_user`, `by_user_and_readAt`, `by_order_and_kind` | planned (7.3a) |
 | `ratings` | `orderId`, `brandId`, `creatorId` (users), `stars`, `comment?`, `createdAt` | `by_order`, `by_creator` | planned (7.5a). One per order |
 | `deposits` | `orderId`, `brandId`, `creatorId` (users), `amount` (whole taka), `status` (`held`, `return_due`, `released`, `forfeited`), `reportedAt?`, `adminNote?`, `createdAt`, `closedAt?` | `by_order`, `by_status` | planned (7.6b). Simulated, and separate from `ledgerEntries` |
 | `verifications` | `creatorId` (users), `code`, `codeExpiresAt`, `status` (`started`, `pending`, `submitted`, `approved`, `rejected`), `key?`, `contentType?`, `sizeBytes?`, `durationSeconds?`, `uploadStartedAt?`, `rejectReason?`, `createdAt`, `reviewedAt?` | `by_creator`, `by_status` | planned (7.7a) |
 | `campaigns` | `brandId`, `briefId`, `title`, `platforms[]` (`instagram`, `facebook`), `slots`, `defaultPayModel` (`fixed_bonus`, `pay_per_view`), `defaultTerms` (`campaignTerms`, below), `applyBy`, `status` (`open`, `closed`, `cancelled`), `createdAt` | `by_brand`, `by_status_and_applyBy` | planned (10.1) |
 | `applications` | `campaignId`, `creatorId` (users), `pitch`, `sampleId?`, `status` (`applied`, `accepted`, `rejected`, `withdrawn`), `rejectNote?`, `orderId?`, `createdAt` | `by_campaign`, `by_creator`, `by_campaign_and_creator` | planned (10.4) |
-| `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`), `createdAt` | `by_creator` | planned (10.10). Simulated: a row means "sent", no real money moves |
+| `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`), `createdAt`, `payoutMethod?`, `payoutNumber?` (a copy at withdrawal time, BP.6; missing on older rows) | `by_creator` | planned (10.10). Simulated: a row means "sent", no real money moves |
 | `socialAuthSessions` | `userId`, `platform` (`instagram`, `facebook`), `stateHash`, `expiresAt`, `usedAt?`, `status` (`started`, `awaiting_page`, `done`), `pages?` (array of `{ pageId, name, canAnalyze }`), `userTokenCipher?`, `userTokenIv?`, `keyVersion?`, `metaUserId?` | `by_stateHash`, `by_expiresAt`, `by_user` | planned (9.2) |
 | `socialConnections` | `creatorId`, `platform`, `externalId`, `metaUserId?` (Facebook), `handle` (Instagram username or Page name), `profileUrl`, `pictureUrl?`, `accountType?` (`business`, `creator`, `page`), `status` (`active`, `needs_reauth`), `reauthReason?` (`token_invalid`, `token_expired`, `missing_permission`, `account_unavailable`, `ineligible`), `showOnProfile` (boolean), `stats?` (object, below), `connectedAt`, `lastSyncAttemptAt?`, `lastSyncedAt?`, `syncStatus` (`pending`, `ok`, `failed`, `rate_limited`), `syncErrorClass?`, `failureCount`, `nextSyncAt`, `lastManualRefreshAt?` | `by_creator`, `by_platform_and_externalId`, `by_status_and_nextSyncAt`, `by_metaUserId` | planned (9.2). `stats` fields, all optional except `fetchedAt`: `followers`, `following`, `mediaCount` (Instagram); `followers`, `mediaViews28d`, `uniqueViewers28d`, `postEngagements28d`, `videoViews28d` (Facebook); `fetchedAt` |
 | `socialTokens` | `connectionId`, `kind` (`ig_user`, `fb_page`), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` | planned (9.2). Read only by internal functions |
@@ -206,7 +217,7 @@ A schema change not shown here needs approval first.
 - **planned (5.1)** A delivery's upload URL is signed after its `pending` row exists, because the key holds the `deliveryId`. Starting a new upload for the same order deletes the older `pending` row and its object (again after its URL expires, like a deleted sample).
 - Limits come from `convex/lib/config.ts`. The client checks type, size and duration before asking for an upload URL; the server checks again. Duration is reported by the browser and is not verified on the server.
 - **planned (7.4)** Previews: Convex cannot process video, so the creator's browser makes a watermarked copy up to `PREVIEW_MAX_HEIGHT` and uploads it next to the original. Keys end in `preview.<ext>` for deliveries and `<uuid>-preview.<ext>` for samples. The brand and the public get the preview, as in the tables below. Older files with no preview keep playing the original.
-- **planned (7.1a)** Seed samples: `samples/seed/<n>.mp4`, uploaded by the owner. Many demo rows can share one object, and no cleanup deletes it. **planned (7.7a)** Verification videos: `verifications/<userId>/<verificationId>.<ext>`, seen only by their creator and admins.
+- **planned (7.1a)** Seed samples: `samples/seed/<n>.mp4`, uploaded by the owner. Many demo rows can share one object, and no cleanup deletes it. **planned (7.7a)** Verification videos: `verifications/<userId>/<verificationId>.<ext>`, seen only by their creator and admins. Brand logos (BP.7): `brands/<userId>/logo/<uuid>.<ext>`, up to `PROFILE_IMAGE_MAX_BYTES`; `brandLogo.confirm` checks the size with a HEAD and deletes the old logo. Creator photos (BP.8): `creators/<userId>/photo/<uuid>.<ext>`, same limits and checks in `creatorPhoto.confirm`.
 - Upload URLs work once: the PUT is signed with `If-None-Match: *` (which the bucket's CORS rule must allow), so R2 answers 412 if the key already exists.
 - Cleanup: a cron removes `pending` rows older than `SAMPLE_PENDING_MAX_AGE_SECONDS` with their objects; deleting a sample while its upload URL is still valid deletes the object again after the URL expires.
 - R2 credentials live in Convex env vars only: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`.
@@ -241,12 +252,18 @@ In `post_on_page` orders the creator posts from their own copy, so the brand nev
 
 **planned (5.4, 5.5)** Proof screenshots (`proof`, `insights`, `removal`): the order's brand and creator and admins, at any status, through a signed GET from a Convex action. They are evidence, so they stay visible after the order closes.
 
+Brand logos (BP.7): the brand itself, and the creator of any order with that brand (`brandLogo.getUrl` with the `orderId`), at any order status. Nobody else.
+
+Creator photos (BP.8): `creatorPhoto.getUrls` takes up to `DIRECTORY_PAGE_SIZE` profile IDs. Anyone, signed in or not, gets approved creators' photos; a creator always gets its own; admins get every one. It returns profile IDs and URLs only, never keys or user IDs.
+
 ## 7. Order state machine
 
 All status changes go through one module, `convex/orderMachine.ts` (started in 3.2a). Each change checks the current status, the caller's role and the order type, and writes ledger entries in the same mutation. Timers are Convex scheduled functions. "Auto" means a scheduled function.
 
 - **Actors.** The machine takes an actor: a role (`brand`, `creator`, `admin`) or `system` for scheduled and chained moves ("auto" below). Callers still check that the user owns the order. Every transition writes an `orderEvents` row.
-- **Delivery deadline.** `deliveryDeadline` = the later of the brief's `deadline` and the start time (acceptance, or receipt for shipped products) plus `MIN_DELIVERY_DAYS`. The brand's date is kept, but the creator always gets at least that many days.
+- **Delivery deadline.** **planned (T.2)** `deliveryDeadline` = the start time (acceptance, or receipt for shipped products) plus the brief's `draftDays` (`DRAFT_DAYS_DEFAULT` when the brief has none). The brief's `deadline` is not used for order timers; it stays on briefs for campaigns' `applyBy`. Orders already running keep their saved `deliveryDeadline`.
+- **Step clocks.** **planned (T.3)** Entering `revision_requested` sets `stepDueAt` = now + `REVISION_DUE_HOURS`; entering `draft_approved` sets it to now + `POST_DUE_HOURS`. Both clear `stepOverdue` and schedule `orderTimers.warnStepOverdue`; leaving either status clears `stepDueAt`, `stepOverdue` and `extensionRequest`. This is set in `transition`, so brand, auto and admin moves (including a dispute resolved back to either status) all start a fresh clock. A missed step only warns: the timer sets `stepOverdue` and notifies both sides (`step_overdue`); the order stays open, and the creator can still send the step until the brand cancels.
+- **More time.** **planned (T.4)** On `in_progress` and `revision_requested` only (never `draft_approved` or `disputed`). The creator may open one request (`extensionRequest`, hours from `EXTENSION_CHOICES_HOURS`, note up to `EXTENSION_NOTE_MAX`); the brand grants any listed amount, with or without a request, or declines one. New due time = the later of the current due time and now, plus the hours: on `in_progress` it moves `deliveryDeadline` and schedules `expireDelivery` again; on `revision_requested` it moves `stepDueAt`, clears `stepOverdue` and schedules `warnStepOverdue` again. Not a status change, so it is written in `convex/extensions.ts`, and both timers recheck their time before acting.
 - **Disputes.** Moves into `disputed` are in the machine now. `disputed` is the freeze: no timer and no brand or creator move applies to it. **planned (6.3)** An admin resolves it with one of four outcomes: refund, partial refund, another revision or release (rows below).
 
 ### Statuses
@@ -277,9 +294,12 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 | `draft_submitted`, `delivered`, `revision_requested` | `disputed` | brand | Pauses every timer on the order |
 | `draft_submitted` | `draft_approved` | brand or auto | Auto after `autoApproveDays` |
 | `draft_approved` | `posted` | creator | Submits post link and screenshot |
-| `posted` | `live_period` | brand or auto | Confirms the post. Ledger `release` of the upfront share and `fee` of its share. Sets `liveUntil` |
-| `live_period` | `completed` | brand or auto | After `stayUpDays`, creator submits an insights screenshot and the brand confirms. Ledger `release` of the rest and `fee` of the rest |
-| `live_period` | `removed_early` | admin | Approves the brand's removal report, sent with a screenshot (**planned (5.11)**; until then a report only waits). Ledger `refund` of the remaining hold. The creator can dispute |
+| `revision_requested` | `cancelled` | brand | **planned (T.3)** Only when `stepOverdue`. Ledger `refund` of the full hold |
+| `draft_approved` | `cancelled` | brand | **planned (T.3)** Only when `stepOverdue`. Ledger `refund` of the full hold (nothing is released before `live_period`) |
+| `posted` | `live_period` | system | **planned (F.3; F.5 removes the brand move)** `AUTO_APPROVE_DAYS` after posting, unless a brand report is waiting. Ledger `release` of the upfront share and `fee` of its share. Sets `liveUntil` |
+| `live_period` | `completed` | system | **planned (F.3; F.5 removes the brand move)** At `liveUntil`, unless a brand report is waiting. Insights are optional and can be sent in `live_period` or `completed`. Ledger `release` of the rest and `fee` of the rest |
+| `posted` | `removed_early` | admin | **planned (F.3)** Approves the brand's post report (missing, wrong or removed post, sent with a screenshot). Ledger `refund` of the full hold. The creator can dispute |
+| `live_period` | `removed_early` | admin | Approves the brand's post report, sent with a screenshot before `liveUntil`. Ledger `refund` of the remaining hold. The creator can dispute |
 | `delivered` | `approved` | brand or auto | Auto after `autoApproveDays` |
 | `approved` | `paid_out` | auto | Immediately. Ledger `release` of `price - platformFee` and `fee` |
 | `disputed` | `refunded` | admin | **planned (6.3)** Refund: ledger `refund` of what is held. Partial refund: ledger `refund` of the admin's amount, then `release` and `fee` of the rest (money rules) |
@@ -287,9 +307,11 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 | `disputed` | `draft_approved` | admin | **planned (6.3)** Release, `post_on_page` and `both`: the creator posts and is paid through the post flow |
 | `disputed` | `approved` | admin | **planned (6.3)** Release, `deliver_to_brand`: then `paid_out` at once, as for a brand approval |
 
-Auto-approve and auto-confirm send reminders on days 3 and 6. The brand always sees "Request changes" and "Open a dispute" next to the countdown.
+**planned (F.2)** Auto-approve sends reminders at about 24 and 40 hours, for `draft_submitted` and `delivered` only. The brand always sees "Request changes" and "Open a dispute" next to the countdown.
 
-**planned (5.7)** Every automatic brand decision waits `AUTO_APPROVE_DAYS` from when it starts and is stored in `orders.autoApproveAt`: `draft_submitted` to `draft_approved`, `delivered` to `approved` (then `paid_out`), `posted` to `live_period`, and `live_period` to `completed` once the creator has sent insights. The scheduled handler rechecks the status and `autoApproveAt`, so a dispute (status `disputed`) or a brand decision makes it do nothing. Until reminders (7.3b), the day 3 and day 6 reminders are in-app notices on the order page.
+**planned (F.3)** Post reports. A brand may report a `posted` order, or a `live_period` order before `liveUntil`. A waiting report clears `autoApproveAt` and stops both payments. Admin approval moves the order to `removed_early`. Admin rejection moves a `posted` order to `live_period` at once (`system`), and completes a live order past `liveUntil` at once.
+
+Timers. `draft_submitted` to `draft_approved`, `delivered` to `approved` (then `paid_out`) and `posted` to `live_period` wait `AUTO_APPROVE_DAYS` from when they start, stored in `orders.autoApproveAt`. **planned (F.3)** `live_period` to `completed` runs at `liveUntil` and no longer needs insights or `autoApproveAt`. Each scheduled handler rechecks the status, its time and that no report is waiting, so a dispute (status `disputed`), a report or an earlier move makes it do nothing.
 
 ### Money rules
 
@@ -314,7 +336,7 @@ A campaign order is a `post_on_page` order with `payModel` and `terms` set. It u
 | `live_period` | `completed` | system | Campaign orders only. A check after `liveUntil` found the media, or (`pay_per_view`) the max price is earned, or the connection stayed broken for `CAMPAIGN_REAUTH_GRACE_DAYS` and `lastSeenAt` ≥ `liveUntil`. Ledger `refund` of whatever is still held |
 | `live_period` | `removed_early` | system | Campaign orders only. The media was missing on `CAMPAIGN_REMOVAL_CONFIRM_CHECKS` checks in a row, or the connection stayed broken for `CAMPAIGN_REAUTH_GRACE_DAYS` with `lastSeenAt` < `liveUntil`. Ledger `refund` of whatever is still held. Adds 1 to `creatorProfiles.removalMarks` |
 
-The brand's `posted` to `live_period` and `live_period` to `completed` rows and the admin's `removed_early` row stay for direct-hire orders only.
+The direct-hire `posted` to `live_period` and `live_period` to `completed` rows and the admin's `removed_early` rows stay for direct-hire orders only.
 
 **Earning in the live period.** No status changes. `payCampaign(ctx, orderId)` in `convex/orderMachine.ts` works out the gross earned so far and writes `release` and `fee` for the difference from what was already paid (`release + fee` in the ledger). It is safe to call again.
 
@@ -342,7 +364,8 @@ Refund rules (shown in the terms at checkout):
 
 | Situation | Outcome |
 | --- | --- |
-| Creator declines, never accepts, never delivers or misses a deadline | Full refund |
+| Creator declines, never accepts, never delivers or misses the draft deadline | Full refund |
+| Creator misses the revision or post deadline (planned, Timers 01) | Both sides are warned; the brand may then cancel for a full refund, or give more time (revision only) |
 | Delivered but ignores the brief | Admin decides: refund or another revision round |
 | Brief followed, brand just dislikes it | Funds released to the creator |
 | Post removed during the live period | Remaining held amount back to the brand |
@@ -356,7 +379,7 @@ Physical products (`productType` on the brief):
 - Shipping happens only after payment and creator acceptance. The terms say the platform is not liable for lost items (needs a lawyer's check).
 - Tracking is manual: official courier links plus brand-updated progress; no courier APIs.
 
-Proof of posting is manual: post link and screenshot at `posted`, an insights screenshot at the end of the live period, brand confirmation for each, admin spot-checks. No scraping, no Meta API. (Phase 9 reads Meta APIs only for profile analytics; see social-integration.md.) Creators get a reminder about each platform's paid-partnership labeling rules.
+Proof of posting is manual: post link and screenshot at `posted`, an optional insights screenshot, brand reports of a missing, wrong or removed post (planned, Flow 01), admin spot-checks. No scraping, no Meta API. (Phase 9 reads Meta APIs only for profile analytics; see social-integration.md.) Creators get a reminder about each platform's paid-partnership labeling rules.
 
 **Campaign orders (planned, Phase 10)** are the one exception: proof comes only from the Meta API, never screenshots. The creator picks the post from their connected Instagram or Facebook account, and a daily check reads its views and whether it still exists (section 7, "Campaign orders"; social-integration.md section 20). Creators agree, when they apply and when they accept, to keep the video up at all times, even after the pay days end. A video removed during the pay days ends the order with a refund of the rest; one removed in the `CAMPAIGN_AFTERCARE_DAYS` after completion moves no money. Both add a "Removed a campaign video" mark to the creator's profile. Rank is not affected.
 

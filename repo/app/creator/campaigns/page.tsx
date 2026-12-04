@@ -13,6 +13,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { APPLICATION_PITCH_MAX_CHARS } from "@/convex/lib/config";
 import { CAMPAIGN_CREATOR_TERMS } from "@/lib/campaignText";
+import { userMessage } from "@/lib/userError";
 
 type Campaign = NonNullable<
   FunctionReturnType<typeof api.applications.listOpen>
@@ -46,14 +47,6 @@ const APPLICATION_STATUS: Record<
   rejected: { label: "Not selected", tone: "stopped" },
   withdrawn: { label: "Withdrawn", tone: "neutral" },
 };
-
-function errorText(error: unknown) {
-  const message = error instanceof Error ? error.message : "";
-  return (
-    /Uncaught Error: (.*?)(?:\n|$)/.exec(message)?.[1] ??
-    "Something went wrong. Please try again."
-  );
-}
 
 function ApplyForm({
   campaignId,
@@ -99,13 +92,16 @@ function ApplyForm({
       });
       onDone();
     } catch (caught) {
-      setError(errorText(caught));
+      setError(userMessage(caught, "Something went wrong. Please try again."));
       setPending(false);
     }
   }
 
   return (
-    <form className="border-line mt-3 space-y-3 border-t pt-3" onSubmit={onSubmit}>
+    <form
+      className="border-line mt-3 space-y-3 border-t pt-3"
+      onSubmit={onSubmit}
+    >
       <div>
         <label className="block text-sm font-semibold" htmlFor={`${id}-pitch`}>
           Your pitch
@@ -287,7 +283,7 @@ function ApplicationRow({ application }: { application: Application }) {
     try {
       await withdraw({ applicationId: application._id });
     } catch (caught) {
-      setError(errorText(caught));
+      setError(userMessage(caught, "Something went wrong. Please try again."));
     }
     setPending(false);
   }

@@ -1,5 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
@@ -162,13 +162,13 @@ export const offer = mutation({
     const campaign = await ctx.db.get("campaigns", args.campaignId);
 
     if (campaign === null || campaign.brandId !== user._id) {
-      throw new Error("Campaign not found.");
+      throw new ConvexError("Campaign not found.");
     }
     if (campaign.status !== "open") {
-      throw new Error("Only an open campaign can make offers.");
+      throw new ConvexError("Only an open campaign can make offers.");
     }
     if ((await slotsTaken(ctx, campaign._id)) >= campaign.slots) {
-      throw new Error("This campaign has no slots left.");
+      throw new ConvexError("This campaign has no slots left.");
     }
 
     const profileId = ctx.db.normalizeId("creatorProfiles", args.profileId);
@@ -178,7 +178,7 @@ export const offer = mutation({
         : await ctx.db.get("creatorProfiles", profileId);
 
     if (profile === null || !profile.approvedByAdmin) {
-      throw new Error("This creator is not available.");
+      throw new ConvexError("This creator is not available.");
     }
 
     const existing = await ctx.db
@@ -192,7 +192,9 @@ export const offer = mutation({
           order.creatorId === profile.userId && isOpenStatus(order.status),
       )
     ) {
-      throw new Error("This creator already has an open order for this brief.");
+      throw new ConvexError(
+        "This creator already has an open order for this brief.",
+      );
     }
 
     const application =
@@ -207,7 +209,7 @@ export const offer = mutation({
         application.creatorId !== profile.userId ||
         application.status !== "applied")
     ) {
-      throw new Error("This application can't be accepted.");
+      throw new ConvexError("This application can't be accepted.");
     }
 
     const terms = checkTerms(args.payModel, args.terms);
@@ -252,20 +254,22 @@ export const reject = mutation({
         : await ctx.db.get("campaigns", application.campaignId);
 
     if (application === null || campaign?.brandId !== user._id) {
-      throw new Error("Application not found.");
+      throw new ConvexError("Application not found.");
     }
     if (application.status !== "applied") {
-      throw new Error("Only a pending application can be rejected.");
+      throw new ConvexError("Only a pending application can be rejected.");
     }
     // Owner decision (2026-12-03): applicants are rejected only once
     // applications close, so a rejection never frees a place.
     if (Date.now() < campaign.applyBy) {
-      throw new Error("You can reject applicants once applications close.");
+      throw new ConvexError(
+        "You can reject applicants once applications close.",
+      );
     }
 
     const note = args.note?.trim() ?? "";
     if (note.length > ORDER_TEXT_MAX_CHARS) {
-      throw new Error(
+      throw new ConvexError(
         `Note must be at most ${ORDER_TEXT_MAX_CHARS} characters.`,
       );
     }
