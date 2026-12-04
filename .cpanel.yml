@@ -11,6 +11,7 @@ deployment:
     - export DEPLOYPATH=/home/smartco1/jora-app
     - export NODEENV=/home/smartco1/nodevenv/jora-app/20/bin/activate
     - mkdir -p $DEPLOYPATH
-    - /bin/rsync -a --delete --exclude '.git' --exclude 'node_modules' --exclude '.next' --exclude '.env*' --exclude 'tmp' ./repo/ $DEPLOYPATH/
+    # No rsync on this server. The clone holds no node_modules, .next or .env files, so a plain copy is safe.
+    - /bin/cp -R ./repo/. $DEPLOYPATH/
     - cd $DEPLOYPATH && source $NODEENV && npm ci && npm run build
     - mkdir -p $DEPLOYPATH/tmp && touch $DEPLOYPATH/tmp/restart.txt
