@@ -1,17 +1,16 @@
 ---
 # cPanel Git deployment for JORA.
-# Repo is cloned at /home/smartco1/repositories/ugc-finder; the Next.js app lives in its repo/ folder.
-# The Node.js app (cPanel > Setup Node.js App) must use:
-#   Application root:   jora-app
-#   Startup file:       server.js
-#   Node.js version:    20 or newer
-# Put .env.production (NEXT_PUBLIC_CONVEX_URL etc.) in /home/smartco1/jora-app by hand; deploys never touch it.
+# cPanel tracks the `deploy` branch, which GitHub Actions (.github/workflows/build-cpanel.yml)
+# fills with a ready-to-run Next.js standalone build. The server never builds; it only copies and restarts.
+# Node.js app (cPanel > Setup Node.js App): root jora-app, startup file server.js, URL jora.bd.
+# node_modules in the app root is cPanel's symlink into the Node virtualenv, so files are copied into it.
 deployment:
   tasks:
     - export DEPLOYPATH=/home/smartco1/jora-app
-    - export NODEENV=/home/smartco1/nodevenv/jora-app/20/bin/activate
-    - mkdir -p $DEPLOYPATH
-    # No rsync on this server. The clone holds no node_modules, .next or .env files, so a plain copy is safe.
-    - /bin/cp -R ./repo/. $DEPLOYPATH/
-    - cd $DEPLOYPATH && source $NODEENV && npm ci && npm run build
-    - mkdir -p $DEPLOYPATH/tmp && touch $DEPLOYPATH/tmp/restart.txt
+    - mkdir -p $DEPLOYPATH/node_modules $DEPLOYPATH/tmp
+    - /bin/rm -rf $DEPLOYPATH/.next
+    - /bin/cp -R ./.next $DEPLOYPATH/
+    - /bin/cp -R ./node_modules/. $DEPLOYPATH/node_modules/
+    - /bin/cp ./server.js ./package.json $DEPLOYPATH/
+    - if [ -d ./public ]; then /bin/cp -R ./public $DEPLOYPATH/; fi
+    - touch $DEPLOYPATH/tmp/restart.txt

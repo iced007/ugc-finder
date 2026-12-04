@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Self-contained build for cPanel: GitHub Actions builds it, cPanel only runs it.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
