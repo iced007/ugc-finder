@@ -6,6 +6,8 @@
 # node_modules in the app root is cPanel's symlink into the Node virtualenv, so files are copied into it.
 deployment:
   tasks:
+    # Stop before touching the live site unless this is the built `deploy` branch (main has no .next).
+    - test -d ./.next && test -f ./server.js
     - export DEPLOYPATH=/home/smartco1/jora-app
     - mkdir -p $DEPLOYPATH/node_modules $DEPLOYPATH/tmp
     - /bin/rm -rf $DEPLOYPATH/.next
