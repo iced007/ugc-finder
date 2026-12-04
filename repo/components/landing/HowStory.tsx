@@ -12,14 +12,16 @@ export type HowStep = { title: string; line: string; note?: string };
 export function HowStory({ heading, steps, closing }: { heading: string; steps: HowStep[]; closing: string }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const update = () => {
       const box = wrapper.current?.getBoundingClientRect();
       // No height means the still cards are showing instead.
       if (!box || box.height === 0) return;
-      const progress = -box.top / (box.height - window.innerHeight);
-      const step = Math.floor(progress * steps.length);
+      const scrolled = Math.min(1, Math.max(0, -box.top / (box.height - window.innerHeight)));
+      setProgress(scrolled);
+      const step = Math.floor(scrolled * steps.length);
       setActive(Math.min(steps.length - 1, Math.max(0, step)));
     };
     update();
@@ -31,31 +33,64 @@ export function HowStory({ heading, steps, closing }: { heading: string; steps: 
     };
   }, [steps.length]);
 
+  // Scroll to the middle of the step's share of the wrapper.
+  const goTo = (index: number) => {
+    const element = wrapper.current;
+    if (!element) return;
+    const top = element.getBoundingClientRect().top + window.scrollY;
+    const room = element.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: top + ((index + 0.5) / steps.length) * room, behavior: "smooth" });
+  };
+
   return (
     <div className="h-[340vh]" ref={wrapper}>
       <div className="sticky top-0 mx-auto grid h-screen w-full max-w-6xl grid-cols-2 items-center gap-12 px-8 pb-8 xl:gap-20">
         <div>
           <h2 className="text-5xl font-extrabold">{heading}</h2>
-          <ol className="mt-8 flex flex-col gap-2">
-            {steps.map((step, index) => (
-              <li
-                className={`flex gap-5 rounded-(--radius-card) px-5 py-4 ${index === active ? "bg-card" : ""}`}
-                key={step.title}
+          <p className="mt-4 text-xl leading-8 font-semibold text-accent-ink">{closing}</p>
+          <div className="mt-8 flex gap-4">
+            <div aria-hidden="true" className="flex w-8 shrink-0 flex-col items-center justify-end py-4">
+              <span
+                className={`flex size-8 items-center justify-center rounded-full border border-line bg-card text-ink transition-opacity duration-300 ${progress < 0.98 ? "animate-bounce opacity-100" : "opacity-0"}`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`w-6 shrink-0 font-display text-3xl leading-none font-extrabold ${index === active ? "text-accent-ink" : "text-ink-soft"}`}
+                <svg
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
                 >
-                  {index + 1}
-                </span>
-                <div>
-                  <h3 className="text-xl font-bold">{step.title}</h3>
-                  <p className="mt-1 text-ink-soft">{step.line}</p>
-                  {step.note ? <p className="mt-1 text-sm text-ink-soft">{step.note}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ol>
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </svg>
+              </span>
+            </div>
+            <ol className="flex flex-1 flex-col gap-2">
+              {steps.map((step, index) => (
+                <li key={step.title}>
+                  <button
+                    aria-current={index === active ? "step" : undefined}
+                    className={`flex w-full cursor-pointer gap-5 rounded-(--radius-card) px-5 py-4 text-left transition-colors hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-accent-ink ${index === active ? "bg-card hover:bg-card" : ""}`}
+                    onClick={() => goTo(index)}
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`w-6 shrink-0 font-display text-3xl leading-none font-extrabold ${index === active ? "text-accent-ink" : "text-ink-soft"}`}
+                    >
+                      {index + 1}
+                    </span>
+                    <span className="block">
+                      <span className="block text-xl font-bold">{step.title}</span>
+                      <span className="mt-1 block text-ink-soft">{step.line}</span>
+                      {step.note ? <span className="mt-1 block text-sm text-ink-soft">{step.note}</span> : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
         <div aria-hidden="true" className="relative h-[560px] rounded-(--radius-card) bg-canvas">
           {HOW_PICTURES.map((Picture, index) => (
@@ -67,26 +102,6 @@ export function HowStory({ heading, steps, closing }: { heading: string; steps: 
             </div>
           ))}
         </div>
-        <p className="absolute bottom-4 left-8 text-lg leading-8 font-semibold">{closing}</p>
-        <p
-          aria-hidden="true"
-          className="absolute right-8 bottom-4 flex items-center gap-2 text-sm font-medium text-ink-soft"
-        >
-          Keep scrolling
-          <span className="flex size-8 items-center justify-center rounded-full border border-line bg-card text-ink">
-            <svg
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path d="M12 5v14M6 13l6 6 6-6" />
-            </svg>
-          </span>
-        </p>
       </div>
     </div>
   );
