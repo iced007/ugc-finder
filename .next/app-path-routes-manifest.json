@@ -32,5 +32,6 @@
   "/reset-password/page": "/reset-password",
   "/signin/page": "/signin",
   "/signup/page": "/signup",
-  "/validate-email/page": "/validate-email"
+  "/validate-email/page": "/validate-email",
+  "/waitlist/page": "/waitlist"
 }

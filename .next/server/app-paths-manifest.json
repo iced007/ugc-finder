@@ -32,5 +32,6 @@
   "/reset-password/page": "app/reset-password/page.js",
   "/signin/page": "app/signin/page.js",
   "/signup/page": "app/signup/page.js",
-  "/validate-email/page": "app/validate-email/page.js"
+  "/validate-email/page": "app/validate-email/page.js",
+  "/waitlist/page": "app/waitlist/page.js"
 }

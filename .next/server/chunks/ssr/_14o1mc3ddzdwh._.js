@@ -1,0 +1,3 @@
+module.exports=[64862,a=>{"use strict";var b=a.i(87924);let c=new Intl.NumberFormat("en-BD",{maximumFractionDigits:0});a.s(["f",0,function({amount:a,className:d}){return(0,b.jsxs)("span",{className:["tabular-nums",d].filter(Boolean).join(" "),children:["৳",c.format(a)]})}])},98893,a=>{"use strict";a.i(21338);var b=a.i(95487);a.s(["f",0,function(a,c){return a instanceof b.f&&"string"==typeof a.data?String(a.data):c}])}];
+
+//# sourceMappingURL=_14o1mc3ddzdwh._.js.map

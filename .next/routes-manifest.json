@@ -271,6 +271,12 @@
       "regex": "^/validate\\-email(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/validate\\-email(?:/)?$"
+    },
+    {
+      "page": "/waitlist",
+      "regex": "^/waitlist(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/waitlist(?:/)?$"
     }
   ],
   "dataRoutes": [],
