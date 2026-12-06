@@ -106,7 +106,7 @@
         "transform": "lodash/{{member}}"
       }
     },
-    "outputFileTracingRoot": "/home/runner/work/ugc-finder/ugc-finder/repo",
+    "outputFileTracingRoot": "/home/runner/work/ugc-finder/ugc-finder/waiting-site/repo",
     "enablePrerenderSourceMaps": true,
     "cacheComponents": true,
     "cacheLife": {
@@ -346,12 +346,12 @@
           "as": "*.css"
         }
       },
-      "root": "/home/runner/work/ugc-finder/ugc-finder/repo"
+      "root": "/home/runner/work/ugc-finder/ugc-finder/waiting-site/repo"
     },
-    "repoRoot": "/home/runner/work/ugc-finder/ugc-finder/repo",
+    "repoRoot": "/home/runner/work/ugc-finder/ugc-finder/waiting-site/repo",
     "distDirRoot": ".next"
   },
-  "appDir": "/home/runner/work/ugc-finder/ugc-finder/repo",
+  "appDir": "/home/runner/work/ugc-finder/ugc-finder/waiting-site/repo",
   "relativeAppDir": "",
   "files": [
     ".next/package.json",
