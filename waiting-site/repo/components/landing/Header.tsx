@@ -1,12 +1,10 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProfileBadge } from "@/components/dashboard/ProfileBadge";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
-import { api } from "@/convex/_generated/api";
 
 const NAV_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
@@ -17,11 +15,6 @@ const NAV_LINK = "inline-flex min-h-11 items-center px-2 text-sm font-medium tex
 
 export function Header() {
   const [open, setOpen] = useState(false);
-  // Null when signed out, undefined while loading; both show "Sign in".
-  const signedIn = Boolean(useQuery(api.users.profileStatus));
-  const account = signedIn
-    ? { href: "/dashboard", label: "Dashboard" }
-    : { href: "/signin", label: "Sign in" };
 
   useEffect(() => {
     if (!open) return;
@@ -51,10 +44,7 @@ export function Header() {
         {/* Outside the menu and the desktop group, so it shows at every width. */}
         <ProfileBadge linked />
         <div className="hidden items-center gap-2 md:flex">
-          <Button href={account.href} variant="ghost">
-            {account.label}
-          </Button>
-          <Button href="/signup">Get started</Button>
+          <Button href="/waitlist">Join the waitlist</Button>
         </div>
 
         <button
@@ -79,11 +69,8 @@ export function Header() {
             </Link>
           ))}
           <div className="mt-2 grid gap-2">
-            <Button href={account.href} onClick={close} variant="secondary">
-              {account.label}
-            </Button>
-            <Button href="/signup" onClick={close}>
-              Get started
+            <Button href="/waitlist" onClick={close}>
+              Join the waitlist
             </Button>
           </div>
         </nav>

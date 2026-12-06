@@ -429,10 +429,10 @@ function FindCreators({ className = "" }: { className?: string }) {
   return (
     <Button
       className={cx("min-h-[max(48px,calc(49px/var(--s,1)))]!", className)}
-      href="/signup"
+      href="/waitlist"
       size="lg"
     >
-      Find creators
+      Join the waitlist
     </Button>
   );
 }

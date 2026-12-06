@@ -9,8 +9,8 @@ export function CtaBand() {
           <p className="mt-5 text-lg leading-8 text-white/80">Bring your next product story to life with the right creator.</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
-          <Button href="/signup" size="lg" variant="secondary">
-            Get started
+          <Button href="/waitlist" size="lg" variant="secondary">
+            Join the waitlist
           </Button>
         </div>
       </div>

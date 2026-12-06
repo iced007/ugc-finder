@@ -452,4 +452,11 @@ export default defineSchema({
   })
     .index("by_order", ["orderId"])
     .index("by_creator", ["creatorId"]),
+
+  // Emails left on the waitlist page while sign-up is closed.
+  waitlist: defineTable({
+    email: v.string(),
+    role: v.union(v.literal("creator"), v.literal("brand")),
+    createdAt: v.number(),
+  }).index("by_email", ["email"]),
 });
