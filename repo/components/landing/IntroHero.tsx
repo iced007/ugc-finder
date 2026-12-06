@@ -567,7 +567,7 @@ function Stage({
             className={cx(
               styles.rise,
               styles.seq,
-              "font-display absolute top-[84px] left-4 w-[358px] text-center text-[30px] leading-[1.15] font-extrabold",
+              "font-display absolute top-[96px] left-4 w-[358px] text-center text-[30px] leading-[1.15] font-extrabold",
             )}
             style={vars({ "--in": "12s" })}
           >

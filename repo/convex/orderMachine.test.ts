@@ -74,8 +74,8 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["revision_requested", "disputed", ["brand"]],
   ["draft_submitted", "draft_approved", ["brand", "system"]],
   ["draft_approved", "posted", ["creator"]],
-  ["posted", "live_period", ["brand", "system"]],
-  ["live_period", "completed", ["brand", "system"]],
+  ["posted", "live_period", ["system"]],
+  ["live_period", "completed", ["system"]],
   ["posted", "removed_early", ["admin"]],
   ["live_period", "removed_early", ["admin"]],
   ["delivered", "approved", ["brand", "system"], "deliver_to_brand"],
@@ -497,7 +497,7 @@ describe("ranks", () => {
   }
 
   test.each<[OrderType, OrderStatus, OrderStatus, OrderActor, number]>([
-    ["post_on_page", "live_period", "completed", "brand", 1],
+    ["post_on_page", "live_period", "completed", "system", 1],
     ["deliver_to_brand", "approved", "paid_out", "system", 1],
     ["post_on_page", "live_period", "removed_early", "admin", 0],
     ["post_on_page", "disputed", "refunded", "admin", 0],

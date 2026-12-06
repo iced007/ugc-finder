@@ -1,0 +1,279 @@
+# Status
+
+The checklist. Tick a task and add a one-line note at the end of every task (each spec gives the exact **STATUS line**). Sessions start from this file instead of re-reading the repo.
+
+What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
+
+**Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
+**Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
+**Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
+
+Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0.md`, `docs/tasks/phase-1.md`, `docs/tasks/phase-bugs-01.md`.
+
+## Phase 0: Foundation
+
+- [x] 0.1 Scaffold Next.js + TypeScript + Tailwind, init Convex, dev server runs — App Router scaffolded; Convex dependency and folder added.
+- [x] 0.2 Folder structure, ESLint, Prettier, `.env.example` — Component and config folders, formatting scripts, Convex env template.
+- [x] 0.3 Landing page: header, hero, footer — Responsive header, hero and footer with CTAs.
+- [x] 0.4 Landing page: how it works, placeholder creator cards, creator and brand CTAs — Four-step flow, six placeholder cards, bottom CTAs.
+- [x] 0.5 Deploy frontend to Netlify and backend to Convex cloud — `netlify.toml` deploys Convex before building Next.js.
+
+## Phase 1: Accounts and roles
+
+- [x] 1.1a Auth backend (Convex) — Convex Auth v2 Username + Password backend.
+- [x] 1.1b Auth wiring in Next.js — SSR auth handlers, provider, session-refresh proxy.
+- [x] 1.1c Sign up, sign in, sign out pages — Responsive auth pages, readable errors, sign-out control, landing links.
+- [x] 1.2 Role choice after first sign-in, role helpers for Convex functions — One-time creator/brand onboarding; `requireUser` and `requireRole`.
+- [x] 1.3 Route protection and role-based dashboards — Proxy redirects and role-specific dashboard pages.
+- [x] 1.4 Creator profile form — creatorProfiles table, role-checked getMine/upsertMine, Zod schema, saved form.
+- [x] 1.5 Brand profile form — brandProfiles table, role-checked getMine/upsertMine, Zod schema, saved form.
+- [x] 1.6 Dashboard styling for creators and brands — Built: shared DashboardShell, profile status and stat cards; typecheck and lint pass. Needs a browser check at 360px before ticking.
+
+## Bug fixes 01
+
+- [x] B.1 Proxy checks auth through its own context — Uses `ctx.isAuthenticated()`.
+- [x] B.2 Role choice never sticks on "Saving…" — Dashboard link stays visible after saving; failures logged.
+- [x] B.3 Profile queries return null instead of throwing — Both `getMine` return null for the wrong role; forms show a sign-in link.
+- [x] B.4 Sign out recovers from failure and drops signed-in UI — Failures show a message; success refreshes the router.
+- [x] B.5 Root layout has a prerenderable shell — Fallback added, but the instant-UI error at app/layout.tsx:29 remains on /signin. Needs a new spec (see K.7); resolved in B.8.
+- [x] B.6 Show the real app name — Header, footer and title use `APP_NAME`.
+
+## Bug fixes 02
+
+- [x] B.7 Limits in one config module — price and social-account limits moved to convex/lib/config.ts
+- [x] B.8 Instant-UI error — dev validation worker cannot load Convex Auth's dynamically imported client provider (vercel/next.js#98393); fixed by `experimental.devValidationWorker: false`
+- [x] B.10 Sample cleanup — cron removes stale pending samples; deletes re-run after the upload URL expires
+- [x] B.11 One-time upload URLs — PUT signed with If-None-Match, 412 treated as already uploaded
+- [x] B.12 Creator page metadata — `instant = false` on the creator page; nothing cached
+- [x] B.13 Landing header works on every page — header links point at landing sections and are `min-h-11` tap targets
+- [ ] B.14 Shorter accept window (spec in `docs/v2/tasks/bugfix-01.md`)
+
+## Phase 2: Creator directory and samples
+
+- [x] 2.1 R2 bucket, config module and signing helper — aws4fetch signer, convex/lib/config.ts, R2 env vars documented
+- [x] 2.2 Sample upload backend — sampleVideos table, presigned upload, confirm and delete with ownership checks
+- [x] 2.3 Signed playback for samples — role-checked short-lived URLs and a SignedVideo player
+- [x] 2.4 Sample upload UI — uploader with progress and limits, sample list with playback and delete
+- [x] 2.5 Admin creator approval — admin review list with samples, approve and unapprove
+- [x] 2.6 Public creator profile page — approved-only public query and /creators/[profileId]
+- [x] 2.7 Creator directory — /creators with URL-based filters, search and load more
+- [x] 2.8 Sample review backend — reviewStatus on samples, admin approve/decline, public queries show approved samples only
+- [x] 2.9 Sample review UI — admin "New samples" tab with approve/decline, review badges on the creator's sample list
+
+## Phase 3: Briefs and orders
+
+- [x] 3.1 Brief form with product type, declared value and templates — briefs table, three templates, /brand/briefs form and list
+- [x] 3.2 Hire flow creates an order with an order type — orders table, orderMachine started (draft to awaiting_payment), hire page from the creator profile
+- [x] 3.3 Creator's incoming orders list — role-checked listForCreator, /creator/orders read-only cards, Orders nav and stat card
+
+## Phase 4: Simulated escrow and state machine
+
+- [x] 4.1 Test runner set up — vitest and convex-test, first creatorProfiles tests
+- [x] 4.2 State machine module with tests for every transition and role — full transition table with actor, order-type and product-type checks, orderEvents log, table-driven tests
+- [x] 4.3 Ledger table, fee calculation and split release — ledgerEntries, orderRules fee and split helpers, ledger effects inside transition with a no-overdraw check
+- [x] 4.4 Simulated checkout — getMine, pay and cancel mutations, /brand/orders/[orderId] with test payment and escrow hold
+- [x] 4.5 Creator accepts or declines within the accept window — accept/decline mutations, delivery deadline rule, /creator/orders/[orderId] with accept and decline
+- [x] 4.6 Shipment tracking: courier, tracking number, receipt confirmation — Pathao/Steadfast/RedX details with official tracking links, brand-updated stages, receipt or not-received from the creator, ShipmentPanel on both order pages
+- [x] 4.7 Scheduled timers: accept window and delivery deadline — expireAcceptWindow, autoReceive and expireDelivery scheduled from pay, accept, updateStage and confirmReceived; idempotent checks
+- [x] 4.8 Order detail page with timeline — getTimeline from orderEvents and ledger totals, live OrderTimeline and money box on both order pages
+
+## Auth: email, username and Google
+
+Specs: `docs/v2/tasks/auth-email-google.md`. Run in order; most tasks share files.
+
+- [x] A.0 Docs for email, username and Google auth — AGENTS.md stack line, tech-stack 1/3/4/5, to-do list L.2 and L.3
+- [x] A.1 Email + password backend and username handle — authEmail and resend, users.email synced, unique lowercase usernames
+- ~~A.2 Username sign-in route~~ — dropped: the sign-in proxy cannot be called from the server; new accounts sign in with email or Google
+- [x] A.3 Sign-up, sign-in and email validation pages — username + email sign-up, email sign-in with legacy username form, /validate-email
+- [x] A.4 Forgot password and reset — /forgot-password and /reset-password with expiry messages
+- [x] A.5 Google sign-in backend — authGoogle component, createUserGoogle stores verified email and name
+- [x] A.6 "Continue with Google" and the username step — Google button, callback on /signin, username on onboarding
+- [x] A.7 Profile pre-fill and completeness badge — profileStatus query, site-wide ProfileBadge, username pre-fills profile name
+- [x] A.8 Profile email — forgot-password link on username sign-in, add or change email on the profile page, /confirm-email-change, warning for accounts without an email
+- [x] A.9 Lock the email for Google-only accounts — users.signedUpWith set on Google sign-up and backfilled; email shown read-only with a Google note
+
+## Profiles: required fields, private details and the brief gate
+
+Specs: `docs/v2/tasks/brand-profile-01.md`; the decisions are at the top of that file. Run BP.1 first. BP.3 needs BP.2; BP.5 needs BP.4; BP.8 needs BP.7; BP.9 needs BP.8; the others can run in any order after BP.1.
+
+- [x] BP.1 Shared profile rules — profile limits in config, assertPlatformUrl, PAYOUT_METHODS
+- [x] BP.2 Brand profile: social links, private email and phone — four platform-checked links with at least one required, private brandEmail and contactPhone, isBrandProfileComplete
+- [x] BP.3 Block briefs until the brand profile is complete — ConvexError gate in briefs.create, profileStatus uses the helper, BriefForm profile prompt
+- [x] BP.4 Creator profile: required social, no duplicates, private phone — at least one platform-checked account, each platform once, private contactPhone, isCreatorProfileComplete
+- [x] BP.5 Creator shipping address for product orders — private shippingAddress, required to accept keep and return_required orders, shown to that order's brand in ShipmentPanel
+- [x] BP.6 Payout number for withdrawals — bKash, Nagad or Rocket number on the creator profile, masked in the wallet, required to withdraw
+- [x] BP.7 Brand logo — private R2 logo with presigned upload and role-checked signed URL, shown on the brand form and creator order page
+- [x] BP.8 Creator photo: upload — private R2 photo, role-checked getUrls, Avatar component, photo on the creator form
+- [x] BP.9 Creator photo: show it everywhere — Avatar on directory, landing, public page, applicant, brand order and admin review cards
+
+## Fixes 02: campaign slots, inviting creators, readable errors
+
+Specs: `docs/v2/tasks/fixes-02.md`. F.1 and F.2 any time. F.3 before F.3b; F.4a to F.4c any order.
+
+- [x] F.1 Campaigns need at least 3 applications — CAMPAIGN_MIN_SLOTS 3 in create, Zod and the form
+- [x] F.2 Invite a creator by name — name search over listPublic in InviteCreator, offer shows the creator's name
+- [x] F.3 One helper for readable errors — lib/userError.ts userMessage used by the brand forms
+- [x] F.3b One helper for readable errors — and by the creator, order, account and auth forms
+- [x] F.4a Throw ConvexError for user-facing messages — order functions
+- [x] F.4b Throw ConvexError for user-facing messages — campaign functions and shared helpers
+- [x] F.4c Throw ConvexError for user-facing messages — profile and brief functions
+
+## Timers 01: each step's clock starts when the last step is approved
+
+Specs: `docs/v2/tasks/timers-01.md`; decisions at the top (rewritten 2026-12-04: brand-set draft days, 20-hour revision and 25-hour post clocks, extensions). Confirm the proposed numbers at the top of the spec before T.0. Run T.0 to T.6 in order, one per session.
+
+- [x] T.0 Docs and rules for step clocks — tech-stack 4, 5, 7 and 9 describe draft days, hour clocks, extensions and overdue cancel
+- [x] T.1 Draft time on the brief — briefs.draftDays with range check, field on the brief and campaign forms
+- [x] T.2 Draft clock from the brief's draft time — deliveryDeadline = start + draftDays, brief deadline no longer used
+- [x] T.3 Revision and post clocks with warnings — stepDueAt set in transition, warnStepOverdue notifies both sides, brand cancelOverdue with full refund
+- [x] T.4 More time: requests and extensions — extensions.request/grant/decline move the draft or revision clock
+- [x] T.5 Creator order page clocks — due times, late line, Ask for more time
+- [x] T.6 Brand order page clocks — due times, request answers, Give more time, Cancel and refund
+
+## Phase 5: Draft, posting, proof, payout
+
+Specs: `docs/v2/tasks/phase-5/task-5.N.md`; the phase decisions are at the top of `task-5.1.md`. Run 5.1 to 5.7 in order; 5.8 and 5.9 can run any time after 5.1. Run 5.10 to 5.13 in order; they replace 5.5's immediate refund.
+
+- [x] 5.1 Draft upload (original and preview keys) — deliveries table, one pending upload per order, presigned PUT and HEAD-checked submit, DeliveryPanel uploader on the creator order page
+- [x] 5.2 Brand reviews the preview — deliveryAccess from the section 6 table, signed delivery playback, approve draft, disputes table with fromStatus, DeliveryPanel on both order pages
+- [x] 5.3 Revision loop with versions and free-revision limit — revisions table, requestChanges with a friendly limit message, re-upload from revision_requested, version history with feedback
+- [x] 5.4 Post flow — posts table, proof screenshots in R2, post link checked against the platform, brand confirmation releasing the upfront share and setting liveUntil, PostPanel on both order pages
+- [x] 5.5 Live period — insights screenshot after liveUntil, brand completion releasing the final share, early-removal report with screenshot refunding the rest
+- [x] 5.6 deliver_to_brand orders — approveDelivered (approved then paid_out with the full release), signed attachment download of the original for the brand, Download original in DeliveryPanel
+- [x] 5.7 Auto-approve and auto-confirm timers — autoApproveAt set and cleared per brand decision, autoApprove/autoConfirmPost/autoComplete with idempotent checks, in-app countdown with day 3 and day 6 reminders, disputes stop them
+- [x] 5.8 Creator earnings page — earnings.getMine from ledger totals (paid and pending per order), /creator/earnings with totals and order rows, nav link and dashboard card
+- [x] 5.9 Order notes between brand and creator — messages table, role-checked listForOrder and send with limits, live OrderNotes on both order pages, read-only once closed
+- [x] 5.10 Removal reports wait for an admin — report saved as pending with no refund, completion blocked while pending
+- [x] 5.11 Admin removal decisions — admin-only approve (refund) and reject (reason, timer restarts), pending report list
+- [x] 5.12 Removal review states — waiting, rejected and approved lines on both order pages, updated report confirm and refund rule
+- [x] 5.13 Admin removal report list — pending reports with screenshots, approve with refund or reject with reason
+
+## Phase 6: Admin dashboard
+
+Specs: `docs/v2/tasks/phase-6/task-6.N.md`; the phase decisions are at the top of `task-6.1.md`. Run 6.1 to 6.4 in order, one per session; they share `convex/admin.ts` and the admin dashboard.
+
+- [x] 6.1 Lists and filters for orders, users and creators — paginated admin order list by status and user list by role with creator approval state, users by_role index
+- [x] 6.2 Ledger view and totals — admin ledger summary by 7/30 days or all time with held-now balance, paginated entries by type, ledgerEntries by_type index
+- [x] 6.3 Dispute handling — admin dispute list with the latest version; refund, partial refund, another revision or release through the machine; disputes resolved with the admin's note
+- [x] 6.4 Activity log of state changes — paginated admin log of orderEvents by actor or order, Activity button on the order list, orderEvents by_actor index
+
+## Brand: JORA
+
+Specs: `docs/v2/tasks/brand-jora.md`; the brand decisions are at the top of that file and the guidelines in `docs/v2/brand.md`. It replaces `styling-01.md`. Run J.0 to J.3 in order, one per session; J.4a to J.12b can run in any order after J.3, with J.4a before J.4b.
+
+- [x] J.0 Brand docs — brand.md guidelines, AGENTS and tech-stack point at it, styling-01 superseded
+- [x] J.1 Logo artwork
+- [x] J.2 Tokens, fonts and name — JORA palette and status tokens, Plus Jakarta Sans + Inter, APP_NAME JORA
+- [x] J.3 UI primitives and status tones — Button/Card/StatusChip/Field/Money, STATUS_TONES, simulated payment note
+- [x] J.4a Landing: header and hero — logo header, centred hero with step cards on both sides
+- [x] J.4b Landing: sections and footer — brand/creator how-it-works, creator cards, CTA band, footer note
+- [x] J.5 Sign-in, sign-up and onboarding — logo, raised auth card, Field/Button primitives, role cards
+- [x] J.6 Dashboard shell, directory and creator profile — logo nav with active state, Card/Money/StatusChip, directory cards
+- [x] J.7 Payment wording and order status — no escrow claims, simulated-payment note, StatusChip tones on lists and timeline
+- [x] J.8 Profiles, samples and account — Field/Button/Card on forms, sample review chips
+- [x] J.9 Briefs and hiring — sectioned brief form, order-type cards, primitives
+- [x] J.10 Order panels: drafts and notes — version cards with chips, primitives, note bubbles
+- [x] J.11 Order panels: posting and shipment — Card/StatusChip/Button, refund wording
+- [x] J.12a Admin: tabs and lists — segmented tabs, StatusChip/Money/Button on admin lists
+- [x] J.12b Admin: reviews, disputes and reports — StatusChip/Money/Button, danger confirmations
+
+## Landing page: chats and how it works
+
+Specs: `docs/v2/tasks/landing-01.md`. Run in order.
+
+- [x] L.1 Random intro chats and Find creators button — made-up chats picked on each load, hero button to sign-up
+- [x] L.2 How it works pictures and still cards — four-step order story with two-part payment
+- [x] L.3 How it works scroll effect — sticky picture with a fade on desktop, still cards elsewhere
+
+## Flow 01: One brand approval
+
+Specs: `docs/v2/tasks/flow-01.md`. Run in order.
+
+- [x] F.1 Docs and rules — one brand approval, automatic payment unless a report is waiting
+- [x] F.2 Shorter draft review — 48 hours, reminders at 24 and 40 hours, one free revision
+- [x] F.3 Automatic finish and post reports — live orders complete at liveUntil, reports on posted orders stop payment
+- [x] F.4 Order pages and wording — payment dates and Report a problem replace the confirm buttons
+- [ ] F.5 Remove the old confirmations
+
+## Dashboards: brand and creator home
+
+Specs: `docs/v2/tasks/dashboard-01.md`; the design and decisions are at the top of that file. Run in order, one per session. Commit the Phase 7 changes to `DashboardShell.tsx` before D.2.
+
+- [x] D.1 Home data — orderTurn map, brandHome/creatorHome with needs-you, waiting, setup and toRate, tests
+- [x] D.2 Dashboard shell — side menu from 1024px, phone bar with More, Campaigns link for both roles
+- [x] D.3 Brand home — needs-you list, next-step card on phones, waiting list, rate card, setup steps
+- [x] D.4 Creator home with campaigns — needs-you list with campaign offers, earnings, open campaigns, setup steps
+
+## Phase 7: Polish
+
+Specs: `docs/v2/tasks/phase-7/task-7.N.md`; the phase decisions are at the top of `task-7.1.md`. A lettered part is a section of its number's file (7.2b is in `task-7.2.md`). Run parts in letter order, 7.5a before 7.6a, 7.8 before 7.6b, 7.2 after 7.3 to 7.9, 7.10 after 7.2, and 7.11 last.
+
+- [x] 7.1a Seed script: people and samples — guarded seed:run and seed:clear with demo creators, brands and shared sample objects
+- [x] 7.1b Seed script: orders — eight demo orders walked through the state machine, attachable to the owner's accounts, removed by seed:clear
+- [x] 7.2a Shared states and error page — LoadingState, EmptyState, ErrorState, error and global-error pages, restyled 404
+- [x] 7.2b Mobile and states: public and sign-in pages — landing, directory, profile and auth screens checked at 360px with shared states
+- [ ] 7.2c Mobile and states: creator pages
+- [ ] 7.2d Mobile and states: brand pages
+- [ ] 7.2e Mobile and states: admin lists
+- [ ] 7.2f Mobile and states: order panels and activity log
+- [x] 7.3a Notifications backend — notifications table, order status and note notifications from transition and messages.send, listMine and mark read
+- [x] 7.3b Approval notifications and decision reminders — sample and profile review notifications, hourly day 3 and day 6 brand reminders
+- [x] 7.3c Notification bell — live unread count, notification panel and links in the dashboard shell
+- [x] 7.4a Preview maker — makePreview records a watermarked 480p copy in the browser, PREVIEW_* config
+- [x] 7.4b Previews for order videos — browser-made watermarked 480p preview uploaded next to the original and streamed to brands
+- [x] 7.4c Previews for public samples — dropped by the owner on 2026-12-03: public samples need no watermark, so they keep streaming the original. No code changed
+- [x] 7.5a Ratings and track record backend — one rating per finished order, trackRecord rebuilt when an order closes, backfill
+- [x] 7.5b Ratings and track record UI — rating form on finished brand orders, track record on directory cards and creator pages
+- [x] 7.5c Make rating easy to find — rating card at the top of finished orders, "Rate <creator>" on the briefs list
+- [ ] 7.6a Item-value caps by trust tier
+- [ ] 7.6b Deposit backend
+- [ ] 7.6c Deposit UI
+- [ ] 7.7a Verification backend
+- [ ] 7.7b Verification UI
+- [ ] 7.8a Terms and license text
+- [ ] 7.8b Record agreement to the terms
+- [ ] 7.9 Paid-partnership labeling reminder in the posting checklist
+- [ ] 7.10a Language switch and landing page
+- [ ] 7.10b Dashboard language
+- [ ] 7.11 README, screenshots, architecture diagram, demo video
+
+## Phase 9: Social connections and verified analytics
+
+**To do later:** automatic verified numbers from Meta. Deferred on 2026-12-02. Two new Meta apps offered only Unified login and Facebook login for Instagram, not the Instagram login these specs describe; choose the login method and update the specs before restarting 9.1. Phase 10 view checks (social-integration.md section 20) depend on this connection.
+
+Specs: `docs/v2/tasks/phase-9/task-9.N.md`; the phase decisions are at the top of `task-9.0.md`, and the Meta research, limits and owner decisions are in `docs/v2/social-integration.md`. Owner decisions D1 to D13 answered 2026-11-30 (section 18; all recommendations, D5 thumbnails). Run 9.0, then 9.2 to 9.13 in order; 9.1 is manual and must be done before 9.6.
+
+- [x] 9.0 Docs and rules for social connections — AGENTS.md Meta rule, tech-stack 1/4/5/9, .env.example
+- [ ] 9.1 Meta app setup and API checks (manual)
+- [ ] 9.2 Social tables, config and token encryption
+- [ ] 9.3 Connection core: auth sessions, connections, Meta client
+- [ ] 9.4 Instagram connect and the creator's Social accounts page
+- [ ] 9.5 Facebook Page connect with Page picker
+- [ ] 9.6 Sync engine and Instagram sync
+- [ ] 9.7 Facebook Page sync
+- [ ] 9.8 Metric calculations and the creator's analytics query
+- [ ] 9.9 Creator analytics view
+- [ ] 9.10 Social Analytics Preview on the public creator profile
+- [ ] 9.11 Self-reported labels
+- [ ] 9.12 Data deletion, retention and privacy page
+- [ ] 9.13 End-to-end check, security pass and App Review package
+
+## Phase 10: Campaigns, performance pay, wallet and ranks
+
+Specs: `docs/v2/tasks/phase-10/task-10.N.md`; the phase decisions are at the top of `task-10.0.md`. Money rules are in tech-stack.md section 7 ("Campaign orders"), API rules in social-integration.md section 20. Run 10.0 first, then 10.1 to 10.6 in order. 10.7 to 10.9 need Phase 9 (9.2 to 9.8) and 9.1 rows V20 to V23; then 10.11. 10.3, 10.10 and 10.12 can run any time after 10.0; 10.13 after 10.12; 10.14 after 10.5 and 10.12.
+
+- [x] 10.0 Docs and rules for campaigns — AGENTS.md money and Meta rules with the campaign exception
+- [x] 10.1 Campaigns backend — campaigns table, campaignTerms validator and checks, create/close/cancel/listMine
+- [x] 10.2 Brand campaign pages — campaign form with both pay models, optional target hint and earnings preview; /brand/campaigns list
+- [x] 10.3 Creator's preferred pay model — creatorProfiles.preferredPayModel, profile form choice, label on the profile and directory
+- [x] 10.4 Open campaigns and applications — applications table, listOpen/apply/withdraw/listMine with limits, /creator/campaigns with the keep-it-up terms
+- [x] 10.5 Applicants, invites and campaign orders — campaign fields on orders, listApplicants/offer/reject, applicant cards with preference note, offer on the creator's order page
+- [x] 10.6 Campaign money rules — campaign rows in the machine, no split for campaign orders, campaignEarned/campaignTranche and idempotent payCampaign
+- [ ] 10.7 Pick the campaign post from the connected account
+- [ ] 10.8 Daily campaign check and daily pay
+- [ ] 10.9 Campaign completion and aftercare
+- [x] 10.10 Creator wallet — withdrawals table, wallet.getMine/withdraw with WITHDRAW_MIN_TAKA, wallet card and history on the earnings page
+- [ ] 10.11 Campaign earnings box on the order pages
+- [x] 10.12 Ranks — completedOrders counter in the machine, rankFor from RANK_THRESHOLDS, directory and applicant sort, backfill
+- [x] 10.13 Rank badges — RankBadge on directory, profile and applicant cards; rank card on the creator dashboard
+- [x] 10.14 Suggested creators to invite — listForCampaign by category, rank and engagement with reasons; Top matches with Best match badge and one-tap Invite above applicants

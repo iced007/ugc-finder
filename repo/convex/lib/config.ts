@@ -37,7 +37,7 @@ export const DECLARED_VALUE_MAX_TAKA = 50000;
 export const PLATFORM_FEE_PERCENT = 20;
 export const UPFRONT_PERCENT = 50;
 
-export const ACCEPT_WINDOW_HOURS = 48;
+export const ACCEPT_WINDOW_HOURS = 24;
 /** Days a brand may give for the first draft (`briefs.draftDays`). */
 export const DRAFT_DAYS_MIN = 1;
 export const DRAFT_DAYS_MAX = 30;

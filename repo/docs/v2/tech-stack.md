@@ -76,7 +76,7 @@ Every business number lives in one place, never inline.
 | `MAX_REFERENCE_LINKS` | 5 | Phase 3 |
 | `BRIEF_MIN_LEAD_DAYS` / `BRIEF_MAX_LEAD_DAYS` | 3 / 60 | Phase 3 |
 | `DECLARED_VALUE_MAX_TAKA` | 50000 | Phase 3 |
-| `ACCEPT_WINDOW_HOURS` | 48 | Phase 4 |
+| `ACCEPT_WINDOW_HOURS` | 24 | Phase 4; was 48 until B.14 |
 | `AUTO_APPROVE_DAYS` | 2 (48 hours; reminders at about 24 and 40 hours) | Phase 5; planned value, Flow 01 (F.2) |
 | `MAX_FREE_REVISIONS` | 1 | Phase 5; planned value, Flow 01 (F.2) |
 | `PLATFORM_FEE_PERCENT` | 20 | Phase 3 |

@@ -97,13 +97,13 @@ describe("ledger effects", () => {
     await move(["paid_in_escrow", "brand"]);
     expect(await entries()).toEqual([{ type: "hold", amount: 1000 }]);
 
-    await move(...TO_POSTED.slice(1), ["live_period", "brand"]);
+    await move(...TO_POSTED.slice(1), ["live_period", "system"]);
     expect((await entries()).slice(1)).toEqual([
       { type: "release", amount: 400 },
       { type: "fee", amount: 100 },
     ]);
 
-    await move(["completed", "brand"]);
+    await move(["completed", "system"]);
     expect((await entries()).slice(3)).toEqual([
       { type: "release", amount: 400 },
       { type: "fee", amount: 100 },
@@ -175,7 +175,7 @@ describe("ledger effects", () => {
 
     await move(
       ...TO_POSTED,
-      ["live_period", "brand"],
+      ["live_period", "system"],
       ["removed_early", "admin"],
     );
 
@@ -238,7 +238,7 @@ describe("addEntry", () => {
     await move(...TO_POSTED);
     await t.run((ctx) => addEntry(ctx, orderId, "refund", 1000));
 
-    await expect(move(["live_period", "brand"])).rejects.toThrow(
+    await expect(move(["live_period", "system"])).rejects.toThrow(
       "This entry is more than the order still holds.",
     );
     const order = await t.run((ctx) => ctx.db.get("orders", orderId));

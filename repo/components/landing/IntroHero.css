@@ -10,12 +10,29 @@
   height: 100svh;
   min-height: 600px;
   background: var(--color-canvas);
+  --intro-pt: 0px;
+  --intro-pb: 0px;
+}
+
+/* Phones: fill the whole screen, including the area under Safari's floating
+   toolbar, but keep the stage clear of the header and of that toolbar. */
+@media (max-width: 767.98px) {
+  .intro-root {
+    --intro-pt: 1.5rem;
+    --intro-pb: calc(100lvh - 100svh);
+    box-sizing: border-box;
+    height: 100lvh;
+    padding-top: var(--intro-pt);
+    padding-bottom: var(--intro-pb);
+  }
 }
 
 .intro-stage {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(
+    var(--intro-pt) + (100% - var(--intro-pt) - var(--intro-pb)) / 2
+  );
   transform: translate(-50%, -50%) scale(var(--s, 1));
 }
 

@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-hind), system-ui, sans-serif;
+}
+
+/* JORA tokens: values and roles in docs/v2/brand.md. `static` keeps every
+   token available as a CSS variable, used in a class or not. */
+@theme static {
+  --color-canvas: #f5f1e9;
+  --color-sand: #ede6d9;
+  --color-paper: #ffffff;
+  --color-card: #ffffff;
+  --color-ink: #252925;
+  --color-ink-soft: #5e625a;
+  --color-muted: #777b73;
+  --color-line: #e3ddd1;
+  --color-primary: #263c32;
+  --color-primary-soft: #e3eae5;
+  --color-accent: #d47752;
+  --color-accent-ink: #a4502f;
+  --color-accent-soft: #f8e3d9;
+  --color-highlight: #f0c879;
+
+  /* Status tones: neutral, progress, done, attention, stopped. */
+  --color-neutral-soft: #ece7dd;
+  --color-info: #2a5da8;
+  --color-info-soft: #e2eaf6;
+  --color-success: #2f6b47;
+  --color-success-soft: #e1eee4;
+  --color-pending: #8a4b08;
+  --color-pending-soft: #f6e7c8;
+  --color-danger: #a1251b;
+  --color-danger-soft: #f6dcd7;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --shadow-card:
+    0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12);
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-ink);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

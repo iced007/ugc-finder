@@ -4,7 +4,8 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
-import { OrderNotes } from "@/components/orders/OrderNotes";
+import { OrderNotes, useNewMessageCount } from "@/components/orders/OrderNotes";
+import { OrderTabs } from "@/components/orders/OrderTabs";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { PostPanel } from "@/components/orders/PostPanel";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
@@ -265,6 +266,9 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
 
   // Next.js keeps hidden pages mounted, so don't come back to a pending button.
   useLayoutEffect(() => () => setBusy(null), []);
+  const newMessages = useNewMessageCount(
+    order ? (order._id as Id<"orders">) : null,
+  );
 
   if (order === undefined) {
     return <p className="text-ink-soft mt-6 text-sm">Loading…</p>;
@@ -310,236 +314,256 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
     statusLine = "You declined this order";
   }
 
-  return (
-    <div className="mt-6 space-y-4">
-      <section className={`${cardClass} [overflow-wrap:anywhere]`}>
-        <div className="flex items-center gap-3">
-          <BrandLogo name={order.businessName} orderId={order._id} />
-          <p className="text-ink-soft text-sm">{order.businessName}</p>
-        </div>
-        <h2 className="text-ink mt-2 text-lg font-semibold">{order.title}</h2>
-        <div className="mt-2">
-          <StatusChip tone={STATUS_TONES[order.status]}>
-            {statusLine}
-          </StatusChip>
-        </div>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-ink-soft">Order type</dt>
-          <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
-          <dt className="text-ink-soft">You receive</dt>
-          <dd>
-            <Money amount={order.price - order.platformFee} />
-          </dd>
-        </dl>
-        <p className="text-ink-soft mt-2 text-xs">{SIMULATED_PAYMENT_NOTE}</p>
-        <div className="border-line mt-3 space-y-3 border-t pt-3 text-sm">
-          {[
-            ["Product", order.product],
-            ["Goals", order.goals],
-            ["Tone", order.tone],
-            ["Requirements", order.requirements],
-          ].map(([label, text]) => (
-            <div key={label}>
-              <h3 className="font-semibold">{label}</h3>
-              <p className="text-ink-soft whitespace-pre-line">{text}</p>
-            </div>
-          ))}
-          {order.referenceLinks.length > 0 && (
-            <div>
-              <h3 className="font-semibold">Reference links</h3>
-              <ul>
-                {order.referenceLinks.map((link, index) => (
-                  <li key={index}>
-                    <a
-                      className="flex min-h-11 items-center break-all underline"
-                      href={link}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {link}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <OrderTimeline orderId={orderId} status={order.status} />
-      {order.status !== "draft" && <OrderNotes orderId={id} viewer="creator" />}
-
-      {offer && (
-        <section className={`${cardClass} [overflow-wrap:anywhere]`}>
-          <h2 className="text-ink text-base font-semibold">
-            Campaign offer: {offer.campaignTitle}
-          </h2>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-ink-soft">Pay model</dt>
-            <dd>{PAY_MODEL_LABELS[offer.payModel]}</dd>
-            <dt className="text-ink-soft">Pay days</dt>
-            <dd>{offer.terms.payDays}</dd>
-            {offer.terms.fixedPrice !== undefined && (
-              <>
-                <dt className="text-ink-soft">Fixed price</dt>
-                <dd>
-                  <Money amount={offer.terms.fixedPrice} />
-                </dd>
-              </>
-            )}
-            {offer.terms.bonus !== undefined && (
-              <>
-                <dt className="text-ink-soft">Bonus</dt>
-                <dd>
-                  <Money amount={offer.terms.bonus} />
-                </dd>
-              </>
-            )}
-            {offer.terms.maxPrice !== undefined && (
-              <>
-                <dt className="text-ink-soft">Max price</dt>
-                <dd>
-                  <Money amount={offer.terms.maxPrice} />
-                </dd>
-              </>
-            )}
-            {offer.terms.ratePer1k !== undefined && (
-              <>
-                <dt className="text-ink-soft">Per 1,000 views</dt>
-                <dd>
-                  <Money amount={offer.terms.ratePer1k} />
-                </dd>
-              </>
-            )}
-            {offer.terms.viewTarget !== undefined && (
-              <>
-                <dt className="text-ink-soft">View target</dt>
-                <dd>{offer.terms.viewTarget.toLocaleString("en-GB")} views</dd>
-              </>
-            )}
-            <dt className="text-ink-soft">Maximum earning</dt>
+  const waitingOffer = order.status === "paid_in_escrow";
+  const offerCard = offer && (
+    <section className={`${cardClass} [overflow-wrap:anywhere]`}>
+      <h2 className="text-ink text-base font-semibold">
+        Campaign offer: {offer.campaignTitle}
+      </h2>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-ink-soft">Pay model</dt>
+        <dd>{PAY_MODEL_LABELS[offer.payModel]}</dd>
+        <dt className="text-ink-soft">Pay days</dt>
+        <dd>{offer.terms.payDays}</dd>
+        {offer.terms.fixedPrice !== undefined && (
+          <>
+            <dt className="text-ink-soft">Fixed price</dt>
             <dd>
-              <Money amount={offer.maxEarning} /> before the platform fee
+              <Money amount={offer.terms.fixedPrice} />
+            </dd>
+          </>
+        )}
+        {offer.terms.bonus !== undefined && (
+          <>
+            <dt className="text-ink-soft">Bonus</dt>
+            <dd>
+              <Money amount={offer.terms.bonus} />
+            </dd>
+          </>
+        )}
+        {offer.terms.maxPrice !== undefined && (
+          <>
+            <dt className="text-ink-soft">Max price</dt>
+            <dd>
+              <Money amount={offer.terms.maxPrice} />
+            </dd>
+          </>
+        )}
+        {offer.terms.ratePer1k !== undefined && (
+          <>
+            <dt className="text-ink-soft">Per 1,000 views</dt>
+            <dd>
+              <Money amount={offer.terms.ratePer1k} />
+            </dd>
+          </>
+        )}
+        {offer.terms.viewTarget !== undefined && (
+          <>
+            <dt className="text-ink-soft">View target</dt>
+            <dd>{offer.terms.viewTarget.toLocaleString("en-GB")} views</dd>
+          </>
+        )}
+        <dt className="text-ink-soft">Maximum earning</dt>
+        <dd>
+          <Money amount={offer.maxEarning} /> before the platform fee
+        </dd>
+      </dl>
+      <p className="bg-pending-soft text-pending mt-3 rounded-(--radius-control) p-3 text-sm">
+        {CAMPAIGN_CREATOR_TERMS}
+      </p>
+    </section>
+  );
+
+  return (
+    <OrderTabs
+      details={
+        <>
+          {!waitingOffer && offerCard}
+          <section className={`${cardClass} [overflow-wrap:anywhere]`}>
+            <h2 className="text-ink text-base font-semibold">Brief</h2>
+            <div className="border-line mt-3 space-y-3 border-t pt-3 text-sm">
+              {[
+                ["Product", order.product],
+                ["Goals", order.goals],
+                ["Tone", order.tone],
+                ["Requirements", order.requirements],
+              ].map(([label, text]) => (
+                <div key={label}>
+                  <h3 className="font-semibold">{label}</h3>
+                  <p className="text-ink-soft whitespace-pre-line">{text}</p>
+                </div>
+              ))}
+              {order.referenceLinks.length > 0 && (
+                <div>
+                  <h3 className="font-semibold">Reference links</h3>
+                  <ul>
+                    {order.referenceLinks.map((link, index) => (
+                      <li key={index}>
+                        <a
+                          className="flex min-h-11 items-center break-all underline"
+                          href={link}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {link}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </section>
+        </>
+      }
+      messages={
+        order.status !== "draft" ? (
+          <OrderNotes orderId={id} viewer="creator" />
+        ) : null
+      }
+      newMessages={newMessages}
+      step={
+        <>
+          {waitingOffer && offerCard}
+          {order.status === "paid_in_escrow" ? (
+            <section className={`${cardClass} space-y-4`}>
+              {order.acceptDeadline !== undefined && (
+                <p className="text-ink text-sm font-semibold">
+                  Accept by {dateTimeFormat.format(order.acceptDeadline)}
+                </p>
+              )}
+              <div className="flex flex-col items-start gap-3">
+                <Button
+                  className="w-full sm:w-auto"
+                  disabled={busy !== null}
+                  onClick={() => run("accept")}
+                  type="button"
+                >
+                  {busy === "accept" ? "Accepting…" : "Accept"}
+                </Button>
+                {confirming ? (
+                  <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+                    <p className="text-ink text-sm">
+                      Are you sure? The brand gets a full refund.
+                    </p>
+                    <Button
+                      className="w-full sm:w-auto"
+                      disabled={busy !== null}
+                      onClick={() => run("decline")}
+                      type="button"
+                      variant="secondary"
+                    >
+                      {busy === "decline" ? "Declining…" : "Yes, decline"}
+                    </Button>
+                    <Button
+                      className="w-full sm:w-auto"
+                      disabled={busy !== null}
+                      onClick={() => setConfirming(false)}
+                      type="button"
+                      variant="secondary"
+                    >
+                      Keep order
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    className="w-full sm:w-auto"
+                    disabled={busy !== null}
+                    onClick={() => setConfirming(true)}
+                    type="button"
+                    variant="secondary"
+                  >
+                    Decline
+                  </Button>
+                )}
+                {error && (
+                  <p
+                    className="text-danger max-w-full text-sm break-words"
+                    role="alert"
+                  >
+                    {error}
+                  </p>
+                )}
+              </div>
+            </section>
+          ) : (
+            <section className={cardClass}>
+              <p className="text-ink text-sm break-words">{statusLine}</p>
+            </section>
+          )}
+
+          {order.status === "in_progress" &&
+            order.deliveryDeadline !== undefined && (
+              <StepClock
+                dueAt={order.deliveryDeadline}
+                orderId={id}
+                overdue={false}
+                status={order.status}
+              />
+            )}
+          {(order.status === "revision_requested" ||
+            order.status === "draft_approved") &&
+            order.stepDueAt !== undefined && (
+              <StepClock
+                dueAt={order.stepDueAt}
+                orderId={id}
+                overdue={order.stepOverdue}
+                status={order.status}
+              />
+            )}
+          {order.orderType !== "deliver_to_brand" &&
+            FROM_POSTING.includes(order.status) && (
+              <PostPanel
+                orderId={id}
+                orderType={order.orderType}
+                platformFee={order.platformFee}
+                price={order.price}
+                status={order.status}
+                viewer="creator"
+              />
+            )}
+          {!BEFORE_PRODUCTION.includes(order.status) && (
+            <DeliveryPanel
+              orderId={id}
+              orderType={order.orderType}
+              status={order.status}
+              viewer="creator"
+            />
+          )}
+          {SHIPPED_PRODUCTS.includes(order.productType) &&
+            !BEFORE_SHIPMENT.includes(order.status) && (
+              <ShipmentPanel
+                orderId={id}
+                status={order.status}
+                viewer="creator"
+              />
+            )}
+        </>
+      }
+      summary={
+        <section className={`${cardClass} [overflow-wrap:anywhere]`}>
+          <div className="flex items-center gap-3">
+            <BrandLogo name={order.businessName} orderId={order._id} />
+            <p className="text-ink-soft text-sm">{order.businessName}</p>
+          </div>
+          <h2 className="text-ink mt-2 text-lg font-semibold">{order.title}</h2>
+          <div className="mt-2">
+            <StatusChip tone={STATUS_TONES[order.status]}>
+              {statusLine}
+            </StatusChip>
+          </div>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-ink-soft">Order type</dt>
+            <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
+            <dt className="text-ink-soft">You receive</dt>
+            <dd>
+              <Money amount={order.price - order.platformFee} />
             </dd>
           </dl>
-          <p className="bg-pending-soft text-pending mt-3 rounded-(--radius-control) p-3 text-sm">
-            {CAMPAIGN_CREATOR_TERMS}
-          </p>
+          <p className="text-ink-soft mt-2 text-xs">{SIMULATED_PAYMENT_NOTE}</p>
         </section>
-      )}
-
-      {order.status === "paid_in_escrow" ? (
-        <section className={`${cardClass} space-y-4`}>
-          {order.acceptDeadline !== undefined && (
-            <p className="text-ink text-sm font-semibold">
-              Accept by {dateTimeFormat.format(order.acceptDeadline)}
-            </p>
-          )}
-          <div className="flex flex-col items-start gap-3">
-            <Button
-              className="w-full sm:w-auto"
-              disabled={busy !== null}
-              onClick={() => run("accept")}
-              type="button"
-            >
-              {busy === "accept" ? "Accepting…" : "Accept"}
-            </Button>
-            {confirming ? (
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-                <p className="text-ink text-sm">
-                  Are you sure? The brand gets a full refund.
-                </p>
-                <Button
-                  className="w-full sm:w-auto"
-                  disabled={busy !== null}
-                  onClick={() => run("decline")}
-                  type="button"
-                  variant="secondary"
-                >
-                  {busy === "decline" ? "Declining…" : "Yes, decline"}
-                </Button>
-                <Button
-                  className="w-full sm:w-auto"
-                  disabled={busy !== null}
-                  onClick={() => setConfirming(false)}
-                  type="button"
-                  variant="secondary"
-                >
-                  Keep order
-                </Button>
-              </div>
-            ) : (
-              <Button
-                className="w-full sm:w-auto"
-                disabled={busy !== null}
-                onClick={() => setConfirming(true)}
-                type="button"
-                variant="secondary"
-              >
-                Decline
-              </Button>
-            )}
-            {error && (
-              <p
-                className="text-danger max-w-full text-sm break-words"
-                role="alert"
-              >
-                {error}
-              </p>
-            )}
-          </div>
-        </section>
-      ) : (
-        <section className={cardClass}>
-          <p className="text-ink text-sm break-words">{statusLine}</p>
-        </section>
-      )}
-
-      {order.status === "in_progress" &&
-        order.deliveryDeadline !== undefined && (
-          <StepClock
-            dueAt={order.deliveryDeadline}
-            orderId={id}
-            overdue={false}
-            status={order.status}
-          />
-        )}
-      {(order.status === "revision_requested" ||
-        order.status === "draft_approved") &&
-        order.stepDueAt !== undefined && (
-          <StepClock
-            dueAt={order.stepDueAt}
-            orderId={id}
-            overdue={order.stepOverdue}
-            status={order.status}
-          />
-        )}
-
-      {!BEFORE_PRODUCTION.includes(order.status) && (
-        <DeliveryPanel
-          orderId={id}
-          orderType={order.orderType}
-          status={order.status}
-          viewer="creator"
-        />
-      )}
-
-      {order.orderType !== "deliver_to_brand" &&
-        FROM_POSTING.includes(order.status) && (
-          <PostPanel
-            orderId={id}
-            orderType={order.orderType}
-            platformFee={order.platformFee}
-            price={order.price}
-            status={order.status}
-            viewer="creator"
-          />
-        )}
-
-      {SHIPPED_PRODUCTS.includes(order.productType) &&
-        !BEFORE_SHIPMENT.includes(order.status) && (
-          <ShipmentPanel orderId={id} status={order.status} viewer="creator" />
-        )}
-    </div>
+      }
+      timeline={<OrderTimeline orderId={orderId} status={order.status} />}
+    />
   );
 }

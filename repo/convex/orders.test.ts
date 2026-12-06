@@ -203,7 +203,6 @@ describe("orders", () => {
     }));
     const windowMs = ACCEPT_WINDOW_HOURS * 60 * 60 * 1000;
 
-    expect(ACCEPT_WINDOW_HOURS).toBe(48);
     expect(order?.status).toBe("paid_in_escrow");
     // convex-test may move its clock forward a few ms between commits.
     expect(order?.acceptDeadline).toBeGreaterThanOrEqual(now + windowMs);

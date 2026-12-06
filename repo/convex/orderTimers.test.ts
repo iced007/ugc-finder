@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
-import { AUTO_APPROVE_DAYS } from "./lib/config";
+import { ACCEPT_WINDOW_HOURS, AUTO_APPROVE_DAYS } from "./lib/config";
 import schema from "./schema";
 
 // Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
@@ -110,10 +110,10 @@ describe("order timers", () => {
     vi.useRealTimers();
   });
 
-  test("an unanswered paid order expires after 48 hours", async () => {
+  test("an unanswered paid order expires when the accept window ends", async () => {
     const { pass, read } = await setup();
 
-    await pass(48 * HOUR - 1000);
+    await pass(ACCEPT_WINDOW_HOURS * HOUR - 1000);
     expect((await read()).order.status).toBe("paid_in_escrow");
     await pass(2000);
 

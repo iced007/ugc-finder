@@ -1,0 +1,722 @@
+"use client";
+
+import Image from "next/image";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  type Chats,
+  type ChatSlot,
+  type ChatWords,
+  fixedChats,
+  randomChats,
+} from "@/components/landing/introChats";
+import { Button } from "@/components/ui/Button";
+import { Logo } from "@/components/ui/Logo";
+import "./IntroHero.css";
+
+// Class names in IntroHero.css. A plain stylesheet with an `intro-` prefix:
+// this project's Turbopack rule loads every .css file as global CSS, so CSS
+// modules would not be scoped.
+const CLASS_NAMES = [
+  "root",
+  "skipped",
+  "seq",
+  "stage",
+  "group",
+  "mapbox",
+  "map",
+  "disc",
+  "logo",
+  "dot",
+  "pin",
+  "pinCreator",
+  "ring",
+  "bubble",
+  "leaves",
+  "brand",
+  "creator",
+  "phone",
+  "tail",
+  "head",
+  "avatar",
+  "who",
+  "name",
+  "meta",
+  "tag",
+  "text",
+  "chip",
+  "typing",
+  "rise",
+  "cueArrow",
+  "header",
+  "skip",
+] as const;
+const styles = Object.fromEntries(
+  CLASS_NAMES.map((name) => [name, `intro-${name}`]),
+) as Record<(typeof CLASS_NAMES)[number], string>;
+
+// The landing intro, drawn on two fixed stages (desktop 1440×900, phone
+// 390×844) that scale to fit the screen. It plays once per browser session:
+// the logo's record dot blinks, the camera pushes into it, the dot opens into
+// a map of Bangladesh, brands post gigs, creators reply, then everything
+// settles into the hero with a scroll cue. Design: the "JORA landing intro"
+// canvas, boards 01–06B. Brands and handles are made up.
+
+const SEEN_KEY = "jora-intro-seen";
+
+// Plays once per browser session: whether it had already played is read once,
+// when the page first renders in the browser, and kept for the page's life.
+let seenAtLoad: boolean | undefined;
+
+function readSeenAtLoad() {
+  if (seenAtLoad === undefined) {
+    try {
+      seenAtLoad = sessionStorage.getItem(SEEN_KEY) !== null;
+    } catch {
+      seenAtLoad = false;
+    }
+  }
+  return seenAtLoad;
+}
+
+function noSubscribe() {
+  return () => {};
+}
+
+type Side = "top" | "bottom" | "left" | "right";
+
+type Bubble = {
+  kind: "brand" | "creator";
+  /** Which words it shows, from introChats.ts. */
+  slot: ChatSlot;
+  /** Position on the stage, in px. */
+  box: { left: number; top?: number; bottom?: number; width?: number };
+  /** Which edge the tail is on, and how far along that edge (px). */
+  tail: [Side, number];
+  /** Seconds after load when it pops in, and (optionally) leaves. */
+  enter: number;
+  leave?: number;
+};
+
+type Pin = { left: number; top: number; creator?: boolean; enter: number };
+type Typing = { left: number; top: number; enter: number; leave?: number };
+
+type StageSpec = {
+  width: number;
+  height: number;
+  phone: boolean;
+  map: { left: number; top: number; width: number; height: number };
+  /** The record dot once the camera has pushed in: centre and radius. */
+  dot: { x: number; y: number; r: number };
+  clipTo: number;
+  /** The wordmark drawn at its pushed-in size, and how it starts and leaves. */
+  logo: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    origin: string;
+    from: string;
+    out: number;
+  };
+  groupEnd: string;
+  pins: Pin[];
+  bubbles: Bubble[];
+  typing: Typing[];
+};
+
+const DESKTOP: StageSpec = {
+  width: 1440,
+  height: 900,
+  phone: false,
+  map: { left: 440, top: 60, width: 560, height: 780 },
+  dot: { x: 720, y: 450, r: 157 },
+  clipTo: 520,
+  logo: {
+    left: -570.8,
+    top: -534.5,
+    width: 3416,
+    height: 1481.7,
+    origin: "1290.8px 984.5px",
+    from: "translate(-68.4px, 40px) scale(0.16393)",
+    out: 2.623,
+  },
+  groupEnd: "translate(321.6px, 48.4px) scale(0.86)",
+  pins: [
+    { left: 50.6, top: 48.2, enter: 5 },
+    { left: 81.3, top: 72.9, enter: 5.6 },
+    { left: 12.5, top: 38.9, enter: 6.2 },
+    { left: 25.7, top: 59.2, creator: true, enter: 8 },
+    { left: 83.3, top: 30, creator: true, enter: 8.45 },
+    { left: 68.4, top: 54.3, creator: true, enter: 8.9 },
+    { left: 26.6, top: 15.3, creator: true, enter: 9.35 },
+    { left: 86.3, top: 88.5, creator: true, enter: 9.8 },
+    { left: 50.4, top: 67.2, creator: true, enter: 12.4 },
+  ],
+  bubbles: [
+    {
+      kind: "brand",
+      slot: "dhaka",
+      box: { left: 523, bottom: 482 },
+      tail: ["bottom", 192],
+      enter: 5.4,
+    },
+    {
+      kind: "brand",
+      slot: "chattogram",
+      box: { left: 913, top: 551 },
+      tail: ["left", 70],
+      enter: 6,
+    },
+    {
+      kind: "brand",
+      slot: "rajshahi",
+      box: { left: 192, top: 315 },
+      tail: ["right", 40],
+      enter: 6.6,
+      leave: 11,
+    },
+    {
+      kind: "creator",
+      slot: "replyA",
+      box: { left: 318, top: 484 },
+      tail: ["right", 30],
+      enter: 8,
+      leave: 11,
+    },
+    {
+      kind: "creator",
+      slot: "replyB",
+      box: { left: 924, top: 256 },
+      tail: ["left", 30],
+      enter: 8.45,
+    },
+    {
+      kind: "creator",
+      slot: "replyC",
+      box: { left: 841, top: 435 },
+      tail: ["left", 40],
+      enter: 8.9,
+    },
+    {
+      kind: "creator",
+      slot: "replyD",
+      box: { left: 323, top: 141 },
+      tail: ["right", 30],
+      enter: 9.35,
+      leave: 11,
+    },
+    {
+      kind: "creator",
+      slot: "replyE",
+      box: { left: 941, top: 712 },
+      tail: ["left", 30],
+      enter: 9.8,
+    },
+  ],
+  typing: [
+    { left: 506, top: 505, enter: 7.2, leave: 8 },
+    { left: 924, top: 277, enter: 7.65, leave: 8.45 },
+    { left: 841, top: 466, enter: 8.1, leave: 8.9 },
+    { left: 511, top: 162, enter: 8.55, leave: 9.35 },
+    { left: 941, top: 733, enter: 9, leave: 9.8 },
+    { left: 740, top: 567, enter: 12.4 },
+  ],
+};
+
+const PHONE: StageSpec = {
+  width: 390,
+  height: 844,
+  phone: true,
+  map: { left: 45, top: 213, width: 300, height: 418 },
+  dot: { x: 195, y: 422, r: 120.5 },
+  clipTo: 280,
+  logo: {
+    left: -802.2,
+    top: -338.8,
+    width: 2640,
+    height: 1144.8,
+    origin: "997.2px 760.8px",
+    from: "translate(-26.9px, 15.7px) scale(0.08333)",
+    out: 2.5,
+  },
+  groupEnd: "none",
+  pins: [
+    { left: 50.6, top: 48.2, enter: 5 },
+    { left: 83.3, top: 30, enter: 5.6 },
+    { left: 26.6, top: 15.3, creator: true, enter: 8 },
+    { left: 12.5, top: 38.9, creator: true, enter: 8.45 },
+    { left: 73.1, top: 26.9, creator: true, enter: 8.9 },
+    { left: 86.3, top: 88.5, creator: true, enter: 9.35 },
+  ],
+  bubbles: [
+    {
+      kind: "brand",
+      slot: "dhaka",
+      box: { left: 67, top: 432 },
+      tail: ["top", 123],
+      enter: 5.4,
+    },
+    {
+      kind: "brand",
+      slot: "sylhet",
+      box: { left: 114, bottom: 524 },
+      tail: ["bottom", 174],
+      enter: 6,
+      leave: 7.9,
+    },
+    {
+      kind: "creator",
+      slot: "replyD",
+      box: { left: 16, bottom: 585 },
+      tail: ["bottom", 102],
+      enter: 8,
+    },
+    {
+      kind: "creator",
+      slot: "replyC",
+      box: { left: 16, bottom: 487 },
+      tail: ["bottom", 59],
+      enter: 8.45,
+      leave: 11,
+    },
+    {
+      kind: "creator",
+      slot: "replyB",
+      box: { left: 204, bottom: 537, width: 170 },
+      tail: ["bottom", 53],
+      enter: 8.9,
+    },
+    {
+      kind: "creator",
+      slot: "replyA",
+      box: { left: 184, top: 601, width: 190 },
+      tail: ["top", 113],
+      enter: 9.35,
+    },
+  ],
+  typing: [
+    { left: 97, top: 227, enter: 7.2, leave: 8 },
+    { left: 40, top: 325, enter: 7.65, leave: 8.45 },
+    { left: 236, top: 275, enter: 8.1, leave: 8.9 },
+    { left: 276, top: 601, enter: 8.55, leave: 9.35 },
+  ],
+};
+
+function cx(...names: (string | false | undefined)[]) {
+  return names.filter(Boolean).join(" ");
+}
+
+function vars(values: Record<string, string | number>): CSSProperties {
+  return values as CSSProperties;
+}
+
+function tailPlacement([side, at]: [Side, number], phone: boolean) {
+  const inset = phone ? -5 : -6;
+  const mid = at + (phone ? 7 : 8);
+  const tail: CSSProperties =
+    side === "top"
+      ? { top: inset, left: at }
+      : side === "bottom"
+        ? { bottom: inset, left: at }
+        : side === "left"
+          ? { left: inset, top: at }
+          : { right: inset, top: at };
+  const origin =
+    side === "top"
+      ? `${mid}px -8px`
+      : side === "bottom"
+        ? `${mid}px calc(100% + 8px)`
+        : side === "left"
+          ? `-8px ${mid}px`
+          : `calc(100% + 8px) ${mid}px`;
+  return { tail, origin };
+}
+
+function SpeechBubble({
+  bubble,
+  words,
+  phone,
+}: {
+  bubble: Bubble;
+  words: ChatWords;
+  phone: boolean;
+}) {
+  const { tail, origin } = tailPlacement(bubble.tail, phone);
+  const leaves = bubble.leave !== undefined;
+  // Creators' role tag is dropped on phones for room; the @handle carries it.
+  const showTag = bubble.kind === "brand" || !phone;
+  return (
+    <div
+      className={cx(
+        styles.bubble,
+        styles.seq,
+        styles[bubble.kind],
+        phone && styles.phone,
+        leaves && styles.leaves,
+      )}
+      style={{
+        ...bubble.box,
+        transformOrigin: origin,
+        ...vars({
+          "--in": `${bubble.enter}s`,
+          "--out": `${bubble.leave ?? 0}s`,
+        }),
+      }}
+    >
+      <span className={styles.tail} style={tail} />
+      <div className={styles.head}>
+        <span className={styles.avatar}>{words.initial}</span>
+        <div className={styles.who}>
+          <span className={styles.name}>{words.name}</span>
+          <span className={styles.meta}>{words.meta}</span>
+        </div>
+        {showTag ? (
+          <span className={styles.tag}>
+            {bubble.kind === "brand" ? "Brand" : "Creator"}
+          </span>
+        ) : null}
+      </div>
+      <p className={styles.text}>{words.text}</p>
+      {words.chip ? <span className={styles.chip}>{words.chip}</span> : null}
+    </div>
+  );
+}
+
+function ScrollCue({ style, delay }: { style: CSSProperties; delay: number }) {
+  return (
+    <a
+      className={cx(
+        styles.rise,
+        styles.seq,
+        "text-ink-soft hover:text-ink absolute flex w-60 flex-col items-center gap-2 text-sm font-medium no-underline",
+      )}
+      href="#how-it-works"
+      style={{ ...style, ...vars({ "--in": `${delay}s` }) }}
+    >
+      Scroll to see how JORA works
+      <span
+        className={cx(
+          styles.cueArrow,
+          "border-line bg-card text-ink flex size-11 items-center justify-center rounded-full border",
+        )}
+      >
+        <svg
+          aria-hidden="true"
+          className="size-5"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+        >
+          <path d="M12 5v14M6 13l6 6 6-6" />
+        </svg>
+      </span>
+    </a>
+  );
+}
+
+// Grows as the stage shrinks, so it stays at least 48px tall on screen.
+function FindCreators({ className = "" }: { className?: string }) {
+  return (
+    <Button
+      className={cx("min-h-[max(48px,calc(49px/var(--s,1)))]!", className)}
+      href="/signup"
+      size="lg"
+    >
+      Find creators
+    </Button>
+  );
+}
+
+function Stage({
+  spec,
+  chats,
+  scale,
+  className,
+}: {
+  spec: StageSpec;
+  chats: Chats;
+  scale: number;
+  className: string;
+}) {
+  const { map, dot, logo, phone } = spec;
+  return (
+    <div
+      className={cx(styles.stage, className)}
+      style={{
+        width: spec.width,
+        height: spec.height,
+        ...vars({ "--s": scale }),
+      }}
+    >
+      <div
+        aria-hidden="true"
+        className={cx(styles.group, styles.seq)}
+        style={vars({ "--group-end": spec.groupEnd })}
+      >
+        <div className={cx(styles.mapbox, styles.seq)} style={map}>
+          <Image
+            alt=""
+            className={cx(styles.map, styles.seq)}
+            height={map.height}
+            priority
+            src="/map/bangladesh.svg"
+            style={vars({
+              "--clip-from": `${dot.r}px`,
+              "--clip-to": `${spec.clipTo}px`,
+            })}
+            unoptimized
+            width={map.width}
+          />
+          {spec.pins.map((pin) => (
+            <span
+              className={cx(
+                styles.pin,
+                styles.seq,
+                pin.creator && styles.pinCreator,
+              )}
+              key={`${pin.left}-${pin.top}`}
+              style={{
+                left: `${pin.left}%`,
+                top: `${pin.top}%`,
+                ...vars({ "--in": `${pin.enter}s` }),
+              }}
+            >
+              <span className={styles.ring} />
+            </span>
+          ))}
+        </div>
+
+        {spec.typing.map((typing) => (
+          <span
+            className={cx(
+              styles.typing,
+              styles.seq,
+              typing.leave !== undefined && styles.leaves,
+            )}
+            key={`${typing.left}-${typing.top}`}
+            style={{
+              left: typing.left,
+              top: typing.top,
+              ...vars({
+                "--in": `${typing.enter}s`,
+                "--out": `${typing.leave ?? 0}s`,
+              }),
+            }}
+          >
+            <span />
+            <span />
+            <span />
+          </span>
+        ))}
+
+        {spec.bubbles.map((bubble) => (
+          <SpeechBubble
+            bubble={bubble}
+            key={bubble.slot}
+            words={chats[bubble.slot]}
+            phone={phone}
+          />
+        ))}
+      </div>
+
+      {/* The record dot, grown, turning into the map */}
+      <div
+        aria-hidden="true"
+        className={cx(styles.disc, styles.seq)}
+        style={{
+          left: dot.x - dot.r,
+          top: dot.y - dot.r,
+          width: dot.r * 2,
+          height: dot.r * 2,
+        }}
+      />
+
+      {/* The wordmark at its pushed-in size; it starts small and centred */}
+      <div
+        aria-hidden="true"
+        className={cx(styles.logo, styles.seq)}
+        style={{
+          left: logo.left,
+          top: logo.top,
+          width: logo.width,
+          height: logo.height,
+          transformOrigin: logo.origin,
+          ...vars({ "--logo-from": logo.from, "--logo-out": logo.out }),
+        }}
+      >
+        <Logo
+          className="block h-full w-full"
+          decorative
+          dotClassName={cx(styles.dot, styles.seq)}
+        />
+      </div>
+
+      {phone ? (
+        <>
+          <h1
+            className={cx(
+              styles.rise,
+              styles.seq,
+              "font-display absolute top-[84px] left-4 w-[358px] text-center text-[30px] leading-[1.15] font-extrabold",
+            )}
+            style={vars({ "--in": "12s" })}
+          >
+            Better connections.
+            <br />
+            Better content.
+          </h1>
+          <div
+            className={cx(
+              styles.rise,
+              styles.seq,
+              "absolute top-[684px] left-4 w-[358px]",
+            )}
+            style={vars({ "--in": "12.2s" })}
+          >
+            <FindCreators className="w-full" />
+          </div>
+          <ScrollCue delay={12.4} style={{ left: 75, top: 756 }} />
+        </>
+      ) : (
+        <>
+          <div className="absolute top-[300px] left-[144px] flex w-[532px] flex-col">
+            <p
+              className={cx(
+                styles.rise,
+                styles.seq,
+                "text-accent-ink text-sm font-medium",
+              )}
+              style={vars({ "--in": "12s" })}
+            >
+              Where brands meet creators.
+            </p>
+            <h1
+              className={cx(
+                styles.rise,
+                styles.seq,
+                "font-display mt-4 text-5xl leading-[1.1] font-extrabold",
+              )}
+              style={vars({ "--in": "12.15s" })}
+            >
+              Better connections.
+              <br />
+              Better content.
+            </h1>
+            <p
+              className={cx(
+                styles.rise,
+                styles.seq,
+                "text-ink-soft mt-5 max-w-[440px] text-lg",
+              )}
+              style={vars({ "--in": "12.3s" })}
+            >
+              Discover creators, collaborate on content and grow your brand.
+              JORA makes every collaboration simpler.
+            </p>
+            <div
+              className={cx(styles.rise, styles.seq, "mt-7")}
+              style={vars({ "--in": "12.45s" })}
+            >
+              <FindCreators />
+            </div>
+          </div>
+          <ScrollCue delay={12.6} style={{ left: 600, top: 796 }} />
+        </>
+      )}
+    </div>
+  );
+}
+
+export function IntroHero({ header }: { header: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const [size, setSize] = useState({ width: 1440, height: 900 });
+  const [skipped, setSkipped] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const chats = useSyncExternalStore(noSubscribe, randomChats, fixedChats);
+  const seenBefore = useSyncExternalStore(
+    noSubscribe,
+    readSeenAtLoad,
+    () => false,
+  );
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      // Storage blocked: it plays every time.
+    }
+  }, []);
+
+  const fit = (spec: StageSpec) =>
+    Math.min(size.width / spec.width, size.height / spec.height, 1.25);
+
+  return (
+    <section
+      aria-label="Introduction"
+      className={cx(styles.root, (skipped || seenBefore) && styles.skipped)}
+      ref={ref}
+    >
+      <div className={cx(styles.header, styles.seq)}>{header}</div>
+
+      <Stage
+        chats={chats.desktop}
+        className="hidden md:block"
+        scale={fit(DESKTOP)}
+        spec={DESKTOP}
+      />
+      <Stage
+        chats={chats.phone}
+        className="md:hidden"
+        scale={fit(PHONE)}
+        spec={PHONE}
+      />
+
+      <button
+        className={cx(
+          styles.skip,
+          styles.seq,
+          "bg-canvas text-ink-soft hover:text-ink absolute bottom-5 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-(--radius-control) px-3.5 text-sm font-medium transition-colors md:right-10 md:left-auto md:translate-x-0",
+        )}
+        onClick={() => setSkipped(true)}
+        type="button"
+      >
+        Skip intro
+        <svg
+          aria-hidden="true"
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+    </section>
+  );
+}

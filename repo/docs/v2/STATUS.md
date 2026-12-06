@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
+**Current focus:** F.5 (remove the old confirmations) typecheck and lint passed; `npm test` not run (same sandbox limit: the macOS node_modules has no Linux rolldown binding), so not yet confirmed: `npm test` passes, a brand cannot move `posted` to `live_period` or `live_period` to `completed` while the system can, and ledger totals match the old split. Next: 7.2c Mobile and states: creator pages (`docs/v2/tasks/phase-7/task-7.2.md`). Last done: B.14 (typecheck, lint); not yet confirmed for B.14: `npm test` passes and a paid order's accept deadline is 24 hours after payment. Before that: O.1 (order page tabs) typecheck and lint passed; not yet confirmed (needs the owner's brand and creator sign-ins): at 360px the page opens on Next step with the action under the summary, Messages opens the chat and a typed message survives a tab switch; at 1440px the chat sits on the right and stays in view with no Messages tab; no horizontal scroll at 360px and 44px tabs. Last done before O.1: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
 **Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
 **Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -46,7 +46,7 @@ Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0
 - [x] B.11 One-time upload URLs — PUT signed with If-None-Match, 412 treated as already uploaded
 - [x] B.12 Creator page metadata — `instant = false` on the creator page; nothing cached
 - [x] B.13 Landing header works on every page — header links point at landing sections and are `min-h-11` tap targets
-- [ ] B.14 Shorter accept window (spec in `docs/v2/tasks/bugfix-01.md`)
+- [x] B.14 Shorter accept window — creators accept within 24 hours
 
 ## Phase 2: Creator directory and samples
 
@@ -193,7 +193,7 @@ Specs: `docs/v2/tasks/flow-01.md`. Run in order.
 - [x] F.2 Shorter draft review — 48 hours, reminders at 24 and 40 hours, one free revision
 - [x] F.3 Automatic finish and post reports — live orders complete at liveUntil, reports on posted orders stop payment
 - [x] F.4 Order pages and wording — payment dates and Report a problem replace the confirm buttons
-- [ ] F.5 Remove the old confirmations
+- [x] F.5 Remove the old confirmations — payment moves after the draft are system only
 
 ## Dashboards: brand and creator home
 
@@ -203,6 +203,12 @@ Specs: `docs/v2/tasks/dashboard-01.md`; the design and decisions are at the top 
 - [x] D.2 Dashboard shell — side menu from 1024px, phone bar with More, Campaigns link for both roles
 - [x] D.3 Brand home — needs-you list, next-step card on phones, waiting list, rate card, setup steps
 - [x] D.4 Creator home with campaigns — needs-you list with campaign offers, earnings, open campaigns, setup steps
+
+## Order page
+
+Specs: `docs/v2/tasks/order-page-01.md`; the owner decision is at the top of that file.
+
+- [x] O.1 Order page tabs — Next step, Messages, Timeline and Details tabs, chat column from 1024px
 
 ## Phase 7: Polish
 
@@ -277,3 +283,39 @@ Specs: `docs/v2/tasks/phase-10/task-10.N.md`; the phase decisions are at the top
 - [x] 10.12 Ranks — completedOrders counter in the machine, rankFor from RANK_THRESHOLDS, directory and applicant sort, backfill
 - [x] 10.13 Rank badges — RankBadge on directory, profile and applicant cards; rank card on the creator dashboard
 - [x] 10.14 Suggested creators to invite — listForCampaign by category, rank and engagement with reasons; Top matches with Best match badge and one-tap Invite above applicants
+
+## Creativity 01: creativity first, no followers needed
+
+Specs: `docs/v2/tasks/creativity-01.md`; the owner decisions and numbers (2026-12-05) are at the top of that file. Only C.0 has a full spec; C.1 to C.15 are outlines, written as full specs after C.0. Part 1 (C.1 to C.11) needs no Meta work; Part 2 (C.12 to C.15) follows.
+
+- [ ] C.0 Docs and rules
+- [ ] C.1 Config and schema
+- [ ] C.2 Social links optional, no follower counts
+- [ ] C.3 Practice brief
+- [ ] C.4 Hook and editing ratings
+- [ ] ~~C.5 Price tiers~~ (replaced by S.2 to S.5 in Services 01; do not build)
+- [ ] C.6 Video first hiring
+- [ ] C.7 Style tags and filters
+- [ ] C.8 "New" boost
+- [ ] C.9 Feed backend
+- [ ] C.10 Feed tab
+- [ ] C.11 Wording
+- [ ] C.12 Campaign deliverable
+- [ ] C.13 Apply with links and an idea
+- [ ] C.14 Slots paid up front, pick deadline
+- [ ] C.15 Report stolen work
+
+## Services 01: any service, offers from ৳200, contacts hidden until paid
+
+Specs: `docs/v2/tasks/services-01.md`. The owner decisions (2026-12-05) are at the top of that file: price signs instead of prices, offers from ৳200, a 10% fee and a contact lock. Only S.0 has a full spec; S.1 to S.9 are outlines. S.0 runs right after C.0 and before C.1.
+
+- [ ] S.0 Docs and rules
+- [ ] S.1 Config and validation
+- [ ] S.2 Creator services form
+- [ ] S.3 Hire form with offers
+- [ ] S.4 Decline with counter and re-offer
+- [ ] S.5 Small-order money rules
+- [ ] S.6 Contact lock backend
+- [ ] S.7 Contact lock UI and message filter
+- [ ] S.8 Photo and creative deliveries
+- [ ] S.9 Directory and landing

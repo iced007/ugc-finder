@@ -4,7 +4,8 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
-import { OrderNotes } from "@/components/orders/OrderNotes";
+import { OrderNotes, useNewMessageCount } from "@/components/orders/OrderNotes";
+import { OrderTabs } from "@/components/orders/OrderTabs";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { PostPanel } from "@/components/orders/PostPanel";
 import { RatingPanel } from "@/components/orders/RatingPanel";
@@ -319,6 +320,9 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
 
   // Next.js keeps hidden pages mounted, so don't come back to a pending button.
   useLayoutEffect(() => () => setBusy(null), []);
+  const newMessages = useNewMessageCount(
+    order ? (order._id as Id<"orders">) : null,
+  );
 
   if (order === undefined) {
     return <p className="text-ink-soft mt-6 text-sm">Loading…</p>;
@@ -353,166 +357,193 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
   }
 
   return (
-    <div className="mt-6 space-y-4">
-      <section className={cardClass}>
-        <h2 className="text-ink font-semibold break-words">{order.title}</h2>
-        <div className="mt-2">
-          <StatusChip tone={STATUS_TONES[order.status]}>
-            {STATUS_LABELS[order.status]}
-          </StatusChip>
-        </div>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-ink-soft self-center">Creator</dt>
-          <dd className="flex min-w-0 items-center gap-2 break-words">
-            {order.creatorProfileId !== null && (
-              <CreatorAvatar
-                name={order.displayName}
-                profileId={order.creatorProfileId}
+    <OrderTabs
+      details={
+        <section className={cardClass}>
+          <h2 className="text-ink text-base font-semibold">Order details</h2>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-ink-soft">Order type</dt>
+            <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
+            <dt className="text-ink-soft">Price</dt>
+            <dd>
+              <Money amount={order.price} />
+            </dd>
+            <dt className="text-ink-soft">Platform fee</dt>
+            <dd>
+              <Money amount={order.platformFee} />
+            </dd>
+          </dl>
+          <p className="text-ink-soft mt-2 text-xs">{SIMULATED_PAYMENT_NOTE}</p>
+        </section>
+      }
+      messages={
+        order.status !== "draft" ? (
+          <OrderNotes orderId={id} viewer="brand" />
+        ) : null
+      }
+      newMessages={newMessages}
+      step={
+        <>
+          {order.status === "awaiting_payment" ? (
+            <section className={`${cardClass} space-y-4`}>
+              <div>
+                <h2 className="text-ink text-sm font-semibold">Refund rules</h2>
+                <ul className="text-ink-soft mt-2 list-disc space-y-1 pl-5 text-sm">
+                  {REFUND_RULES.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-col items-start gap-3">
+                <Button
+                  className="w-full sm:w-auto"
+                  disabled={busy !== null}
+                  onClick={() => run("pay")}
+                  type="button"
+                >
+                  {busy === "pay"
+                    ? "Paying…"
+                    : `Pay ${taka(order.price)} (test payment, no real money)`}
+                </Button>
+                <p className="text-ink-soft text-sm">
+                  {SIMULATED_PAYMENT_NOTE}
+                </p>
+                {confirming ? (
+                  <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+                    <p className="text-ink text-sm">Are you sure?</p>
+                    <Button
+                      className="w-full sm:w-auto"
+                      disabled={busy !== null}
+                      onClick={() => run("cancel")}
+                      type="button"
+                      variant="secondary"
+                    >
+                      {busy === "cancel" ? "Cancelling…" : "Yes, cancel order"}
+                    </Button>
+                    <Button
+                      className="w-full sm:w-auto"
+                      disabled={busy !== null}
+                      onClick={() => setConfirming(false)}
+                      type="button"
+                      variant="secondary"
+                    >
+                      Keep order
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    className="w-full sm:w-auto"
+                    disabled={busy !== null}
+                    onClick={() => setConfirming(true)}
+                    type="button"
+                    variant="secondary"
+                  >
+                    Cancel order
+                  </Button>
+                )}
+                {error && (
+                  <p
+                    className="text-danger max-w-full text-sm break-words"
+                    role="alert"
+                  >
+                    {error}
+                  </p>
+                )}
+              </div>
+            </section>
+          ) : (
+            <section className={cardClass}>
+              <p className="text-ink text-sm break-words">
+                {order.status === "paid_in_escrow" &&
+                order.acceptDeadline !== undefined
+                  ? `${taka(order.price)} on hold for this order. ${order.displayName} has until ${dateTimeFormat.format(order.acceptDeadline)} to accept.`
+                  : STATUS_LABELS[order.status]}
+              </p>
+            </section>
+          )}
+
+          {order.status === "in_progress" &&
+            order.deliveryDeadline !== undefined && (
+              <StepClock
+                creatorName={order.displayName}
+                dueAt={order.deliveryDeadline}
+                orderId={id}
+                overdue={false}
+                status={order.status}
               />
             )}
-            <span className="min-w-0">{order.displayName}</span>
-          </dd>
-          <dt className="text-ink-soft">Order type</dt>
-          <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
-          <dt className="text-ink-soft">Price</dt>
-          <dd>
-            <Money amount={order.price} />
-          </dd>
-          <dt className="text-ink-soft">Platform fee</dt>
-          <dd>
-            <Money amount={order.platformFee} />
-          </dd>
-        </dl>
-      </section>
-
-      {FINISHED.includes(order.status) && <RatingPanel orderId={id} />}
-
-      <OrderTimeline orderId={orderId} status={order.status} />
-      {order.status !== "draft" && <OrderNotes orderId={id} viewer="brand" />}
-
-      {order.status === "awaiting_payment" ? (
-        <section className={`${cardClass} space-y-4`}>
-          <div>
-            <h2 className="text-ink text-sm font-semibold">Refund rules</h2>
-            <ul className="text-ink-soft mt-2 list-disc space-y-1 pl-5 text-sm">
-              {REFUND_RULES.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex flex-col items-start gap-3">
-            <Button
-              className="w-full sm:w-auto"
-              disabled={busy !== null}
-              onClick={() => run("pay")}
-              type="button"
-            >
-              {busy === "pay"
-                ? "Paying…"
-                : `Pay ${taka(order.price)} (test payment, no real money)`}
-            </Button>
-            <p className="text-ink-soft text-sm">{SIMULATED_PAYMENT_NOTE}</p>
-            {confirming ? (
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-                <p className="text-ink text-sm">Are you sure?</p>
-                <Button
-                  className="w-full sm:w-auto"
-                  disabled={busy !== null}
-                  onClick={() => run("cancel")}
-                  type="button"
-                  variant="secondary"
-                >
-                  {busy === "cancel" ? "Cancelling…" : "Yes, cancel order"}
-                </Button>
-                <Button
-                  className="w-full sm:w-auto"
-                  disabled={busy !== null}
-                  onClick={() => setConfirming(false)}
-                  type="button"
-                  variant="secondary"
-                >
-                  Keep order
-                </Button>
-              </div>
-            ) : (
-              <Button
-                className="w-full sm:w-auto"
-                disabled={busy !== null}
-                onClick={() => setConfirming(true)}
-                type="button"
-                variant="secondary"
-              >
-                Cancel order
-              </Button>
+          {(order.status === "revision_requested" ||
+            order.status === "draft_approved") &&
+            order.stepDueAt !== undefined && (
+              <StepClock
+                creatorName={order.displayName}
+                dueAt={order.stepDueAt}
+                orderId={id}
+                overdue={order.stepOverdue}
+                status={order.status}
+              />
             )}
-            {error && (
-              <p
-                className="text-danger max-w-full text-sm break-words"
-                role="alert"
-              >
-                {error}
-              </p>
+
+          {FINISHED.includes(order.status) && <RatingPanel orderId={id} />}
+          {order.orderType !== "deliver_to_brand" &&
+            FROM_POSTING.includes(order.status) && (
+              <PostPanel
+                orderId={id}
+                orderType={order.orderType}
+                platformFee={order.platformFee}
+                price={order.price}
+                status={order.status}
+                viewer="brand"
+              />
             )}
-          </div>
-        </section>
-      ) : (
+
+          {!BEFORE_PRODUCTION.includes(order.status) && (
+            <DeliveryPanel
+              orderId={id}
+              orderType={order.orderType}
+              status={order.status}
+              viewer="brand"
+            />
+          )}
+
+          {SHIPPED_PRODUCTS.includes(order.productType) &&
+            !BEFORE_SHIPMENT.includes(order.status) && (
+              <ShipmentPanel
+                orderId={id}
+                status={order.status}
+                viewer="brand"
+              />
+            )}
+        </>
+      }
+      summary={
         <section className={cardClass}>
-          <p className="text-ink text-sm break-words">
-            {order.status === "paid_in_escrow" &&
-            order.acceptDeadline !== undefined
-              ? `${taka(order.price)} on hold for this order. ${order.displayName} has until ${dateTimeFormat.format(order.acceptDeadline)} to accept.`
-              : STATUS_LABELS[order.status]}
-          </p>
+          <h2 className="text-ink font-semibold break-words">{order.title}</h2>
+          <div className="mt-2">
+            <StatusChip tone={STATUS_TONES[order.status]}>
+              {STATUS_LABELS[order.status]}
+            </StatusChip>
+          </div>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-ink-soft self-center">Creator</dt>
+            <dd className="flex min-w-0 items-center gap-2 break-words">
+              {order.creatorProfileId !== null && (
+                <CreatorAvatar
+                  name={order.displayName}
+                  profileId={order.creatorProfileId}
+                />
+              )}
+              <span className="min-w-0">{order.displayName}</span>
+            </dd>
+            <dt className="text-ink-soft">Price</dt>
+            <dd>
+              <Money amount={order.price} />
+            </dd>
+          </dl>
+          <p className="text-ink-soft mt-2 text-xs">{SIMULATED_PAYMENT_NOTE}</p>
         </section>
-      )}
-
-      {order.status === "in_progress" &&
-        order.deliveryDeadline !== undefined && (
-          <StepClock
-            creatorName={order.displayName}
-            dueAt={order.deliveryDeadline}
-            orderId={id}
-            overdue={false}
-            status={order.status}
-          />
-        )}
-      {(order.status === "revision_requested" ||
-        order.status === "draft_approved") &&
-        order.stepDueAt !== undefined && (
-          <StepClock
-            creatorName={order.displayName}
-            dueAt={order.stepDueAt}
-            orderId={id}
-            overdue={order.stepOverdue}
-            status={order.status}
-          />
-        )}
-
-      {!BEFORE_PRODUCTION.includes(order.status) && (
-        <DeliveryPanel
-          orderId={id}
-          orderType={order.orderType}
-          status={order.status}
-          viewer="brand"
-        />
-      )}
-
-      {order.orderType !== "deliver_to_brand" &&
-        FROM_POSTING.includes(order.status) && (
-          <PostPanel
-            orderId={id}
-            orderType={order.orderType}
-            platformFee={order.platformFee}
-            price={order.price}
-            status={order.status}
-            viewer="brand"
-          />
-        )}
-
-      {SHIPPED_PRODUCTS.includes(order.productType) &&
-        !BEFORE_SHIPMENT.includes(order.status) && (
-          <ShipmentPanel orderId={id} status={order.status} viewer="brand" />
-        )}
-    </div>
+      }
+      timeline={<OrderTimeline orderId={orderId} status={order.status} />}
+    />
   );
 }
