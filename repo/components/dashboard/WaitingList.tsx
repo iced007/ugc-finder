@@ -20,7 +20,7 @@ export function WaitingList({ title, items, orderPath, now }: WaitingListProps) 
       {items.length === 0 ? (
         <p className="text-ink-soft py-4 text-sm">Nothing is waiting right now.</p>
       ) : (
-        <ul className="mt-3">
+        <ul className="rise-list mt-3">
           {items.map((item) => {
             const due = dueText(item.deadline, now);
 

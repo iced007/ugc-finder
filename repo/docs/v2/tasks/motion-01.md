@@ -128,3 +128,33 @@ Owner approved the mockup on 2026-12-08:
 
 **STATUS line:** `M.3 Panels, the More menu and dialogs fade in — bell panel drops in, More rises from the bar, dialogs rise with a fading backdrop and fade out`
 **Out of scope:** close fades for the bell panel and "More" menu, other overlays, lists, success feedback.
+
+## M.4 Dashboard lists fade in
+
+**Goal:** when a dashboard list's data first arrives, its items fade in and rise 4px one after another, so the page settles instead of snapping in.
+
+Owner approved the mockup on 2026-12-08:
+- Each item fades in and rises 4px over 240ms with `--ease-soft`, 40ms after the one before. From the sixth item on, all share the sixth's delay (200ms), so any list settles in about 440ms.
+- It plays once, when an item first appears. Live updates do not replay it; an item that arrives later fades in on its own. That comes free from a CSS animation, because React keeps existing rows mounted.
+- The loading text stays as it is. Reduced motion: the global rule cuts the animation to an instant change.
+
+**Reads:** this file's decisions, app/globals.css (motion tokens, the M.3 utilities and the reduced-motion block), components/dashboard/NeedsYouList.tsx lines 25 to 40, components/dashboard/WaitingList.tsx lines 20 to 30, components/creator/IncomingOrderList.tsx lines 170 to 184
+
+**Build:**
+- `app/globals.css`: `@keyframes rise-in { from { opacity: 0; translate: 0 4px; } }` and `@utility rise-list` after the M.3 utilities: `& > *` runs `rise-in` over 240ms with `--ease-soft` and `both` fill; `& > :nth-child(2)` to `:nth-child(5)` get delays of 40, 80, 120 and 160ms; `& > :nth-child(n + 6)` gets 200ms.
+- Add `rise-list` to the `<ul>` of `NeedsYouList`, `WaitingList` and `IncomingOrderList`. Nothing else in those files changes. These cover the creator and brand home pages and the creator orders page.
+
+**Files:** app/globals.css, components/dashboard/NeedsYouList.tsx, components/dashboard/WaitingList.tsx, components/creator/IncomingOrderList.tsx, docs/v2/STATUS.md
+**Data:** none · **Config:** none · **Allowed new dependencies:** none (CSS only)
+**Manual steps:** none
+**Stop and ask if:** Tailwind rejects the child selectors inside `@utility`; a list's items already set `animation`, `opacity` or `translate`; a list re-mounts its items on every live update (the fade would replay).
+
+**Acceptance:**
+- Signed in as a creator, the home page's "Needs you" and "Waiting" lists and the orders page fade in one item after another when they load, all settled in under half a second.
+- Signed in as a brand, the home page lists do the same.
+- A live change (for example an order moving stage in another tab) does not replay the fade on items already showing.
+- At 360px no horizontal scroll; with reduced motion on (DevTools rendering emulation), the items just appear.
+- `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `M.4 Dashboard lists fade in — home "Needs you" and "Waiting" lists and creator orders rise in once, 40ms apart`
+**Out of scope:** other lists (campaigns, applicants, samples, admin), stat cards, skeleton loading, success feedback.
