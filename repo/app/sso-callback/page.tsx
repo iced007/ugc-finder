@@ -3,7 +3,7 @@
 import { HandleSSOCallback } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 
-/** Where Google, Facebook and Apple send the browser back to. */
+/** Where Google and Facebook send the browser back to. */
 export default function SSOCallbackPage() {
   const router = useRouter();
 

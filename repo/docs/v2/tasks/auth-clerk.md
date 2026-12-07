@@ -138,7 +138,7 @@ Each batch also changes docs/v2/STATUS.md.
 
 ## C.4b to C.4d: the flip card on Clerk
 
-Owner decision, 2026-12-08: keep JORA's flip card and let Clerk check the sign-in. This replaces `<SignIn />` and `<SignUp />` from C.4. Do these in order, all before C.7b. The old screens stay live until C.4d. The card offers email + password, Google, Facebook and Apple (owner, 2026-12-08; this replaces "no Facebook sign-in"). Production needs our own OAuth app for each (C.8). No Instagram sign-in.
+Owner decision, 2026-12-08: keep JORA's flip card and let Clerk check the sign-in. This replaces `<SignIn />` and `<SignUp />` from C.4. Do these in order, all before C.7b. The old screens stay live until C.4d. The card offers email + password, Google and Facebook (owner, 2026-12-08; Apple was dropped the same day; this replaces "no Facebook sign-in"). Production needs our own OAuth app for each (C.8). No Instagram sign-in.
 
 Clerk guides (API names come from these; stop and ask if they disagree), under https://clerk.com/docs/guides/development/custom-flows/authentication/: `email-password.md`, `device-trust.md`, `multi-factor-authentication.md`, `forgot-password.md?sdk=nextjs`, `oauth-connections.md?sdk=nextjs`; bot protection: https://clerk.com/docs/nextjs/guides/development/custom-flows/authentication/bot-sign-up-protection.md
 
@@ -175,11 +175,11 @@ The owner turned off the Clerk dev username on 2026-12-08, so `/onboarding` is t
 **Reads:** docs/v2/brand.md, the OAuth guide, components/auth/AuthForm.tsx (`CardFace` and `AuthForm` only), components/auth/AuthScreen.tsx.
 **Build:**
 - `AuthCard.tsx`: the switch and the two flipping faces, moved from `AuthForm`, with no animation under `prefers-reduced-motion`.
-- `GoogleButton.tsx`: becomes the three provider buttons, using Clerk's `sso` with Google, Facebook and Apple. `app/sso-callback/page.tsx`: `<HandleSSOCallback />`.
+- `GoogleButton.tsx`: becomes the three provider buttons, using Clerk's `sso` with Google and Facebook. `app/sso-callback/page.tsx`: `<HandleSSOCallback />`.
 - The two pages render `AuthCard`. `clerkAppearance.ts` stays for the account window.
 **Files:** components/auth/AuthCard.tsx, components/auth/GoogleButton.tsx, app/sso-callback/page.tsx, app/signin/page.tsx, app/signup/page.tsx, docs/v2/STATUS.md
 **Acceptance:**
-- **User-run:** email sign-up with code, sign-in, a sign-in from a new browser, password reset, Google, Facebook and Apple all work.
+- **User-run:** email sign-up with code, sign-in, a sign-in from a new browser, password reset, Google and Facebook all work.
 - The card flips and the URL follows. Usable at 360px, tap targets at least 44px. `npm run typecheck` and `npm run lint` pass.
 **STATUS line:** `C.4d Flip card on Clerk — card swapped in, three providers and callback route`
 **Out of scope:** two-step setup screens and payout re-checks (needed before real payments; not specced yet).
@@ -269,7 +269,7 @@ Do C.4d first. This is more than 8 files, but every change removes code. The use
 
 **Manual only.**
 1. Create the Clerk production instance on the jora.bd domain, and add its DNS records on cPanel.
-2. Set up our own Google, Facebook and Apple OAuth apps with Clerk's redirect URIs (Facebook also needs a privacy policy and data-deletion link; Apple a paid developer account).
+2. Set up our own Google and Facebook OAuth apps with Clerk's redirect URIs (Facebook also needs a privacy policy and data-deletion link).
 3. Set the production keys in the host and in the Convex prod env, and add the prod webhook.
 4. Deploy C.0 to C.7.
 5. Clear the prod test accounts the same way as C.6, after the owner confirms the table list and counts in chat.

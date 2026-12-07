@@ -37,24 +37,12 @@ function FacebookMark() {
   );
 }
 
-function AppleMark() {
-  return (
-    <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24">
-      <path
-        d="M17.05 12.54c-.02-2.4 1.96-3.55 2.05-3.6-1.12-1.64-2.86-1.86-3.47-1.89-1.48-.15-2.89.87-3.64.87s-1.91-.85-3.14-.83c-1.61.02-3.1.94-3.93 2.38-1.68 2.91-.43 7.21 1.2 9.57.8 1.15 1.75 2.45 3 2.4 1.2-.05 1.66-.78 3.11-.78s1.86.78 3.13.75c1.3-.02 2.11-1.17 2.9-2.33.92-1.33 1.29-2.63 1.31-2.7-.03-.01-2.5-.96-2.52-3.84ZM14.66 5.49c.66-.8 1.11-1.92.99-3.03-.95.04-2.11.64-2.8 1.44-.61.71-1.15 1.84-1 2.93 1.06.08 2.14-.54 2.81-1.34Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
 const PROVIDERS = [
   { name: "Google", strategy: "oauth_google", Mark: GoogleMark },
   { name: "Facebook", strategy: "oauth_facebook", Mark: FacebookMark },
-  { name: "Apple", strategy: "oauth_apple", Mark: AppleMark },
 ] as const;
 
-/** The Google, Facebook and Apple buttons. Clerk signs in or signs up. */
+/** The Google and Facebook buttons. Clerk signs in or signs up. */
 export function GoogleButton() {
   const { signIn } = useSignIn();
   const [pending, setPending] = useState(false);
@@ -84,7 +72,7 @@ export function GoogleButton() {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {PROVIDERS.map((provider) => (
           <button
             aria-label={`Continue with ${provider.name}`}
