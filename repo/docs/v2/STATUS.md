@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
+**Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: J.13 (typecheck, lint; hero checked in the browser at 1440x900, 1024x768 and 360px). Not yet confirmed for J.13: "Skip intro" and reduced motion showing the final frame; the font loading once (next/font preloads it on every page, not only the landing page). Before that: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
 **Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
 **Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -176,6 +176,7 @@ Specs: `docs/v2/tasks/brand-jora.md`; the brand decisions are at the top of that
 - [x] J.11 Order panels: posting and shipment — Card/StatusChip/Button, refund wording
 - [x] J.12a Admin: tabs and lists — segmented tabs, StatusChip/Money/Button on admin lists
 - [x] J.12b Admin: reviews, disputes and reports — StatusChip/Money/Button, danger confirmations
+- [x] J.13 Hero headline in Octopia Neue — next/font/local font-hero, accent-ink second line, eyebrow removed, brand.md Display row
 
 ## Landing page: chats and how it works
 

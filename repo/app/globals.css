@@ -3,6 +3,7 @@
 @theme inline {
   --font-display: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
   --font-sans: var(--font-inter), var(--font-hind), system-ui, sans-serif;
+  --font-hero: var(--font-octopia), var(--font-hind), Georgia, serif;
 }
 
 /* JORA tokens: values and roles in docs/v2/brand.md. `static` keeps every

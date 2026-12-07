@@ -370,3 +370,31 @@ Tagline: **Better connections. Better content.** Supporting lines: "Where brands
 
 **STATUS line:** `J.12b Admin: reviews, disputes and reports — StatusChip/Money/Button, danger confirmations`
 **Out of scope:** new admin features, any change to dispute outcomes.
+
+## J.13 Hero headline in Octopia Neue
+
+**Goal:** the landing hero's headline is set in Octopia Neue, with "Better content." in `accent-ink`, and the eyebrow line is gone.
+
+**Reads:** docs/v2/brand.md sections Typography and Colour, app/layout.tsx, app/globals.css lines 1 to 10 and the heading base rule, components/landing/IntroHero.tsx (the two hero `h1`s and the "Where brands meet creators." line only)
+
+**Build:**
+- Owner decision 2026-12-07 after a mockup: Octopia Neue (Death of Typography, SIL Open Font License, one weight, no Bengali) for the hero headline only. This changes the Display row in brand.md, which was Plus Jakarta Sans 800.
+- `app/fonts/DTOctopiaNeue-Regular.otf`: the owner's copy (see **Manual steps**). `app/layout.tsx`: load it with `next/font/local` as `--font-hero`, `display: "swap"`, with a comment naming the font, its foundry and the OFL.
+- `app/globals.css`: `--font-hero: var(--font-octopia), var(--font-hind), Georgia, serif;` next to `--font-display`.
+- `IntroHero.tsx`: both hero `h1`s (phone and desktop) use `font-hero`, weight 400, `letter-spacing: -0.01em`, line height 0.98; 76px from 1024px, 48px below. The second line, "Better content.", is wrapped in a `span` with `text-accent-ink`. Remove the "Where brands meet creators." `p` and its `--in` step, and close the gap it leaves so the headline starts where the eyebrow did. No other timing, copy or layout changes.
+- `docs/v2/brand.md`: Display row becomes "Octopia Neue · 76px / 0.98 (48px on phones) · 400 · Landing hero headline only; second line `accent-ink`". Add one line under the type table: Octopia Neue is under the SIL OFL; credit "Octopia Neue by Death of Typography" wherever font credits are listed; never use it below 40px or for Bangla.
+
+**Files:** app/fonts/DTOctopiaNeue-Regular.otf, app/layout.tsx, app/globals.css, components/landing/IntroHero.tsx, docs/v2/brand.md, docs/v2/STATUS.md
+**Data:** none · **Config:** none · **Allowed new dependencies:** none (`next/font/local` ships with Next.js)
+**Manual steps:** copy `~/Library/Fonts/DTOctopiaNeue-Regular.otf` into `app/fonts/` before the session; if the download came with an OFL text file, put it next to the font as `app/fonts/OFL-OctopiaNeue.txt`.
+**Stop and ask if:** the font file is not in `app/fonts/`; the headline at 76px overlaps the map or the scroll cue at 1440x900 or 1024x768; any other `h1` or heading would change.
+
+**Acceptance:**
+- At 1440x900 the settled hero shows "Better connections." in charcoal and "Better content." in dark terracotta, both in Octopia Neue, with no eyebrow above; nothing overlaps the map or the scroll cue.
+- At 360px the phone hero shows each headline line on one line in Octopia Neue, with no horizontal scroll.
+- "Skip intro", a repeat visit and reduced motion still show the final frame straight away.
+- Network tab: the Octopia font loads only once, from this site; other pages' headings are still Plus Jakarta Sans.
+- `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `J.13 Hero headline in Octopia Neue — next/font/local font-hero, accent-ink second line, eyebrow removed, brand.md Display row`
+**Out of scope:** other headings, button styles, new animations, the landing sections below the hero.

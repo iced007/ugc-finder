@@ -66,11 +66,11 @@ The status-to-tone map lives in `lib/orderStatus.ts` (`STATUS_TONES`, task J.3).
 
 ## Typography
 
-Two families. Bangla falls through to Hind Siliguri in both stacks, because neither covers Bengali script; never set Bangla below `body` size or under line height 1.6.
+Two families, plus Octopia Neue for the landing hero headline. Bangla falls through to Hind Siliguri in every stack, because none covers Bengali script; never set Bangla below `body` size or under line height 1.6.
 
 | Style | Family | Size / line height | Weight | Use |
 | --- | --- | --- | --- | --- |
-| Display | Plus Jakarta Sans | 64px / 1.1 (40px on phones) | 800 | Landing hero only |
+| Display | Octopia Neue | 76px / 0.98 (48px on phones) | 400 | Landing hero headline only; second line `accent-ink` |
 | H1 | Plus Jakarta Sans | 40px / 1.1 (32px on phones) | 700 | Page titles |
 | H2 | Plus Jakarta Sans | 30px / 1.15 (24px on phones) | 700 | Section titles |
 | H3 | Plus Jakarta Sans | 20px / 1.3 | 700 | Card and panel titles |
@@ -79,6 +79,8 @@ Two families. Bangla falls through to Hind Siliguri in both stacks, because neit
 | Label | Inter | 14px / 1.45 | 500 | Field labels, nav, helper and error text |
 | Caption | Inter | 12px / 1.35 | 500 (600 in status pills) | Badges, timestamps |
 | Button | Inter | 16px / 1.5 | 600 | Button labels (14px in small buttons) |
+
+Octopia Neue is by Death of Typography, under the SIL Open Font License: credit "Octopia Neue by Death of Typography" wherever font credits are listed, and never use it below 40px or for Bangla.
 
 Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` plus `Intl.NumberFormat("en-BD")` in Inter with `tabular-nums`, integer taka, no decimals. No `font-stretch`, no mono font.
 

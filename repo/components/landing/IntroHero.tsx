@@ -567,13 +567,13 @@ function Stage({
             className={cx(
               styles.rise,
               styles.seq,
-              "font-display absolute top-[84px] left-4 w-[358px] text-center text-[30px] leading-[1.15] font-extrabold",
+              "font-hero absolute top-[84px] left-4 w-[358px] text-center text-[48px] leading-[0.98] font-normal tracking-[-0.01em]",
             )}
             style={vars({ "--in": "12s" })}
           >
             Better connections.
             <br />
-            Better content.
+            <span className="text-accent-ink">Better content.</span>
           </h1>
           <div
             className={cx(
@@ -590,27 +590,17 @@ function Stage({
       ) : (
         <>
           <div className="absolute top-[300px] left-[144px] flex w-[532px] flex-col">
-            <p
-              className={cx(
-                styles.rise,
-                styles.seq,
-                "text-accent-ink text-sm font-medium",
-              )}
-              style={vars({ "--in": "12s" })}
-            >
-              Where brands meet creators.
-            </p>
             <h1
               className={cx(
                 styles.rise,
                 styles.seq,
-                "font-display mt-4 text-5xl leading-[1.1] font-extrabold",
+                "font-hero text-[76px] leading-[0.98] font-normal tracking-[-0.01em]",
               )}
               style={vars({ "--in": "12.15s" })}
             >
               Better connections.
               <br />
-              Better content.
+              <span className="text-accent-ink">Better content.</span>
             </h1>
             <p
               className={cx(
