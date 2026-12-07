@@ -65,3 +65,31 @@ Owner decisions 2026-12-07, from an approved mockup of the buttons.
 
 **STATUS line:** `M.1 Button motion, focus ring, loading and danger — lift and press, arrow swap on hero and header, growing focus ring, loading and danger variants`
 **Out of scope:** using `loading` or `danger` in forms (M.6 onward), cards, menus, lists, success feedback.
+
+## M.2 Linked cards rise on hover
+
+**Goal:** a card that is a link rises 2px and its shadow deepens on hover, so it reads as something to press; cards that are not links never move.
+
+Owner approved the mockup on 2026-12-08: rise 2px, deeper shadow and a slightly darker border over 200ms with `--ease-soft`; press settles it back in 80ms; the keyboard focus ring is the same as on buttons. The mockup also zoomed a full-bleed card photo 3%. No linked card has a full-bleed photo today (the directory card has a small `Avatar`), so the zoom waits for a card that does.
+
+**Reads:** this file's decisions, docs/v2/brand.md Motion bullets and the Shadow rule, components/ui/Card.tsx, app/globals.css (`@theme static` shadow and motion tokens), app/creators/page.tsx lines 112 to 150 (the only `Card` with `href`)
+
+**Build:**
+- `app/globals.css`: after `--shadow-lift`, add `--shadow-raise: 0 1px 2px rgb(37 41 37 / 0.05), 0 14px 28px -14px rgb(37 41 37 / 0.28);` (two layers, like `--shadow-card`, so the change animates smoothly).
+- `components/ui/Card.tsx`: with `href` only, replace `transition-colors hover:border-ink` with `transition-[translate,box-shadow,border-color] duration-(--duration-base) ease-soft hover:border-ink/25 hover:shadow-(--shadow-raise) motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:duration-[80ms]`. Update the `href` doc comment. Cards without `href` do not change. The global `:focus-visible` rule already gives the ring; add nothing for focus.
+- `docs/v2/brand.md` Shadow rule: "three" shadows, adding `--shadow-raise` for linked cards on hover.
+
+**Files:** components/ui/Card.tsx, app/globals.css, docs/v2/brand.md, docs/v2/STATUS.md
+**Data:** none · **Config:** none · **Allowed new dependencies:** none
+**Manual steps:** none
+**Stop and ask if:** a `Card` with `href` passes a `className` that sets its own transform, shadow or transition; the rise clips against a parent with `overflow-hidden` on the directory page.
+
+**Acceptance:**
+- On `/creators` at desktop width, hovering a creator card lifts it 2px with a deeper shadow and darker border, and leaving settles it back, all in about 200ms; pressing drops it back before the page changes.
+- Tabbing onto a creator card grows the terracotta ring; the cards on `/creators/[profileId]` and the dashboard (no `href`) never move or change shadow on hover.
+- At 360px no card moves (no hover) and there is no horizontal scroll.
+- With reduced motion on (DevTools rendering emulation), the card does not move; the shadow and border may still change.
+- `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `M.2 Linked cards rise on hover — creator directory cards lift 2px with a deeper shadow; plain cards stay still`
+**Out of scope:** photo zoom, cards that are not links, menus, lists, success feedback.

@@ -184,6 +184,7 @@ Specs: `docs/v2/tasks/motion-01.md`; the decisions are at the top of that file. 
 
 - [x] M.0 Motion rules in the brand guide — playful buttons, 200ms soft easing, hover-only media query, reduced motion, button variants
 - [x] M.1 Button motion, focus ring, loading and danger — lift and press, arrow swap on hero and header, growing focus ring, loading and danger variants
+- [x] M.2 Linked cards rise on hover — creator directory cards lift 2px with a deeper shadow; plain cards stay still
 
 ## Landing page: chats and how it works
 
