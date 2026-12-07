@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -68,7 +68,7 @@ export const create = mutation({
 export const listForBrief = query({
   args: { briefId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const briefId = ctx.db.normalizeId("briefs", args.briefId);
 
     if (userId === null || briefId === null) {
@@ -122,7 +122,7 @@ export const listForBrief = query({
 export const listForCreator = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;
@@ -187,7 +187,7 @@ export const listForCreator = query({
 export const getMine = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {
@@ -258,7 +258,7 @@ export const getMine = query({
 export const getTimeline = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {

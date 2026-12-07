@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -370,7 +370,7 @@ export const rejectRemoval = mutation({
 export const listRemovalReports = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
 
     if (user?.role !== "admin") {
@@ -556,7 +556,7 @@ export const complete = mutation({
 export const getForOrder = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {
@@ -676,7 +676,7 @@ export const getForProof = internalQuery({
       return null;
     }
 
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
 
     return {

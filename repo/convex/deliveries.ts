@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -93,7 +93,7 @@ async function requireBrandOrder(ctx: QueryCtx, orderId: Id<"orders">) {
 
 /** The order's ID if the caller is its brand or creator, otherwise null. */
 async function findPartyOrderId(ctx: QueryCtx, rawId: string) {
-  const userId = await getAuthUserId<"users">(ctx);
+  const userId = await getAuthUserId(ctx);
   const orderId = ctx.db.normalizeId("orders", rawId);
 
   if (userId === null || orderId === null) {
@@ -184,7 +184,7 @@ export const listForOrder = query({
       .collect();
 
     // Creators keep their own copy, so only the brand downloads.
-    const isBrand = order.brandId === (await getAuthUserId<"users">(ctx));
+    const isBrand = order.brandId === (await getAuthUserId(ctx));
 
     const brandAccess = isBrand ? deliveryAccess(order, "brand") : undefined;
 
@@ -373,7 +373,7 @@ export const getForPlayback = internalQuery({
       return null;
     }
 
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
     const { status, orderType, brandId, creatorId } = order;
 

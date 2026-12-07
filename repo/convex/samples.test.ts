@@ -1,17 +1,11 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth runs as a component that convex-test does not load, so the user
-// lookup is mocked: the identity's subject (set by withIdentity) is the user ID.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 // Includes _generated (convex-test uses it to find the functions root).
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
@@ -43,9 +37,9 @@ async function setup({ approved }: { approved: boolean }) {
       adminId: await ctx.db.insert("users", { role: "admin" }),
     };
   });
-  const creator = t.withIdentity({ subject: ids.creatorId });
-  const brand = t.withIdentity({ subject: ids.brandId });
-  const admin = t.withIdentity({ subject: ids.adminId });
+  const creator = await asUser(t, ids.creatorId);
+  const brand = await asUser(t, ids.brandId);
+  const admin = await asUser(t, ids.adminId);
 
   // A finished upload, made the way the upload actions make it.
   const sampleId = await creator.mutation(

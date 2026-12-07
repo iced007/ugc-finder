@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
@@ -37,7 +37,7 @@ function takesNotes({ status }: Doc<"orders">) {
 export const listForOrder = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {

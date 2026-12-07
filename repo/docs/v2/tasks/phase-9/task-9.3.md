@@ -29,7 +29,7 @@
   - internal `getForSync({ connectionId })`: the connection and its token row, for actions only.
   - internal `markNeedsReauth({ connectionId, reason })`.
   - `setShowOnProfile({ connectionId, show })` mutation: owner only.
-  - `disconnect({ connectionId })` mutation: owner only. Deletes the token row, every `socialMedia` row and the connection in one mutation.
+  - `disconnect({ connectionId })` mutation: owner only. Deletes the token row, every `socialMedia` row and the connection in one mutation. Instagram and the Page share one Meta login: both platforms use `metaUserId`, and `metaReady` needs the same vars for both.
   - internal `removeExpiredSessions`: deletes sessions past `expiresAt`, in batches of `SOCIAL_SYNC_BATCH_SIZE`, using `by_expiresAt`.
 - `convex/crons.ts`: run `removeExpiredSessions` every `SOCIAL_AUTH_SESSION_TTL_MINUTES`.
 

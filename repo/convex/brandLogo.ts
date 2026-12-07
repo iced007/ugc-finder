@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -98,7 +98,7 @@ export const saveLogo = internalMutation({
 export const logoKeyFor = internalQuery({
   args: { orderId: v.optional(v.id("orders")) },
   handler: async (ctx, { orderId }) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
 
     if (user === null) {

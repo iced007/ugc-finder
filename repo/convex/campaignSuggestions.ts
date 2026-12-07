@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
@@ -57,7 +57,7 @@ export function engagementReason(engagement: {
 export const listForCampaign = query({
   args: { campaignId: v.id("campaigns") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;

@@ -1,14 +1,12 @@
 "use client";
 
-import { useAuthActions } from "@convex-dev/auth/react";
-import { useRouter } from "next/navigation";
+import { useClerk } from "@clerk/nextjs";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 
 export function SignOutButton() {
-  const { signOut } = useAuthActions();
-  const router = useRouter();
+  const { signOut } = useClerk();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,16 +15,13 @@ export function SignOutButton() {
     setPending(true);
 
     try {
-      await signOut();
+      await signOut({ redirectUrl: "/" });
     } catch (error) {
       console.error(error);
       setError("We couldn't sign you out. Please try again.");
       setPending(false);
       return;
     }
-
-    router.push("/");
-    router.refresh();
   }
 
   return (

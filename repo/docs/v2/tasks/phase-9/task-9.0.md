@@ -1,5 +1,7 @@
 # Phase 9: Social connections and verified analytics
 
+**Changed 2026-12-08 (D2):** Instagram is read through Facebook Login. One connect covers the Page and its linked Instagram account; there is no Instagram app ID, secret or callback.
+
 Goal of the phase: a creator can connect an Instagram professional account and a Facebook Page through Meta's official OAuth. The platform syncs real metrics once a day and shows them on the creator's profile, labeled **Verified**, next to clearly labeled **Self-reported** numbers. See [roadmap](../../roadmap.md#phase-9-social-connections-and-verified-analytics-l) and the reference doc [social-integration.md](../../social-integration.md).
 
 Decisions behind this phase (read once; each spec repeats what it needs):

@@ -13,13 +13,8 @@ import { ledgerTotals } from "./lib/ledger";
 import { rankFor } from "./lib/ranks";
 import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 const HOUR_MS = 60 * 60 * 1000;
@@ -640,7 +635,7 @@ describe("step clocks (Timers 01)", () => {
       const { t, orderId, brandId, totals, order } = await createOrder({
         status,
       });
-      const brand = t.withIdentity({ subject: brandId });
+      const brand = await asUser(t, brandId);
 
       await expect(
         brand.mutation(api.orders.cancelOverdue, { orderId }),
@@ -653,8 +648,7 @@ describe("step clocks (Timers 01)", () => {
         ctx.db.insert("users", { role: "brand" }),
       );
       await expect(
-        t
-          .withIdentity({ subject: otherBrandId })
+        (await asUser(t, otherBrandId))
           .mutation(api.orders.cancelOverdue, { orderId }),
       ).rejects.toThrow("Order not found.");
 

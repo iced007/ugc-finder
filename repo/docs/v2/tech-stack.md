@@ -13,12 +13,12 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Language | TypeScript, strict | ^5 | |
 | Styling | Tailwind CSS | 4.3.3 | Tokens in `app/globals.css` (`@theme`); rules in `docs/v2/brand.md` |
 | Backend and DB | Convex | ^1.50.0 | Database, server functions, scheduled functions, realtime |
-| Auth | Convex Auth v2: Email + Password and Google; legacy Username + Password sign-in kept | ^2.1.0 | Docs: https://docs.convex.dev/auth/convex-auth (v2 only). Email and Google are planned (auth phase A) |
-| Email | Resend via `@convex-dev/resend` | planned (A.1) | Auth emails only: sign-up validation link and password reset. Keys in Convex env vars |
+| Auth | Clerk (`@clerk/nextjs`) + Convex JWT; Convex Auth v2 until C.7 | planned (auth phase C) / ^2.1.0 | Plan: `docs/v2/tasks/auth-clerk.md`. Docs: https://clerk.com/docs/nextjs/getting-started/quickstart and https://docs.convex.dev/auth/clerk. Convex Auth v2 (Email + Password, Google, legacy Username + Password) stays only until C.7 |
+| Email | Resend via `@convex-dev/resend` | planned removal (C.7a) | Auth emails only, for Convex Auth. Clerk sends its own auth email |
 | Form validation | Zod | ^4.6.7 | Forms only; Convex functions use Convex validators |
 | Tests | Vitest + convex-test | ^4.1.12 / ^0.0.75 | `npm test`; `edge-runtime` environment (`@edge-runtime/vm`). Vitest 5 needs `@types/node` 22+ |
 | Video storage | Cloudflare R2 | planned (Phase 2) | Private bucket, presigned URLs via `aws4fetch` |
-| Social APIs | Meta Graph API v27.0 (Instagram Login, Facebook Login for Business) | planned (Phase 9) | `fetch` only; see social-integration.md |
+| Social APIs | Meta Graph API v27.0 (Facebook Login for Business for Instagram and Pages) | planned (Phase 9) | `fetch` only; see social-integration.md |
 | Hosting | Netlify (frontend), Convex cloud (backend) | | `netlify.toml` runs `npx convex deploy --cmd 'npm run build'` |
 
 Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), real payment processing.
@@ -35,12 +35,13 @@ Not included on purpose: a separate backend (Convex covers it), native apps (a P
 
 ## 3. Auth and roles
 
-- **built** Username + Password sign-up and sign-in. **planned (A.3)** username sign-up is removed; existing username-only accounts keep signing in.
-- **planned (auth phase A, `docs/v2/tasks/auth-email-google.md`)** New accounts sign up with a username, an email and a password, or with Google. Email + Password is the only password credential for new accounts. The username is a unique lowercase handle on `users.username`, not a second credential.
-- **planned** Sign-in takes an email or Google. The username is a handle, not a sign-in identifier; old username-only accounts sign in with the legacy username form. (A server-side username-to-email sign-in was dropped: Convex Auth's sign-in proxy cannot be called from the server.)
-- **planned** The email has to be validated by link before the first sign-in, and passwords are reset by link (10 minutes). Links work only in the browser that started the flow (to-do list L.2). Emails are sent through Resend.
-- **planned** No account linking: a Google user and an email user with the same address are separate users (to-do list L.3).
-- **planned (A.6)** Anyone without a username (Google sign-ups) picks one on `/onboarding` before the role.
+- **built (phase A, being replaced)** Convex Auth v2: Email + Password and Google sign-up and sign-in, legacy Username + Password sign-in for old accounts. It stays until C.7; new work does not build on it.
+- **planned (auth phase C, `docs/v2/tasks/auth-clerk.md`)** Clerk does sign-up, sign-in, sessions, email checks, password resets and Google sign-in. Convex checks Clerk's JWT through `convex/auth.config.ts` (issuer `CLERK_JWT_ISSUER_DOMAIN`, `applicationID: "convex"`). `users` stays the source of truth for `role`, `username` and every app field.
+- **planned** A Clerk webhook (`user.created`, `user.updated`, `user.deleted`), checked with `svix` on a Convex HTTP route, links each Clerk user to a `users` row through `users.clerkId`. A new Clerk user gets a new row with no role and no username. Old accounts are test accounts: they are cleared (C.6), not imported.
+- **planned** `convex/lib/auth.ts` exports `getAuthUserId(ctx)` with the Convex Auth signature, built on `ctx.auth.getUserIdentity()` and `by_clerkId`. Until C.7a it falls back to Convex Auth's `getAuthUserId`.
+- **planned** `/signin` and `/signup` render Clerk's `<SignIn />` and `<SignUp />` (`routing="hash"`) with a brand `appearance`. Email is checked by code, not a link. Clerk links a Google account and an email account with the same verified email. Clerk sends auth email; Resend is removed in C.7a.
+- **planned** The username stays an app handle on `users.username`, picked on `/onboarding` before the role. It is not a Clerk identifier. `users.signedUpWith` and the A.9 email lock go away: Clerk owns the email.
+- **planned** Next.js keys `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`; Convex env `CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET` and `CLERK_SECRET_KEY`. A Clerk development instance until C.8.
 - **planned (A.7)** `users.profileStatus` (`incomplete`, `pending_review`, `complete`) drives a small site-wide badge: blinking "Complete your profile", or steady "Please wait to be verified" while a creator waits for admin approval.
 - **built** `users.role` is `creator`, `brand` or `admin`. The user picks `creator` or `brand` once on `/onboarding` after first sign-in. `admin` is set by hand in the Convex dashboard.
 - **built** `proxy.ts` sends signed-out users away from `/dashboard`, `/onboarding`, `/brand`, `/creator`, `/admin` (and sub-paths) and sends signed-in users away from `/signin` and `/signup`. It only controls which pages people see.
@@ -48,7 +49,7 @@ Not included on purpose: a separate backend (Convex covers it), native apps (a P
   - `requireUser(ctx)` and `requireRole(ctx, allowed)` throw. Use them in every mutation and action.
   - Queries that read a user's own data return `null` for a signed-out or wrong-role caller instead of throwing, so the UI shows an empty state rather than crashing (see bug B.3). They still check the role before reading.
   - A query with no role check is allowed only if its doc comment starts with `Public:` and it returns public fields only (approved creators, never user IDs or private keys).
-- Pages that need the user on the server read `api.users.me` with `convexAuthNextjsAccessToken()` and `fetchQuery`. Queries only on GET; no mutations during render.
+- Pages that need the user on the server read `api.users.me` with `convexAuthNextjsAccessToken()` (from `lib/convexAuth.tsx`; planned C.3: same name, built on Clerk's token) and `fetchQuery`. Queries only on GET; no mutations during render.
 
 ## 4. Config module
 
@@ -126,7 +127,6 @@ Every business number lives in one place, never inline.
 | `SOCIAL_RETRY_BACKOFF_MINUTES` | `[60, 240, 720, 1440]` | planned, Phase 9 (9.2) |
 | `SOCIAL_MAX_FAILURES` | 7 | planned, Phase 9 (9.2) |
 | `SOCIAL_MANUAL_REFRESH_COOLDOWN_MINUTES` | 60 | planned, Phase 9 (9.2) |
-| `IG_TOKEN_REFRESH_AFTER_DAYS` | 30 | planned, Phase 9 (9.2) |
 | `SOCIAL_MEDIA_FETCH_LIMIT` | 25 | planned, Phase 9 (9.2) |
 | `SOCIAL_METRIC_WINDOW_DAYS` / `SOCIAL_METRIC_SAMPLE_SIZE` | 90 / 12 | planned, Phase 9 (9.2) |
 | `SOCIAL_MIN_MEDIA_AGE_HOURS` / `SOCIAL_MIN_SAMPLE_ITEMS` | 48 / 3 | planned, Phase 9 (9.2) |
@@ -157,7 +157,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 
 | Table | Fields | Indexes | Status |
 | --- | --- | --- | --- |
-| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?`, `signedUpWith?` (`google`) | `by_username` | `role?` and `username?` built. A.9: `signedUpWith` is set on Google sign-up (existing accounts backfilled by `markGoogleSignups`) and locks the email. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only. Planned (6.1): index `by_role` for the admin user list |
+| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?`, `signedUpWith?` (`google`; removed in C.7a), `clerkId?` (planned, C.1) | `by_username`, `by_clerkId` (planned, C.1) | `role?` and `username?` built. Planned (C.1): `clerkId` links the row to its Clerk user; the Clerk webhook copies `email` only when Clerk marks it verified, and `name`. A.9: `signedUpWith` is set on Google sign-up (existing accounts backfilled by `markGoogleSignups`) and locks the email. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only. Planned (6.1): index `by_role` for the admin user list |
 | `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`; at least one, each platform once, link on its platform), `approvedByAdmin`, `contactPhone?`, `shippingAddress?`, `payoutMethod?` (`bkash`, `nagad`, `rocket`), `payoutNumber?` (set by `wallet.setPayout`; the wallet returns it masked), `photoKey?` (R2, BP.8; not private, but served only through signed URLs) (private: only the owner's `getMine`, admin queries, and `shipments.getForOrder` for that order's brand from accept to receipt) | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
 | `brandProfiles` | `userId`, `businessName`, `category`, `facebookPageUrl?`, `instagramUrl?`, `tiktokUrl?`, `youtubeUrl?` (at least one link; each on its platform), `brandEmail?`, `contactPhone?` (private: only the owner's `getMine` and admin queries), `logoKey?` (R2, BP.7) | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
@@ -181,7 +181,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`), `createdAt`, `payoutMethod?`, `payoutNumber?` (a copy at withdrawal time, BP.6; missing on older rows) | `by_creator` | planned (10.10). Simulated: a row means "sent", no real money moves |
 | `socialAuthSessions` | `userId`, `platform` (`instagram`, `facebook`), `stateHash`, `expiresAt`, `usedAt?`, `status` (`started`, `awaiting_page`, `done`), `pages?` (array of `{ pageId, name, canAnalyze }`), `userTokenCipher?`, `userTokenIv?`, `keyVersion?`, `metaUserId?` | `by_stateHash`, `by_expiresAt`, `by_user` | planned (9.2) |
 | `socialConnections` | `creatorId`, `platform`, `externalId`, `metaUserId?` (Facebook), `handle` (Instagram username or Page name), `profileUrl`, `pictureUrl?`, `accountType?` (`business`, `creator`, `page`), `status` (`active`, `needs_reauth`), `reauthReason?` (`token_invalid`, `token_expired`, `missing_permission`, `account_unavailable`, `ineligible`), `showOnProfile` (boolean), `stats?` (object, below), `connectedAt`, `lastSyncAttemptAt?`, `lastSyncedAt?`, `syncStatus` (`pending`, `ok`, `failed`, `rate_limited`), `syncErrorClass?`, `failureCount`, `nextSyncAt`, `lastManualRefreshAt?` | `by_creator`, `by_platform_and_externalId`, `by_status_and_nextSyncAt`, `by_metaUserId` | planned (9.2). `stats` fields, all optional except `fetchedAt`: `followers`, `following`, `mediaCount` (Instagram); `followers`, `mediaViews28d`, `uniqueViewers28d`, `postEngagements28d`, `videoViews28d` (Facebook); `fetchedAt` |
-| `socialTokens` | `connectionId`, `kind` (`ig_user`, `fb_page`), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` | planned (9.2). Read only by internal functions |
+| `socialTokens` | `connectionId`, `kind` (`fb_page`, `fb_user`), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` | planned (9.2). Read only by internal functions |
 | `socialMedia` | `connectionId`, `externalId`, `kind` (`reel`, `video`, `image`, `carousel`, `post`), `permalink`, `thumbnailUrl?`, `publishedAt`, `views?`, `reach?`, `likes?`, `comments?`, `shares?`, `saves?`, `metricsFetchedAt?` | `by_connection_and_publishedAt`, `by_connection_and_externalId` | planned (9.2). At most `SOCIAL_MEDIA_FETCH_LIMIT` rows per connection. No captions or comment text |
 | `socialDeletionRequests` | `confirmationCode`, `platform`, `status` (`received`, `completed`), `deletedConnections` (number), `createdAt`, `completedAt?` | `by_code` | planned (9.2) |
 

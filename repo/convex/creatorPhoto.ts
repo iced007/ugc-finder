@@ -8,7 +8,7 @@ import {
   internalQuery,
   type MutationCtx,
 } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import {
   DIRECTORY_PAGE_SIZE,
   PROFILE_IMAGE_MAX_BYTES,
@@ -97,7 +97,7 @@ export const savePhoto = internalMutation({
 export const photoKeysFor = internalQuery({
   args: { profileIds: v.array(v.string()) },
   handler: async (ctx, { profileIds }) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
     const found: { profileId: Id<"creatorProfiles">; key: string }[] = [];
 

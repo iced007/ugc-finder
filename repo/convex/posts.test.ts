@@ -8,13 +8,8 @@ import { PROOF_MAX_BYTES } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
 import { confirmPost } from "./posts";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -81,8 +76,8 @@ async function setup() {
     addUser,
     addOrder,
     orderId,
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
     post: {
       orderId,
       platform: "facebook",
@@ -131,7 +126,7 @@ describe("insertPost", () => {
 
   test("rejects other callers, platforms, links, keys and statuses", async () => {
     const { t, addUser, addOrder, brand, creator, post, posts } = await setup();
-    const other = t.withIdentity({ subject: await addUser("creator") });
+    const other = await asUser(t, await addUser("creator"));
     const unapproved = await addOrder("draft_submitted");
     const insert = internal.posts.insertPost;
     const [key] = post.proofKeys;
@@ -238,7 +233,7 @@ describe("confirm", () => {
 
   test("another brand cannot confirm", async () => {
     const { t, addUser, creator, orderId, post, order } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     await creator.mutation(internal.posts.insertPost, post);
 
     await expect(
@@ -297,8 +292,8 @@ describe("getForOrder", () => {
     });
     expect(JSON.stringify(forBrand)).not.toContain("proof/");
 
-    const otherBrand = t.withIdentity({ subject: await addUser("brand") });
-    const otherCreator = t.withIdentity({ subject: await addUser("creator") });
+    const otherBrand = await asUser(t, await addUser("brand"));
+    const otherCreator = await asUser(t, await addUser("creator"));
     for (const caller of [t, otherBrand, otherCreator]) {
       expect(await caller.query(query, { orderId })).toBeNull();
     }
@@ -459,7 +454,7 @@ describe("live period", () => {
     const live = await setupLive();
     const { t, addUser, brand, creator, orderId, insights, removal } = live;
     const { saveInsights, saveRemoval, allowProofUpload } = internal.posts;
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const image = { orderId, contentType: "image/png", sizeBytes: 10 };
     const denied = "You do not have permission to do that.";
 
@@ -492,7 +487,7 @@ describe("live period", () => {
   // Only refusals: signing a URL needs R2 credentials.
   test("getProofUrl refuses outsiders and missing screenshots", async () => {
     const { t, addUser, brand, orderId } = await setupLive();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const refused = "This screenshot is not available.";
     const get = api.posts.getProofUrl;
     const first = { orderId, kind: "proof" as const, index: 0 };
@@ -533,7 +528,7 @@ describe("removal decisions", () => {
 
     return {
       ...base,
-      admin: t.withIdentity({ subject: adminId }),
+      admin: await asUser(t, adminId),
       liveUntil: (await posts())[0].liveUntil!,
       money: () => t.run((ctx) => ledgerTotals(ctx, orderId)),
     };
@@ -678,7 +673,7 @@ describe("reports on posted orders", () => {
 
     return {
       ...base,
-      admin: t.withIdentity({ subject: adminId }),
+      admin: await asUser(t, adminId),
       removal: {
         orderId: base.orderId,
         keys: [`orders/${base.orderId}/removal/a.png`],
@@ -760,7 +755,7 @@ describe("reports on posted orders", () => {
 
   test("creators and other brands cannot report", async () => {
     const { t, addUser, creator, removal, posts } = await setupPostedReport();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
 
     await expect(
       creator.mutation(internal.posts.saveRemoval, removal),

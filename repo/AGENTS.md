@@ -29,7 +29,7 @@ Follow these steps in order. Read nothing that a step does not name.
 
 ## Fixed stack (do not change)
 
-Next.js 16 (App Router, `proxy.ts` not middleware), React 19, TypeScript strict, Tailwind 4, Convex + Convex Auth v2 (Email + Password and Google; username is a unique handle, not a sign-in identifier; legacy Username + Password sign-in kept for old accounts), Resend for auth email, Zod 4, Cloudflare R2 for video, Netlify. Versions and layout: `docs/v2/tech-stack.md` sections 1 and 2. Ask before adding any dependency.
+Next.js 16 (App Router, `proxy.ts` not middleware), React 19, TypeScript strict, Tailwind 4, Convex + Clerk (`@clerk/nextjs`, Convex checks Clerk's JWT; Email + Password and Google; username is a unique app handle, not a sign-in identifier; plan in `docs/v2/tasks/auth-clerk.md`). The legacy Convex Auth v2 sign-in and Resend auth email stay only until C.7; build no new work on them. Zod 4, Cloudflare R2 for video, Netlify. Versions and layout: `docs/v2/tech-stack.md` sections 1 and 2. Ask before adding any dependency.
 
 ## Token and scope discipline
 

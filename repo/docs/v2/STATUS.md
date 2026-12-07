@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: J.13 (typecheck, lint; hero checked in the browser at 1440x900, 1024x768 and 360px). Not yet confirmed for J.13: "Skip intro" and reduced motion showing the final frame; the font loading once (next/font preloads it on every page, not only the landing page). Before that: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
+**Current focus:** Next: C.8 Production cutover (manual, `docs/v2/tasks/auth-clerk.md`). C.4b to C.4d and C.7a to C.7c done (typecheck, lint, `npm test` 423 of 423; pushed to Convex dev; card seen at 360px). Not yet confirmed for C.4d: email sign-up with code, sign-in, new-browser code, password reset, Google, Facebook, Apple. C.6 done (dev tables empty). Not yet confirmed: C.6 a new Clerk sign-up through onboarding; C.4 email sign-up with code through onboarding, Google sign-up, sign out and back in; C.5 setting `CLERK_SECRET_KEY` in Convex env, email change reaching `users.email`, profile delete removing the Clerk user. Clerk dev username off; Apple and Facebook kept (owner, 2026-12-08). B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`) is still open. Motion: next M.5 success feedback (needs a mockup and spec). M.0 to M.4 done; not yet confirmed for M.4 (needs a sign-in; checked with a test list using the same class): the real home and orders lists fading in, live updates not replaying it, 360px, reduced motion; not yet confirmed for M.3 (needs a sign-in; checked with test elements using the same classes): the real bell panel, More menu, delete-profile and dispute dialogs opening and closing, 360px, reduced motion; not yet confirmed for M.1: reduced motion keeping the buttons still (no emulation available); for M.2 (no approved creators on dev, checked with a test element using the same classes): hovering a real creator card on `/creators`, pressing it, tabbing onto it, 360px, reduced motion. Last done: C.2c (typecheck, lint, `npm test` 430 of 430; no `@convex-dev/auth/server` import left in its 7 files; in `convex/` only auth.ts, auth.config.ts and lib/auth.ts still use it, until C.7a). Before that: C.2b (typecheck, lint, `npm test` 430 of 430; no `@convex-dev/auth/server` import left in its 8 files). Before that: C.2a (typecheck, lint, `npm test` 430 of 430; no `@convex-dev/auth/server` import left in its 8 files). Before that: C.1 (typecheck, lint, `npm test` 430 of 430; pushed to Convex dev; Clerk Convex integration on; webhook endpoint added in Clerk). C.1 webhook checked on dev with a real Clerk test user instead of "send test event" (the dropdown would not open): `user.created` made a `users` row with `clerkId`, verified email and name; `user.deleted` cleared `clerkId` and kept the row (test row `j57eq7nnj9n0gsv57cvbfghbms8kmcv5`, cleared in C.6). The dev Clerk instance still requires a username; C.4 turns it off. Before that: C.0 (docs only; all Acceptance items checked). Before that: J.13 (typecheck, lint; hero checked in the browser at 1440x900, 1024x768 and 360px). Not yet confirmed for J.13: "Skip intro" and reduced motion showing the final frame; the font loading once (next/font preloads it on every page, not only the landing page). Before that: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
 **Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
 **Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -91,6 +91,27 @@ Specs: `docs/v2/tasks/auth-email-google.md`. Run in order; most tasks share file
 - [x] A.7 Profile pre-fill and completeness badge — profileStatus query, site-wide ProfileBadge, username pre-fills profile name
 - [x] A.8 Profile email — forgot-password link on username sign-in, add or change email on the profile page, /confirm-email-change, warning for accounts without an email
 - [x] A.9 Lock the email for Google-only accounts — users.signedUpWith set on Google sign-up and backfilled; email shown read-only with a Google note
+
+## Auth: Clerk
+
+Specs: `docs/v2/tasks/auth-clerk.md`. One task per session, in order; C.2a to C.2c can run in any order after C.1. Deploy nothing until C.3, C.4 and C.5 are all done.
+
+- [x] C.0 Docs for Clerk auth — stack lines, tech-stack 1/3/5, this phase listed
+- [x] C.1 Clerk in Convex — Clerk JWT provider, users.clerkId, svix webhook, shared getAuthUserId
+- [x] C.2a Shared getAuthUserId, batch a — import swap only
+- [x] C.2b Shared getAuthUserId, batch b — import swap only
+- [x] C.2c Shared getAuthUserId, batch c — import swap only
+- [x] C.3 Clerk in Next.js — ClerkProvider, ConvexProviderWithClerk, clerkMiddleware proxy, token shim
+- [x] C.4 Sign-in and sign-up screens — Clerk SignIn/SignUp with brand appearance, Clerk sign-out
+- [x] C.4b Card sign-up face — Clerk email + password with code, in the card style
+- [x] C.4c Card sign-in face — Clerk password sign-in, second step and reset, in the card style
+- [x] C.4d Flip card on Clerk — card swapped in, three providers and callback route
+- [x] C.5 Email settings and account deletion — Clerk UserProfile, Clerk user deleted with the profile
+- [x] C.6 Clear the old test accounts — dev data cleared, owner-confirmed
+- [x] C.7a Remove Convex Auth: backend — Convex trusts only Clerk
+- [x] C.7b Remove Convex Auth: pages and components — old pages, forms and routes deleted
+- [x] C.7c Tests use Clerk identities — asUser helper in convex/test/identity.ts
+- [ ] C.8 Production cutover
 
 ## Profiles: required fields, private details and the brief gate
 
@@ -258,8 +279,8 @@ Specs: `docs/v2/tasks/phase-9/task-9.N.md`; the phase decisions are at the top o
 - [ ] 9.1 Meta app setup and API checks (manual)
 - [ ] 9.2 Social tables, config and token encryption
 - [ ] 9.3 Connection core: auth sessions, connections, Meta client
-- [ ] 9.4 Instagram connect and the creator's Social accounts page
-- [ ] 9.5 Facebook Page connect with Page picker
+- [ ] 9.4 Meta connect backend (Page and Instagram)
+- [ ] 9.5 Social accounts page and Page picker
 - [ ] 9.6 Sync engine and Instagram sync
 - [ ] 9.7 Facebook Page sync
 - [ ] 9.8 Metric calculations and the creator's analytics query

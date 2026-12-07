@@ -1,26 +1,14 @@
-import { components } from "../_generated/api";
+import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
-/**
- * Signs a user out everywhere and frees their email, username and Google
- * account. The password component has no delete, so its hash stays, but nothing
- * can reach it once the email and username are gone.
- */
+/** Removes a user's sign-in: their Clerk user is deleted. */
 export async function deleteSignIn(ctx: MutationCtx, userId: Id<"users">) {
-  const sessions = await ctx.runQuery(components.auth.public.listSessions, {
-    userId,
-  });
-  await ctx.runMutation(components.auth.public.revokeSessions, {
-    sessionIds: sessions.map(({ sessionId }) => sessionId),
-  });
-  await ctx.runMutation(components.authEmail.verifiedEmails.deleteUser, {
-    userId,
-  });
-  await ctx.runMutation(components.authUsername.public.deleteUsername, {
-    userId,
-  });
-  await ctx.runMutation(components.authGoogle.provider.deleteUser, { userId });
+  const clerkId = (await ctx.db.get("users", userId))?.clerkId;
+
+  if (clerkId !== undefined) {
+    await ctx.scheduler.runAfter(0, internal.clerkApi.deleteUser, { clerkId });
+  }
 }
 
 /** What to show in place of the name of a user who has no profile. */

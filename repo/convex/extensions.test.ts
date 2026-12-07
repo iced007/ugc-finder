@@ -4,14 +4,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 const HOUR_MS = 60 * 60 * 1000;
@@ -63,15 +59,15 @@ async function setup(
     });
     return { brandId, creatorId, otherBrandId, otherCreatorId, orderId };
   });
-  const as = (subject: string) => t.withIdentity({ subject });
+  const as = (userId: Id<"users">) => asUser(t, userId);
 
   return {
     t,
     ...ids,
-    brand: as(ids.brandId),
-    creator: as(ids.creatorId),
-    otherBrand: as(ids.otherBrandId),
-    otherCreator: as(ids.otherCreatorId),
+    brand: await as(ids.brandId),
+    creator: await as(ids.creatorId),
+    otherBrand: await as(ids.otherBrandId),
+    otherCreator: await as(ids.otherCreatorId),
     order: () => t.run((ctx) => ctx.db.get("orders", ids.orderId)),
     notifications: () =>
       t.run((ctx) => ctx.db.query("notifications").collect()),

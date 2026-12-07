@@ -14,13 +14,8 @@ import {
   UPLOAD_URL_TTL_SECONDS,
 } from "./lib/config";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -75,8 +70,8 @@ async function setup() {
     rows,
     orderId,
     brandId,
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
     file: {
       orderId,
       contentType: "video/mp4",
@@ -122,7 +117,7 @@ describe("deliveries", () => {
 
   test("insertPending rejects other callers, statuses and bad files", async () => {
     const { t, addUser, addOrder, brand, creator, rows, file } = await setup();
-    const other = t.withIdentity({ subject: await addUser("creator") });
+    const other = await asUser(t, await addUser("creator"));
     const unaccepted = await addOrder({ status: "paid_in_escrow" });
     const insert = internal.deliveries.insertPending;
 
@@ -224,7 +219,7 @@ describe("deliveries", () => {
 
   test("only the owner can submit a pending upload, once, in progress", async () => {
     const { t, addUser, brand, creator, rows, orderId, file } = await setup();
-    const other = t.withIdentity({ subject: await addUser("creator") });
+    const other = await asUser(t, await addUser("creator"));
     const { deliveryId } = await creator.mutation(
       internal.deliveries.insertPending,
       file,
@@ -297,8 +292,8 @@ describe("deliveries", () => {
       });
     }
 
-    const otherBrand = t.withIdentity({ subject: await addUser("brand") });
-    const otherCreator = t.withIdentity({ subject: await addUser("creator") });
+    const otherBrand = await asUser(t, await addUser("brand"));
+    const otherCreator = await asUser(t, await addUser("creator"));
     for (const caller of [t, otherBrand, otherCreator]) {
       expect(await caller.query(list, { orderId })).toBeNull();
     }
@@ -336,7 +331,7 @@ describe("reviews", () => {
     const { t, addUser, addOrder, brand, creator } = await setup();
     const orderId = await addOrder({ status: "draft_submitted" });
     const approved = await addOrder({ status: "draft_approved" });
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const { approve } = api.deliveries;
 
     await expect(creator.mutation(approve, { orderId })).rejects.toThrow(
@@ -364,7 +359,7 @@ describe("reviews", () => {
     const setUp = await setup();
     const { t, addUser, addOrder, brand, brandId, creator } = setUp;
     const orderId = await addOrder({ status: "draft_submitted" });
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const { openDispute } = api.deliveries;
     const args = { orderId, reason: " Wrong product " };
     const disputes = () => t.run((ctx) => ctx.db.query("disputes").collect());
@@ -431,8 +426,8 @@ describe("reviews", () => {
         createdAt: expect.any(Number),
       });
     }
-    const otherBrand = t.withIdentity({ subject: await addUser("brand") });
-    const otherCreator = t.withIdentity({ subject: await addUser("creator") });
+    const otherBrand = await asUser(t, await addUser("brand"));
+    const otherCreator = await asUser(t, await addUser("creator"));
     for (const caller of [t, otherBrand, otherCreator]) {
       expect(await caller.query(query, { orderId })).toBeNull();
     }
@@ -453,8 +448,8 @@ describe("reviews", () => {
     await creator.mutation(submit, { deliveryId });
 
     await play(t);
-    await play(t.withIdentity({ subject: await addUser("brand") }));
-    await play(t.withIdentity({ subject: await addUser("creator") }));
+    await play(await asUser(t, await addUser("brand")));
+    await play(await asUser(t, await addUser("creator")));
     await t.run((ctx) =>
       ctx.db.patch("orders", orderId, { status: "cancelled" }),
     );
@@ -573,7 +568,7 @@ describe("revisions", () => {
     const { t, addUser, addOrder, brand, creator } = await setup();
     const orderId = await addOrder({ status: "draft_submitted" });
     const approved = await addOrder({ status: "draft_approved" });
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const { requestChanges } = api.deliveries;
     const args = { orderId, feedback: "Show the bottle" };
 
@@ -683,7 +678,7 @@ describe("payout and download", () => {
     await expect(creator.query(getForDownload, { orderId })).rejects.toThrow(
       "You do not have permission to do that.",
     );
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     await expect(other.query(getForDownload, { orderId })).rejects.toThrow(
       "Order not found.",
     );

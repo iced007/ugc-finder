@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
@@ -30,7 +30,7 @@ async function slotsTaken(ctx: QueryCtx, campaignId: Id<"campaigns">) {
 
 /** The signed-in brand's own campaign, or null. */
 async function getOwnCampaign(ctx: QueryCtx, campaignId: Id<"campaigns">) {
-  const userId = await getAuthUserId<"users">(ctx);
+  const userId = await getAuthUserId(ctx);
 
   if (userId === null) {
     return null;
@@ -288,7 +288,7 @@ export const reject = mutation({
 export const getOffer = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {

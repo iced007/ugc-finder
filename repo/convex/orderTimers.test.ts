@@ -5,13 +5,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import { AUTO_APPROVE_DAYS } from "./lib/config";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -51,8 +46,8 @@ async function setup(productType: "none" | "keep" = "none", price = 1000) {
       shippingAddress: "Mirpur, Dhaka",
     }),
   }));
-  const brand = t.withIdentity({ subject: brandId });
-  const creator = t.withIdentity({ subject: creatorId });
+  const brand = await asUser(t, brandId);
+  const creator = await asUser(t, creatorId);
   const orderId = await brand.mutation(api.orders.create, {
     briefId,
     profileId,

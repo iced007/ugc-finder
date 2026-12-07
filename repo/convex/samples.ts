@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -49,7 +49,7 @@ async function requireOwnSample(ctx: QueryCtx, sampleId: Id<"sampleVideos">) {
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;
@@ -108,7 +108,7 @@ export const getForPlayback = internalQuery({
       .query("creatorProfiles")
       .withIndex("by_user", (q) => q.eq("userId", sample.creatorId))
       .unique();
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
 
     return {

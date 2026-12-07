@@ -81,10 +81,11 @@ export default defineSchema({
     // Verified address, copied from the auth email component.
     email: v.optional(v.string()),
     name: v.optional(v.string()),
-    // Set on Google sign-up. Such accounts have no password, so the email is locked.
-    signedUpWith: v.optional(v.literal("google")),
+    // The linked Clerk user ID, set by the Clerk webhook (convex/clerk.ts).
+    clerkId: v.optional(v.string()),
   })
     .index("by_username", ["username"])
+    .index("by_clerkId", ["clerkId"])
     .index("by_role", ["role"]),
   creatorProfiles: defineTable({
     userId: v.id("users"),

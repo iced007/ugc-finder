@@ -1,9 +1,8 @@
-import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
-import { components, internal } from "./_generated/api";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { mutation, query } from "./_generated/server";
 import { deleteSignIn } from "./lib/accounts";
 import {
   UPLOAD_URL_TTL_SECONDS,
@@ -19,141 +18,19 @@ const USERNAME_PATTERN = new RegExp(
   `^[A-Za-z0-9_]{${USERNAME_MIN_CHARS},${USERNAME_MAX_CHARS}}$`,
 );
 
-/** Creates the application user row for a new username-password account. */
-export const createUser = internalMutation({
-  args: {
-    method: v.object({
-      name: v.literal("usernamePassword"),
-      profile: v.object({}),
-    }),
-  },
-  returns: v.id("users"),
-  handler: async (ctx) => {
-    const userId = await ctx.db.insert("users", {});
-    // The username is not passed in here. It is readable once sign-up commits.
-    await ctx.scheduler.runAfter(0, internal.users.syncUsername, { userId });
-    return userId;
-  },
-});
-
-/** Copies the username from the auth component onto the user row. */
-export const syncUsername = internalMutation({
-  args: { userId: v.id("users") },
-  returns: v.null(),
-  handler: async (ctx, { userId }): Promise<null> => {
-    const user = await ctx.db.get("users", userId);
-
-    if (user === null || user.username !== undefined) {
-      return null;
-    }
-
-    const username = await ctx.runQuery(
-      components.authUsername.public.getUsername,
-      { userId },
-    );
-
-    if (username !== null) {
-      await ctx.db.patch("users", userId, { username });
-    }
-
-    return null;
-  },
-});
-
-/** Creates the application user row for a new email-password account. */
-export const createUserEmail = internalMutation({
-  args: {
-    method: v.object({
-      name: v.literal("emailPassword"),
-      profile: v.object({}),
-    }),
-  },
-  returns: v.id("users"),
-  handler: async (ctx) => {
-    const userId = await ctx.db.insert("users", {});
-    // The address is not verified yet, so onEmailSignIn syncs it again.
-    await ctx.scheduler.runAfter(0, internal.users.syncEmail, { userId });
-    return userId;
-  },
-});
-
-/** Creates the application user row for a new Google account. */
-export const createUserGoogle = internalMutation({
-  args: {
-    method: v.object({
-      name: v.literal("google"),
-      profile: vGoogleProfile,
-    }),
-  },
-  returns: v.id("users"),
-  handler: async (ctx, { method }) => {
-    const { email, emailVerified, name } = method.profile;
-
-    // An unverified address may belong to someone else, so it is not stored.
-    return await ctx.db.insert("users", {
-      email: emailVerified ? email : undefined,
-      name,
-      signedUpWith: "google",
-    });
-  },
-});
-
-/** Runs on each email sign-in. The first one follows email validation. */
-export const onEmailSignIn = internalMutation({
-  args: {
-    method: v.object({
-      name: v.literal("emailPassword"),
-      profile: v.object({}),
-    }),
-    userId: v.id("users"),
-  },
-  returns: v.null(),
-  handler: async (ctx, { userId }): Promise<null> => {
-    // Scheduled so a failed copy cannot reject the sign-in.
-    await ctx.scheduler.runAfter(0, internal.users.syncEmail, { userId });
-    return null;
-  },
-});
-
-/** Copies the verified email from the email component onto the user row. */
-export const syncEmail = internalMutation({
-  args: { userId: v.id("users") },
-  returns: v.null(),
-  handler: async (ctx, { userId }): Promise<null> => {
-    const user = await ctx.db.get("users", userId);
-
-    if (user === null) {
-      return null;
-    }
-
-    const email = await ctx.runQuery(
-      components.authEmail.verifiedEmails.getPrimaryEmail,
-      { userId },
-    );
-
-    if (email !== null && email !== user.email) {
-      await ctx.db.patch("users", userId, { email });
-    }
-
-    return null;
-  },
-});
-
 /**
  * The caller's own email, or `email: null` when the account has none.
- * `managedByGoogle` accounts have no password, so their email cannot change.
  */
 export const myEmail = query({
   args: {},
   returns: v.union(
     v.object({
       email: v.union(v.string(), v.null()),
-      managedByGoogle: v.boolean(),
     }),
     v.null(),
   ),
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;
@@ -165,59 +42,9 @@ export const myEmail = query({
       return null;
     }
 
-    const verified = await ctx.runQuery(
-      components.authEmail.verifiedEmails.getPrimaryEmail,
-      { userId },
-    );
-
     return {
-      email: verified ?? user.email ?? null,
-      managedByGoogle: user.signedUpWith === "google",
+      email: user.email ?? null,
     };
-  },
-});
-
-/**
- * One-time backfill for accounts made before `signedUpWith` existed. Only
- * Google sign-up leaves `users.email` set with no verified email in the email
- * component, so those users are marked. Returns how many were marked.
- */
-export const markGoogleSignups = internalMutation({
-  args: {},
-  returns: v.number(),
-  handler: async (ctx): Promise<number> => {
-    let marked = 0;
-
-    for await (const user of ctx.db.query("users")) {
-      if (user.signedUpWith !== undefined || user.email === undefined) {
-        continue;
-      }
-
-      const verified = await ctx.runQuery(
-        components.authEmail.verifiedEmails.getPrimaryEmail,
-        { userId: user._id },
-      );
-
-      if (verified === null) {
-        await ctx.db.patch("users", user._id, { signedUpWith: "google" });
-        marked += 1;
-      }
-    }
-
-    return marked;
-  },
-});
-
-/** Copies the caller's new email onto their row after they confirm it. */
-export const syncMyEmail = mutation({
-  args: {},
-  returns: v.null(),
-  handler: async (ctx): Promise<null> => {
-    const user = await requireUser(ctx);
-    await ctx.scheduler.runAfter(0, internal.users.syncEmail, {
-      userId: user._id,
-    });
-    return null;
   },
 });
 
@@ -230,7 +57,7 @@ export const isUsernameAvailable = query({
       return false;
     }
 
-    // first(), not unique(): legacy sign-up does not check this column.
+    // first(), not unique(): the index does not enforce uniqueness.
     const owner = await ctx.db
       .query("users")
       .withIndex("by_username", (q) => q.eq("username", username.toLowerCase()))
@@ -272,34 +99,11 @@ export const setUsername = mutation({
   },
 });
 
-/** One-off: fills username for accounts created before the column existed. */
-export const backfillUsernames = internalMutation({
-  args: { cursor: v.optional(v.string()) },
-  returns: v.null(),
-  handler: async (ctx, { cursor }): Promise<null> => {
-    const { page, isDone, continueCursor } = await ctx.db
-      .query("users")
-      .paginate({ numItems: 100, cursor: cursor ?? null });
-
-    for (const { _id: userId } of page) {
-      await ctx.scheduler.runAfter(0, internal.users.syncUsername, { userId });
-    }
-
-    if (!isDone) {
-      await ctx.scheduler.runAfter(0, internal.users.backfillUsernames, {
-        cursor: continueCursor,
-      });
-    }
-
-    return null;
-  },
-});
-
 export const me = query({
   args: {},
   handler: async (ctx) => {
     // The token can outlive its session during sign-out, so check the session.
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;
@@ -330,7 +134,7 @@ export const profileStatus = query({
     v.null(),
   ),
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;

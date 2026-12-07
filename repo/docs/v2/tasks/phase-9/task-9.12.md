@@ -4,7 +4,7 @@
 
 **Depends on:** 9.5 (needs `metaUserId`); 9.1 row V17
 
-**Reads:** task-9.0.md (phase decisions); social-integration.md sections 9 and 13 (Disconnect, "Broken for" rows); section 17 row V17; convex/socialConnections.ts (`disconnect`, for what to delete); convex/lib/socialCrypto.ts; convex/lib/meta.ts; convex/crons.ts; app/api/social/instagram/callback/route.ts (model for a route handler; do not edit); components/landing/Footer.tsx
+**Reads:** task-9.0.md (phase decisions); social-integration.md sections 9 and 13 (Disconnect, "Broken for" rows); section 17 row V17; convex/socialConnections.ts (`disconnect`, for what to delete); convex/lib/socialCrypto.ts; convex/lib/meta.ts; convex/crons.ts; app/api/social/facebook/callback/route.ts (model for a route handler; do not edit); components/landing/Footer.tsx
 
 **Build:**
 - `convex/socialCompliance.ts`:

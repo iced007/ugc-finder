@@ -6,13 +6,8 @@ import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { deleteSignIn } from "./lib/accounts";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// The auth components are not loaded by convex-test, so both are mocked.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 vi.mock("./lib/accounts", async (original) => ({
   ...(await original<typeof import("./lib/accounts")>()),
   deleteSignIn: vi.fn(),
@@ -91,8 +86,8 @@ async function setup(status: Doc<"orders">["status"]) {
     t,
     ...ids,
     count,
-    creator: t.withIdentity({ subject: ids.creatorId }),
-    brand: t.withIdentity({ subject: ids.brandId }),
+    creator: await asUser(t, ids.creatorId),
+    brand: await asUser(t, ids.brandId),
   };
 }
 
@@ -166,10 +161,36 @@ describe("deleteMine", () => {
     );
 
     await expect(
-      s.t.withIdentity({ subject: adminId }).mutation(api.users.deleteMine, {}),
+      (await asUser(s.t, adminId)).mutation(api.users.deleteMine, {}),
     ).rejects.toThrow("You do not have permission to do that.");
     await expect(s.t.mutation(api.users.deleteMine, {})).rejects.toThrow(
       "You must be signed in to do that.",
     );
+  });
+});
+
+describe("deleteSignIn", () => {
+  test("deletes the Clerk user of a linked account", async () => {
+    const accounts =
+      await vi.importActual<typeof import("./lib/accounts")>("./lib/accounts");
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("CLERK_SECRET_KEY", "test-secret");
+    vi.useFakeTimers();
+    const t = convexTest(schema, modules);
+    const userId = await t.run((ctx) =>
+      ctx.db.insert("users", { clerkId: "user_123" }),
+    );
+
+    await t.run((ctx) => accounts.deleteSignIn(ctx, userId));
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.clerk.com/v1/users/user_123",
+      { method: "DELETE", headers: { Authorization: "Bearer test-secret" } },
+    );
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 });

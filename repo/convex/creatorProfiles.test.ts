@@ -1,17 +1,11 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api } from "./_generated/api";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth runs as a component that convex-test does not load, so the user
-// lookup is mocked: the identity's subject (set by withIdentity) is the user ID.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 // Includes _generated (convex-test uses it to find the functions root).
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
@@ -30,7 +24,7 @@ describe("creatorProfiles", () => {
     );
 
     await expect(
-      t.withIdentity({ subject: userId }).mutation(api.creatorProfiles.upsertMine, {
+      (await asUser(t, userId)).mutation(api.creatorProfiles.upsertMine, {
         displayName: "Test Brand",
         bio: "Not a creator.",
         categories: ["food"],
@@ -61,7 +55,7 @@ describe("creatorProfiles", () => {
     const userId = await t.run((ctx) =>
       ctx.db.insert("users", { role: "creator" }),
     );
-    return { t, userId, creator: t.withIdentity({ subject: userId }) };
+    return { t, userId, creator: await asUser(t, userId) };
   }
 
   test.each([
@@ -127,7 +121,7 @@ describe("creatorProfiles", () => {
     const userId = await t.run((ctx) =>
       ctx.db.insert("users", { role: "creator" }),
     );
-    const creator = t.withIdentity({ subject: userId });
+    const creator = await asUser(t, userId);
 
     await creator.mutation(api.creatorProfiles.upsertMine, {
       ...profileArgs,
@@ -155,8 +149,7 @@ describe("creatorProfiles", () => {
       return id;
     });
 
-    const profile = await t
-      .withIdentity({ subject: userId })
+    const profile = await (await asUser(t, userId))
       .query(api.creatorProfiles.getMine, {});
     expect(profile?.preferredPayModel).toBe("either");
 
@@ -171,7 +164,7 @@ describe("creatorProfiles", () => {
     );
 
     await expect(
-      t.withIdentity({ subject: userId }).mutation(api.creatorProfiles.upsertMine, {
+      (await asUser(t, userId)).mutation(api.creatorProfiles.upsertMine, {
         ...profileArgs,
         // @ts-expect-error testing a value the validator must reject
         preferredPayModel: "per_like",

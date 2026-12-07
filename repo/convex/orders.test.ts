@@ -8,13 +8,8 @@ import { ACCEPT_WINDOW_HOURS, DRAFT_DAYS_DEFAULT } from "./lib/config";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -52,8 +47,8 @@ async function setup() {
   return {
     t,
     addUser,
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
     args: { briefId, profileId, orderType: "post_on_page" as const },
   };
 }
@@ -81,7 +76,7 @@ describe("orders", () => {
 
   test("create rejects callers, creators and repeats it should", async () => {
     const { t, addUser, brand, creator, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
 
     await expect(creator.mutation(api.orders.create, args)).rejects.toThrow(
       "You do not have permission to do that.",
@@ -107,7 +102,7 @@ describe("orders", () => {
 
   test("listForBrief returns null to anyone who may not read", async () => {
     const { t, addUser, brand, creator, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const query = { briefId: args.briefId };
 
     for (const caller of [t, creator, other]) {
@@ -120,7 +115,7 @@ describe("orders", () => {
 
   test("a creator lists only their orders, with the brief and brand", async () => {
     const { t, addUser, brand, creator, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("creator") });
+    const other = await asUser(t, await addUser("creator"));
     const orderId = await brand.mutation(api.orders.create, args);
 
     await t.run(async (ctx) => {
@@ -215,7 +210,7 @@ describe("orders", () => {
 
   test("pay and cancel reject repeats, other brands and creators", async () => {
     const { t, addUser, brand, creator, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const orderId = await brand.mutation(api.orders.create, args);
 
     await expect(other.mutation(api.orders.pay, { orderId })).rejects.toThrow(
@@ -244,7 +239,7 @@ describe("orders", () => {
 
   test("the brand cancels an unpaid order", async () => {
     const { t, addUser, brand, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const orderId = await brand.mutation(api.orders.create, args);
 
     await expect(
@@ -258,7 +253,7 @@ describe("orders", () => {
 
   test("getMine shows the order to its brand and creator only", async () => {
     const { t, addUser, brand, creator, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const orderId = await brand.mutation(api.orders.create, args);
 
     const forBrand = await brand.query(api.orders.getMine, { orderId });
@@ -378,7 +373,7 @@ describe("orders", () => {
 
   test("accept and decline reject other callers, unpaid and late orders", async () => {
     const { t, addUser, brand, creator, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("creator") });
+    const other = await asUser(t, await addUser("creator"));
     const orderId = await brand.mutation(api.orders.create, args);
 
     for (const fn of [api.orders.accept, api.orders.decline]) {
@@ -438,7 +433,7 @@ describe("orders", () => {
 
   test("getTimeline shows the refund and hides orders from others", async () => {
     const { t, addUser, brand, creator, args } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const orderId = await brand.mutation(api.orders.create, args);
     await brand.mutation(api.orders.pay, { orderId });
     await creator.mutation(api.orders.decline, { orderId });

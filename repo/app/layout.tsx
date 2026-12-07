@@ -1,10 +1,11 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Hind_Siliguri, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { Suspense } from "react";
+import { ConvexClerkProvider } from "@/components/providers/ConvexClerkProvider";
 import { Logo } from "@/components/ui/Logo";
 import { APP_NAME } from "@/lib/config";
-import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -63,9 +64,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           }
         >
-          <ConvexAuthNextjsServerProvider>
-            {children}
-          </ConvexAuthNextjsServerProvider>
+          <ClerkProvider>
+            <ConvexClerkProvider>{children}</ConvexClerkProvider>
+          </ClerkProvider>
         </Suspense>
       </body>
     </html>

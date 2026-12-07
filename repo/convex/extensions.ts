@@ -2,7 +2,7 @@
 // step's due time, never the status, so it is written here and not in the
 // order machine; both timers recheck their time before acting.
 
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -57,7 +57,7 @@ async function openRequest(ctx: QueryCtx, order: Doc<"orders">) {
 export const getOpen = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {
