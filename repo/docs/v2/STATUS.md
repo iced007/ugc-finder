@@ -178,6 +178,13 @@ Specs: `docs/v2/tasks/brand-jora.md`; the brand decisions are at the top of that
 - [x] J.12b Admin: reviews, disputes and reports — StatusChip/Money/Button, danger confirmations
 - [x] J.13 Hero headline in Octopia Neue — next/font/local font-hero, accent-ink second line, eyebrow removed, brand.md Display row
 
+## Motion: buttons and interface
+
+Specs: `docs/v2/tasks/motion-01.md`; the decisions are at the top of that file. Run M.0, then M.1. M.2 to M.5 (cards, menus and panels, lists, success feedback) get specs after M.1.
+
+- [x] M.0 Motion rules in the brand guide — playful buttons, 200ms soft easing, hover-only media query, reduced motion, button variants
+- [x] M.1 Button motion, focus ring, loading and danger — lift and press, arrow swap on hero and header, growing focus ring, loading and danger variants
+
 ## Landing page: chats and how it works
 
 Specs: `docs/v2/tasks/landing-01.md`. Run in order.

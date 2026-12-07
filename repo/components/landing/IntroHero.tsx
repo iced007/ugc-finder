@@ -431,6 +431,7 @@ function FindCreators({ className = "" }: { className?: string }) {
       className={cx("min-h-[max(48px,calc(49px/var(--s,1)))]!", className)}
       href="/signup"
       size="lg"
+      arrow
     >
       Find creators
     </Button>

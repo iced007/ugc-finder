@@ -39,6 +39,14 @@
   --radius-card: 16px;
   --shadow-card:
     0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12);
+  --shadow-lift: 0 6px 16px -8px rgb(37 41 37 / 0.35);
+
+  /* Motion: rules in docs/v2/brand.md (Shape, spacing and depth). */
+  --ease-soft: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-quick: cubic-bezier(0.33, 1, 0.68, 1);
+  --duration-quick: 130ms;
+  --duration-base: 200ms;
+  --duration-glide: 380ms;
 }
 
 @layer base {
@@ -70,7 +78,17 @@
 
   :focus-visible {
     outline: 2px solid var(--color-accent-ink);
-    outline-offset: 2px;
+    outline-offset: 3px;
+    animation: focus-grow 120ms var(--ease-soft);
+  }
+}
+
+/* The keyboard focus ring grows out from the element. A keyframe rather than a
+   transition, so it never replaces an element's own transition list. */
+@keyframes focus-grow {
+  from {
+    outline-color: transparent;
+    outline-offset: 0;
   }
 }
 

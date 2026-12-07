@@ -47,7 +47,10 @@ Rules:
 
 - Cream (`canvas`, `sand`) carries the marketing site. White (`card`) carries dashboards and anything you fill in or act on.
 - One primary (forest) button per view area. Secondary actions are white with a `line` border.
-- Focus: a 2px `accent-ink` outline with a 2px offset on every focusable element.
+- Button variants: `primary` (forest, the one main action), `secondary` (white with a `line` border), `ghost` (text only, `primary-soft` on hover, for low-priority actions such as Back or Show more) and `danger` (`danger` fill, white text, for cancel, delete, decline and dispute).
+- A button that saves or sends shows `loading` while it works: the label hides but keeps its width, a spinner in the text colour takes its place, and the button is busy and cannot be pressed again.
+- An arrow is only for a primary call to action that takes the user somewhere new (landing page, header), never for a form submit.
+- Focus: a 2px `accent-ink` outline on every focusable element, for keyboard focus only (`:focus-visible`). It grows from a 0 to a 3px offset in 120ms.
 - No gradients, glassmorphism or extra colours without a written reason in this file.
 
 ### Status tones
@@ -88,11 +91,14 @@ Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` 
 
 - **Radius:** `--radius-control` 10px (buttons, fields), `--radius-card` 16px (cards, panels, dialogs). Pills (`rounded-full`) for status chips only.
 - **Spacing:** Tailwind's 4px scale. Page gutter 20px on phones, 32px from 640px; content max width 1152px; sections 64px top and bottom on phones, 96px from 640px; card padding 16px on phones, 24px from 640px.
-- **Shadow:** one, `--shadow-card: 0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12)`, for white cards raised on cream. Dashboards use `line` borders instead.
+- **Shadow:** two. `--shadow-card: 0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12)`, for white cards raised on cream; dashboards use `line` borders instead. `--shadow-lift: 0 6px 16px -8px rgb(37 41 37 / 0.35)`, only under a hovered button.
 - **Tap targets:** at least 44px; primary calls to action 48px. Usable at 360px with no horizontal scroll.
-- **Motion:** hover is a colour change; no scroll or entrance animations. Under `prefers-reduced-motion` everything rests.
+- **Motion feel:** subtle and quick. Hover and press take 200ms, and the arrow swap takes 380ms, eased with `cubic-bezier(.25,1,.5,1)` (fast start, soft settle). Animate only `transform`, `opacity`, colours and `box-shadow`, never size or position, so it stays smooth on slow phones.
+- **Buttons move:** on hover a button lifts 1px with `--shadow-lift`; on press it settles and shrinks to 98% (80ms). Ghost and disabled buttons never lift. A primary call to action with an arrow swaps it on hover: the arrow on the right slips away (130ms), the label glides 24px right (380ms, starting 70ms in) and a new arrow arrives on the left (380ms, starting 110ms in); leaving reverses it. These delays keep label and arrow apart on every frame. The focus ring grows out in 120ms (see Rules under Colour).
+- **Where motion happens:** hover effects only on devices that can hover (`@media (hover: hover)`), so a tap never leaves a button stuck; press feedback everywhere. Nothing animates on scroll except the two exceptions below.
+- **Reduced motion:** under `prefers-reduced-motion` everything rests: nothing moves, the arrow stays on the right, and a loading spinner shows as a still ring next to `aria-busy`.
 - **One exception, the landing intro** (`components/landing/IntroHero.tsx`): the record dot blinks, the camera pushes into it, the dot opens into a map of Bangladesh, brands post gigs and creators reply in speech bubbles, then it settles into the hero (map on the right, headline on the left, a scroll cue). About 13 seconds, once per browser session, with a "Skip intro" button. Skipping, a repeat visit and `prefers-reduced-motion` all show the final frame straight away.
-- **Second exception, "How it works" on the landing page** (`components/landing/HowStory.tsx`): from 1024px the picture changes with the reader's scroll, with a 0.3 second opacity fade and nothing else. It never takes over or slows the scroll. Smaller or short screens and `prefers-reduced-motion` show still cards. Nothing else on the site animates in.
+- **Second exception, "How it works" on the landing page** (`components/landing/HowStory.tsx`): from 1024px the picture changes with the reader's scroll, with a 0.3 second opacity fade and nothing else. It never takes over or slows the scroll. Smaller or short screens and `prefers-reduced-motion` show still cards. Nothing else animates in on scroll.
 
 ## Logo
 

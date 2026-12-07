@@ -54,7 +54,9 @@ export function Header() {
           <Button href={account.href} variant="ghost">
             {account.label}
           </Button>
-          <Button href="/signup">Get started</Button>
+          <Button href="/signup" arrow>
+            Get started
+          </Button>
         </div>
 
         <button
