@@ -171,7 +171,7 @@ export function DashboardBottomNav({ role }: { role: Role }) {
       {open ? (
         <div
           aria-label="More"
-          className="border-line bg-paper fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col gap-1 rounded-(--radius-card) border p-3 outline-none"
+          className="pop-up border-line bg-paper fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col gap-1 rounded-(--radius-card) border p-3 outline-none"
           id="dashboard-more"
           ref={panelRef}
           role="dialog"

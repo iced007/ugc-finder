@@ -114,7 +114,7 @@ export function NotificationBell({ role }: { role: "brand" | "creator" }) {
       {open ? (
         <div
           aria-label="Notifications"
-          className="border-line bg-paper fixed inset-x-4 top-16 z-50 max-h-[70vh] overflow-y-auto rounded-(--radius-control) border shadow-lg outline-none sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
+          className="pop-down border-line bg-paper fixed inset-x-4 top-16 z-50 max-h-[70vh] overflow-y-auto rounded-(--radius-control) border shadow-lg outline-none sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
           id="notification-panel"
           ref={panelRef}
           role="dialog"

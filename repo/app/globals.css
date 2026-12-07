@@ -85,6 +85,77 @@
   }
 }
 
+/* Panels and dialogs fade in from the control that opened them (motion-01.md
+   M.3). The reduced-motion rule below cuts these to an instant change. */
+@utility pop-down {
+  transform-origin: top right;
+  transition-property: opacity, translate, scale;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-soft);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.98;
+  }
+}
+
+@utility pop-up {
+  transform-origin: bottom right;
+  transition-property: opacity, translate, scale;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-soft);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+  }
+}
+
+/* Native <dialog>: opens slow and soft, closes with a quick fade. */
+@utility dialog-motion {
+  opacity: 0;
+  translate: 0 6px;
+  scale: 0.98;
+  transition-property: opacity, translate, scale, display, overlay;
+  transition-behavior: allow-discrete;
+  transition-duration: var(--duration-quick);
+  transition-timing-function: var(--ease-quick);
+
+  &[open] {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-soft);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.96;
+    }
+  }
+
+  &::backdrop {
+    background-color: rgb(0 0 0 / 0);
+    transition-property: background-color, display, overlay;
+    transition-behavior: allow-discrete;
+    transition-duration: var(--duration-quick);
+    transition-timing-function: var(--ease-quick);
+  }
+
+  &[open]::backdrop {
+    background-color: rgb(0 0 0 / 0.5);
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-soft);
+
+    @starting-style {
+      background-color: rgb(0 0 0 / 0);
+    }
+  }
+}
+
 /* The keyboard focus ring grows out from the element. A keyframe rather than a
    transition, so it never replaces an element's own transition list. */
 @keyframes focus-grow {

@@ -444,7 +444,7 @@ function DisputeReminder({
   return (
     <dialog
       aria-labelledby="dispute-reminder"
-      className="border-line bg-card text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius-card) border backdrop:bg-black/50"
+      className="border-line bg-card text-ink dialog-motion m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius-card) border"
       // A tap on the backdrop closes it, like the Escape key.
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();

@@ -93,3 +93,38 @@ Owner approved the mockup on 2026-12-08: rise 2px, deeper shadow and a slightly 
 
 **STATUS line:** `M.2 Linked cards rise on hover — creator directory cards lift 2px with a deeper shadow; plain cards stay still`
 **Out of scope:** photo zoom, cards that are not links, menus, lists, success feedback.
+
+## M.3 Panels, the More menu and dialogs fade in
+
+**Goal:** the notification panel, the phone "More" menu and the two dialogs fade and slide a few pixels in when they open, so they read as coming from the control that opened them.
+
+Owner approved the mockup on 2026-12-08:
+- Opening: fade in over 200ms with `--ease-soft`. The notification panel drops 6px and grows from 98% from its top-right corner; the "More" menu rises 8px and grows from 98% from its bottom-right corner; a dialog rises 8px and grows from 96% while its backdrop fades to `black/50`.
+- Closing: a quicker 130ms fade with `--ease-quick` where the element stays in the page. The two dialogs stay in the page, so they fade out. The bell panel and "More" menu are removed from the page when they close, so they close instantly; keeping them in the page only for the fade is not worth the change.
+- Reduced motion: the global rule in `app/globals.css` cuts every transition to 0.01ms, so they simply appear.
+
+**Reads:** this file's decisions, components/dashboard/NotificationBell.tsx lines 110 to 125, components/dashboard/DashboardNav.tsx lines 165 to 185, components/orders/DeliveryPanel.tsx lines 430 to 450, components/account/DeleteProfile.tsx lines 65 to 80, app/globals.css (`@theme static` motion tokens and the reduced-motion block)
+
+**Build:**
+- `app/globals.css`: three utilities, after the `@layer base` block:
+  - `@utility pop-down`: `transform-origin: top right; transition: opacity, translate, scale` over `--duration-base` with `--ease-soft`; inside `@starting-style`: `opacity: 0; translate: 0 -6px; scale: 0.98`.
+  - `@utility pop-up`: the same with `transform-origin: bottom right` and a starting `translate: 0 8px`.
+  - `@utility dialog-motion`: closed state `opacity: 0; translate: 0 6px; scale: 0.98`, transitions on `opacity, translate, scale, display, overlay` over `--duration-quick` with `--ease-quick` and `transition-behavior: allow-discrete`; `&[open]` `opacity: 1; translate: 0 0; scale: 1` over `--duration-base` with `--ease-soft`, starting in `@starting-style` at `opacity: 0; translate: 0 8px; scale: 0.96`; `&::backdrop` fades its background from transparent to `rgb(0 0 0 / 0.5)` the same way (open slow, close quick).
+- `NotificationBell.tsx`: add `pop-down` to the panel's `className`. `DashboardNav.tsx`: add `pop-up` to the "More" panel's `className`. Nothing else in either file.
+- `DeliveryPanel.tsx` and `DeleteProfile.tsx`: add `dialog-motion` to each `<dialog>` and replace `backdrop:bg-black/50` with nothing (the utility owns the backdrop). Nothing else in either file.
+
+**Files:** app/globals.css, components/dashboard/NotificationBell.tsx, components/dashboard/DashboardNav.tsx, components/orders/DeliveryPanel.tsx, components/account/DeleteProfile.tsx, docs/v2/STATUS.md
+**Data:** none · **Config:** none · **Allowed new dependencies:** none (CSS only)
+**Manual steps:** none
+**Stop and ask if:** Tailwind rejects `@starting-style` or `&::backdrop` inside `@utility`; a panel's existing classes already set `transition`, `transform-origin` or `opacity`; a dialog closes before its fade can play in a way that leaves it blocking the page.
+
+**Acceptance:**
+- Opening the bell panel on a dashboard (desktop and 360px) fades it in and drops it slightly from the bell; closing it is instant.
+- On a phone-width dashboard, "More" rises from the bar as it fades in; closing is instant.
+- The delete-profile dialog on the account page fades in with its backdrop and rises slightly; Cancel and Escape fade it out quickly; afterwards the page is usable (nothing invisible left blocking clicks).
+- The dispute reminder dialog in `DeliveryPanel` fades in the same way.
+- With reduced motion on (DevTools rendering emulation), all four appear and disappear without moving.
+- `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `M.3 Panels, the More menu and dialogs fade in — bell panel drops in, More rises from the bar, dialogs rise with a fading backdrop and fade out`
+**Out of scope:** close fades for the bell panel and "More" menu, other overlays, lists, success feedback.

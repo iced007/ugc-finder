@@ -69,7 +69,7 @@ export function DeleteProfile() {
 
       <dialog
         aria-labelledby="delete-profile-title"
-        className="border-line bg-card text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius-card) border backdrop:bg-black/50"
+        className="border-line bg-card text-ink dialog-motion m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius-card) border"
         onCancel={(event) => {
           if (pending) event.preventDefault();
         }}
