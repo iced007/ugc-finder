@@ -122,7 +122,7 @@ function sslcommerzHandler(route: SslcommerzRoute) {
 
     return seeOther(
       orderId === null
-        ? `${siteUrl}/brand/orders`
+        ? `${siteUrl}/brand`
         : `${siteUrl}/brand/orders/${orderId}?payment=${BROWSER_RESULT[route]}`,
     );
   });

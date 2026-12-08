@@ -7,7 +7,7 @@ Goal of the phase: the brand's checkout (`awaiting_payment` to `paid_in_escrow`)
 Decisions behind this phase (read once; each spec repeats what it needs):
 
 - **Docs.** SSLCommerz v4 API reference: https://sandbox-gw.sslcommerz.com/docs (the old developer.sslcommerz.com/doc/v4 link redirects). Follow it for parameter names. If it disagrees with this file, stop and ask.
-- **Sandbox only.** The code holds only the sandbox host `https://sandbox.sslcommerz.com`. The live host (`securepay.sslcommerz.com`) is not written anywhere until Stage B (tech-stack.md section 8) and the legal check. No sandbox/live switch.
+- **Sandbox only.** The code holds only the sandbox host `https://sandbox-gw.sslcommerz.com` (stores made in the sandbox-gw merchant panel are not known to the older `sandbox.sslcommerz.com` host; found 2026-12-09). The live host (`securepay.sslcommerz.com`) is not written anywhere until Stage B (tech-stack.md section 8) and the legal check. No sandbox/live switch.
 - **No SDK.** Plain `fetch` from Convex actions and HTTP actions. No new dependency.
 - **Endpoints used.**
   - Start a session: `POST /gwprocess/v4/api.php` (form-encoded). Response JSON `status` `SUCCESS` and `GatewayPageURL`, the page the brand is sent to.
@@ -68,7 +68,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 **Stop and ask if:** the session API needs a parameter not listed in the decisions.
 
 **Acceptance:**
-- From the Convex dashboard's function runner, signed in as the owner's brand (owner runs it), `startCheckout` on an `awaiting_payment` order returns a `sandbox.sslcommerz.com` URL that opens the sandbox payment page, and a `pending` row appears in `payments`.
+- From the Convex dashboard's function runner, signed in as the owner's brand (owner runs it), `startCheckout` on an `awaiting_payment` order returns a `sandbox-gw.sslcommerz.com` URL that opens the sandbox payment page, and a `pending` row appears in `payments`.
 - `startCheckout` on another brand's order, or a paid order, throws.
 - `npm run typecheck`, `npm run lint`, `npm test` pass.
 
@@ -111,7 +111,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 - convex/http.ts: `POST /sslcommerz/ipn`, `/sslcommerz/success`, `/sslcommerz/fail`, `/sslcommerz/cancel`. Read the form body (`tran_id`, `val_id`, `status`).
 - `ipn` and `success`: when `val_id` is present, run `payments.confirm`. `ipn` answers `200` text always (log failures, never echo secrets). `success` answers `303` to `SITE_URL/brand/orders/<orderId>?payment=success`.
 - `fail` and `cancel`: `payments.markClosed`, then `303` with `payment=failed` or `payment=cancelled`.
-- An unknown `tran_id` answers `303` to `SITE_URL/brand/orders` (browser routes) or `200` (IPN) and changes nothing. An internal query `orderIdForTran` gives the redirect target.
+- An unknown `tran_id` answers `303` to `SITE_URL/brand` (browser routes; there is no `/brand/orders` list page) or `200` (IPN) and changes nothing. An internal query `orderIdForTran` gives the redirect target.
 
 **Files:** convex/http.ts, convex/payments.ts, docs/v2/STATUS.md
 **Data:** `payments` (read and through P.2 functions) · **Config:** none · **Allowed new dependencies:** none

@@ -19,7 +19,7 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Tests | Vitest + convex-test | ^4.1.12 / ^0.0.75 | `npm test`; `edge-runtime` environment (`@edge-runtime/vm`). Vitest 5 needs `@types/node` 22+ |
 | Video storage | Cloudflare R2 | planned (Phase 2) | Private bucket, presigned URLs via `aws4fetch` |
 | Social APIs | Meta Graph API v27.0 (Facebook Login for Business for Instagram and Pages) | planned (Phase 9) | `fetch` only; see social-integration.md |
-| Payments | SSLCommerz **sandbox** hosted payment page, v4 API | planned (P.1 to P.4) | Brand checkout (the escrow hold) only. Host `https://sandbox.sslcommerz.com`, no live host, no sandbox/live switch. Plain `fetch` from Convex actions and HTTP actions, no SDK. Credentials `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in Convex env only. Everything after the hold stays the simulated ledger. Plan: `docs/v2/tasks/payments-sslcommerz.md` |
+| Payments | SSLCommerz **sandbox** hosted payment page, v4 API | planned (P.1 to P.4) | Brand checkout (the escrow hold) only. Host `https://sandbox-gw.sslcommerz.com`, no live host, no sandbox/live switch. Plain `fetch` from Convex actions and HTTP actions, no SDK. Credentials `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in Convex env only. Everything after the hold stays the simulated ledger. Plan: `docs/v2/tasks/payments-sslcommerz.md` |
 | Hosting | Netlify (frontend), Convex cloud (backend) | | `netlify.toml` runs `npx convex deploy --cmd 'npm run build'` |
 
 Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), live payment processing (checkout uses the SSLCommerz sandbox only).

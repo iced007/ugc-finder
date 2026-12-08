@@ -4,7 +4,7 @@ import { ConvexError } from "convex/values";
  * SSLCommerz v4 sandbox only (docs/v2/tasks/payments-sslcommerz.md). The live
  * host is not written anywhere until Stage B; there is no sandbox/live switch.
  */
-export const SSLCOMMERZ_HOST = "https://sandbox.sslcommerz.com";
+export const SSLCOMMERZ_HOST = "https://sandbox-gw.sslcommerz.com";
 
 // Brand profiles have no address yet, so every session sends these.
 export const CUSTOMER_ADDRESS = "Dhaka";
