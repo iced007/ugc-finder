@@ -8,6 +8,17 @@ import { clerkAppearance } from "@/components/auth/clerkAppearance";
 import { Button } from "@/components/ui/Button";
 import { api } from "@/convex/_generated/api";
 
+// Clerk's account window, without the sign-in card's 25rem width limit.
+const { border, borderRadius, boxShadow } = clerkAppearance.elements.cardBox;
+const accountAppearance = {
+  ...clerkAppearance,
+  elements: {
+    ...clerkAppearance.elements,
+    rootBox: {},
+    cardBox: { border, borderRadius, boxShadow },
+  },
+};
+
 /** Shown only once we know the signed-in account has no email. */
 export function EmailWarning({ href }: { href: string }) {
   const account = useQuery(api.users.myEmail);
@@ -57,7 +68,7 @@ export function EmailSettings() {
         )}
       </p>
       <Button
-        onClick={() => openUserProfile({ appearance: clerkAppearance })}
+        onClick={() => openUserProfile({ appearance: accountAppearance })}
         type="button"
       >
         Change email or password
