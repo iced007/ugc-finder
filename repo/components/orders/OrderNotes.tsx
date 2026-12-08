@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { buttonClass } from "@/components/ui/Button";
+import { LoadingState } from "@/components/ui/States";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
@@ -116,6 +117,20 @@ function MessageList({ notes, updates }: { notes: Note[]; updates: Update[] }) {
     if (element) element.scrollTop = element.scrollHeight;
   }, [notes.length, updates.length]);
 
+  // A hidden tab has no height, so scroll again when the chat is shown.
+  useEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    let wasHidden = element.clientHeight === 0;
+    const observer = new ResizeObserver(() => {
+      const hidden = element.clientHeight === 0;
+      if (wasHidden && !hidden) element.scrollTop = element.scrollHeight;
+      wasHidden = hidden;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   // A stable sort, so changes made in the same instant keep their order.
   const entries = [
     ...updates.map((update) => ({ ...update, note: null })),
@@ -125,7 +140,7 @@ function MessageList({ notes, updates }: { notes: Note[]; updates: Update[] }) {
   return (
     <div
       aria-label="Messages"
-      className="border-line bg-canvas/40 h-80 space-y-3 overflow-y-auto rounded-2xl border p-3"
+      className="border-line bg-canvas/40 max-h-80 min-h-24 space-y-3 overflow-y-auto rounded-2xl border p-3"
       ref={list}
       role="log"
       tabIndex={0}
@@ -172,6 +187,18 @@ function MessageList({ notes, updates }: { notes: Note[]; updates: Update[] }) {
   );
 }
 
+/** Messages from the other side since the viewer's last one, for the Messages tab. */
+export function useNewMessageCount(orderId: Id<"orders"> | null) {
+  const data = useQuery(
+    api.messages.listForOrder,
+    orderId === null ? "skip" : { orderId },
+  );
+  if (!data) return 0;
+  const notes = [...data.notes].sort((x, y) => x.createdAt - y.createdAt);
+  const lastMine = notes.findLastIndex((note) => note.fromMe);
+  return notes.slice(lastMine + 1).filter((note) => !note.fromMe).length;
+}
+
 /** The chat between an order's brand and creator, updated live. */
 export function OrderNotes({
   orderId,
@@ -183,7 +210,10 @@ export function OrderNotes({
   const data = useQuery(api.messages.listForOrder, { orderId });
   const timeline = useQuery(api.orders.getTimeline, { orderId });
 
-  if (!data) {
+  if (data === undefined) {
+    return <LoadingState label="Loading chat…" />;
+  }
+  if (data === null) {
     return null;
   }
 
@@ -203,7 +233,7 @@ export function OrderNotes({
     : [];
 
   return (
-    <section className="border-line bg-card space-y-3 rounded-(--radius-card) border p-5 text-sm sm:p-8">
+    <section className="border-line bg-card space-y-3 rounded-(--radius-card) border p-4 text-sm sm:p-5">
       <div>
         <h2 className="text-ink text-base font-semibold">
           Chat with the {viewer === "brand" ? "creator" : "brand"}

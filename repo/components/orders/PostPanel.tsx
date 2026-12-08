@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import { buttonClass } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
+import { LoadingState } from "@/components/ui/States";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
@@ -564,6 +565,9 @@ export function PostPanel({
     !reviewing &&
     (status === "posted" || (status === "live_period" && !ended));
 
+  if (data === undefined) {
+    return <LoadingState label="Loading post…" />;
+  }
   if (!post && !toSubmit) {
     return null;
   }

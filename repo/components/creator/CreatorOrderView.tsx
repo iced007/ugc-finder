@@ -4,7 +4,8 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
-import { OrderNotes } from "@/components/orders/OrderNotes";
+import { OrderNotes, useNewMessageCount } from "@/components/orders/OrderNotes";
+import { OrderTabs } from "@/components/orders/OrderTabs";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { PostPanel } from "@/components/orders/PostPanel";
 import { ShipmentPanel } from "@/components/orders/ShipmentPanel";
@@ -265,6 +266,9 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
 
   // Next.js keeps hidden pages mounted, so don't come back to a pending button.
   useLayoutEffect(() => () => setBusy(null), []);
+  const newMessages = useNewMessageCount(
+    order && order.status !== "draft" ? (order._id as Id<"orders">) : null,
+  );
 
   if (order === undefined) {
     return <p className="text-ink-soft mt-6 text-sm">Loading…</p>;
@@ -310,20 +314,91 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
     statusLine = "You declined this order";
   }
 
-  return (
-    <div className="mt-6 space-y-4">
+  // A campaign offer is the next step until accepted, then part of the details.
+  const offerCard = offer ? (
+    <section className={`${cardClass} [overflow-wrap:anywhere]`}>
+      <h2 className="text-ink text-base font-semibold">
+        Campaign offer: {offer.campaignTitle}
+      </h2>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-ink-soft">Pay model</dt>
+        <dd>{PAY_MODEL_LABELS[offer.payModel]}</dd>
+        <dt className="text-ink-soft">Pay days</dt>
+        <dd>{offer.terms.payDays}</dd>
+        {offer.terms.fixedPrice !== undefined && (
+          <>
+            <dt className="text-ink-soft">Fixed price</dt>
+            <dd>
+              <Money amount={offer.terms.fixedPrice} />
+            </dd>
+          </>
+        )}
+        {offer.terms.bonus !== undefined && (
+          <>
+            <dt className="text-ink-soft">Bonus</dt>
+            <dd>
+              <Money amount={offer.terms.bonus} />
+            </dd>
+          </>
+        )}
+        {offer.terms.maxPrice !== undefined && (
+          <>
+            <dt className="text-ink-soft">Max price</dt>
+            <dd>
+              <Money amount={offer.terms.maxPrice} />
+            </dd>
+          </>
+        )}
+        {offer.terms.ratePer1k !== undefined && (
+          <>
+            <dt className="text-ink-soft">Per 1,000 views</dt>
+            <dd>
+              <Money amount={offer.terms.ratePer1k} />
+            </dd>
+          </>
+        )}
+        {offer.terms.viewTarget !== undefined && (
+          <>
+            <dt className="text-ink-soft">View target</dt>
+            <dd>{offer.terms.viewTarget.toLocaleString("en-GB")} views</dd>
+          </>
+        )}
+        <dt className="text-ink-soft">Maximum earning</dt>
+        <dd>
+          <Money amount={offer.maxEarning} /> before the platform fee
+        </dd>
+      </dl>
+      <p className="bg-pending-soft text-pending mt-3 rounded-(--radius-control) p-3 text-sm">
+        {CAMPAIGN_CREATOR_TERMS}
+      </p>
+    </section>
+  ) : null;
+  const offerIsStep = order.status === "paid_in_escrow";
+
+  const summary = (
+    <section className={`${cardClass} [overflow-wrap:anywhere]`}>
+      <div className="flex items-center gap-3">
+        <BrandLogo name={order.businessName} orderId={order._id} />
+        <p className="text-ink-soft text-sm">{order.businessName}</p>
+      </div>
+      <h2 className="text-ink mt-2 text-lg font-semibold">{order.title}</h2>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <StatusChip tone={STATUS_TONES[order.status]}>{statusLine}</StatusChip>
+        <span className="text-ink">
+          You receive{" "}
+          <span className="font-semibold">
+            <Money amount={order.price - order.platformFee} />
+          </span>
+        </span>
+      </div>
+    </section>
+  );
+
+  const details = (
+    <>
+      {!offerIsStep && offerCard}
       <section className={`${cardClass} [overflow-wrap:anywhere]`}>
-        <div className="flex items-center gap-3">
-          <BrandLogo name={order.businessName} orderId={order._id} />
-          <p className="text-ink-soft text-sm">{order.businessName}</p>
-        </div>
-        <h2 className="text-ink mt-2 text-lg font-semibold">{order.title}</h2>
-        <div className="mt-2">
-          <StatusChip tone={STATUS_TONES[order.status]}>
-            {statusLine}
-          </StatusChip>
-        </div>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-ink-soft">Order type</dt>
           <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
           <dt className="text-ink-soft">You receive</dt>
@@ -365,68 +440,13 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
           )}
         </div>
       </section>
+    </>
+  );
 
-      <OrderTimeline orderId={orderId} status={order.status} />
-      {order.status !== "draft" && <OrderNotes orderId={id} viewer="creator" />}
-
-      {offer && (
-        <section className={`${cardClass} [overflow-wrap:anywhere]`}>
-          <h2 className="text-ink text-base font-semibold">
-            Campaign offer: {offer.campaignTitle}
-          </h2>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-ink-soft">Pay model</dt>
-            <dd>{PAY_MODEL_LABELS[offer.payModel]}</dd>
-            <dt className="text-ink-soft">Pay days</dt>
-            <dd>{offer.terms.payDays}</dd>
-            {offer.terms.fixedPrice !== undefined && (
-              <>
-                <dt className="text-ink-soft">Fixed price</dt>
-                <dd>
-                  <Money amount={offer.terms.fixedPrice} />
-                </dd>
-              </>
-            )}
-            {offer.terms.bonus !== undefined && (
-              <>
-                <dt className="text-ink-soft">Bonus</dt>
-                <dd>
-                  <Money amount={offer.terms.bonus} />
-                </dd>
-              </>
-            )}
-            {offer.terms.maxPrice !== undefined && (
-              <>
-                <dt className="text-ink-soft">Max price</dt>
-                <dd>
-                  <Money amount={offer.terms.maxPrice} />
-                </dd>
-              </>
-            )}
-            {offer.terms.ratePer1k !== undefined && (
-              <>
-                <dt className="text-ink-soft">Per 1,000 views</dt>
-                <dd>
-                  <Money amount={offer.terms.ratePer1k} />
-                </dd>
-              </>
-            )}
-            {offer.terms.viewTarget !== undefined && (
-              <>
-                <dt className="text-ink-soft">View target</dt>
-                <dd>{offer.terms.viewTarget.toLocaleString("en-GB")} views</dd>
-              </>
-            )}
-            <dt className="text-ink-soft">Maximum earning</dt>
-            <dd>
-              <Money amount={offer.maxEarning} /> before the platform fee
-            </dd>
-          </dl>
-          <p className="bg-pending-soft text-pending mt-3 rounded-(--radius-control) p-3 text-sm">
-            {CAMPAIGN_CREATOR_TERMS}
-          </p>
-        </section>
-      )}
+  // Newest phase first, so the current step is at the top.
+  const step = (
+    <>
+      {offerIsStep && offerCard}
 
       {order.status === "paid_in_escrow" ? (
         <section className={`${cardClass} space-y-4`}>
@@ -515,15 +535,6 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
           />
         )}
 
-      {!BEFORE_PRODUCTION.includes(order.status) && (
-        <DeliveryPanel
-          orderId={id}
-          orderType={order.orderType}
-          status={order.status}
-          viewer="creator"
-        />
-      )}
-
       {order.orderType !== "deliver_to_brand" &&
         FROM_POSTING.includes(order.status) && (
           <PostPanel
@@ -536,10 +547,34 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
           />
         )}
 
+      {!BEFORE_PRODUCTION.includes(order.status) && (
+        <DeliveryPanel
+          orderId={id}
+          orderType={order.orderType}
+          status={order.status}
+          viewer="creator"
+        />
+      )}
+
       {SHIPPED_PRODUCTS.includes(order.productType) &&
         !BEFORE_SHIPMENT.includes(order.status) && (
           <ShipmentPanel orderId={id} status={order.status} viewer="creator" />
         )}
-    </div>
+    </>
+  );
+
+  return (
+    <OrderTabs
+      details={details}
+      messages={
+        order.status === "draft" ? null : (
+          <OrderNotes orderId={id} viewer="creator" />
+        )
+      }
+      newMessages={newMessages}
+      step={step}
+      summary={summary}
+      timeline={<OrderTimeline orderId={orderId} status={order.status} />}
+    />
   );
 }

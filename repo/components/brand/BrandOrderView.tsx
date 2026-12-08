@@ -1,10 +1,12 @@
 "use client";
 
 import { useAction, useMutation, useQuery } from "convex/react";
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
-import { OrderNotes } from "@/components/orders/OrderNotes";
+import { OrderNotes, useNewMessageCount } from "@/components/orders/OrderNotes";
+import { OrderTabs } from "@/components/orders/OrderTabs";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { PostPanel } from "@/components/orders/PostPanel";
 import { RatingPanel } from "@/components/orders/RatingPanel";
@@ -69,6 +71,13 @@ const FROM_POSTING: string[] = [
   "completed",
   "removed_early",
 ];
+// `?payment=` on the way back from SSLCommerz (convex/http.ts).
+type PaymentReturn = "success" | "failed" | "cancelled";
+
+function isPaymentReturn(value: string | null): value is PaymentReturn {
+  return value === "success" || value === "failed" || value === "cancelled";
+}
+
 // Orders the brand can rate (7.5b).
 const FINISHED: string[] = ["completed", "paid_out"];
 
@@ -310,15 +319,42 @@ function CreatorAvatar({
 
 export function BrandOrderView({ orderId }: { orderId: string }) {
   const order = useQuery(api.orders.getMine, { orderId });
-  const pay = useMutation(api.orders.pay);
+  const latestPayment = useQuery(api.payments.latestForOrder, { orderId });
+  const startCheckout = useAction(api.payments.startCheckout);
   const cancel = useMutation(api.orders.cancel);
 
   const [busy, setBusy] = useState<"pay" | "cancel" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Back from SSLCommerz with ?payment=…: read it once. The page shows
+  // "Loading…" until the order arrives, so the server render never uses it.
+  const [returned] = useState<PaymentReturn | null>(() => {
+    if (typeof window === "undefined") {
+      return null;
+    }
+    const result = new URL(window.location.href).searchParams.get("payment");
+    return isPaymentReturn(result) ? result : null;
+  });
 
   // Next.js keeps hidden pages mounted, so don't come back to a pending button.
   useLayoutEffect(() => () => setBusy(null), []);
+
+  // Drop ?payment= from the address once it has been read.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+
+    if (url.searchParams.has("payment")) {
+      url.searchParams.delete("payment");
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    }
+  }, []);
+  const newMessages = useNewMessageCount(
+    order && order.status !== "draft" ? (order._id as Id<"orders">) : null,
+  );
 
   if (order === undefined) {
     return <p className="text-ink-soft mt-6 text-sm">Loading…</p>;
@@ -338,58 +374,98 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
     setError(null);
     setBusy(kind);
     try {
-      await (kind === "pay" ? pay({ orderId: id }) : cancel({ orderId: id }));
+      if (kind === "pay") {
+        const { url } = await startCheckout({ orderId: id });
+        // Stays busy while the browser leaves for the SSLCommerz page.
+        window.location.href = url;
+        return;
+      }
+      await cancel({ orderId: id });
     } catch (caught) {
       setError(
         userMessage(
           caught,
-          kind === "pay" ? "Could not take the payment." : "Could not cancel.",
+          kind === "pay" ? "Could not start the payment." : "Could not cancel.",
         ),
       );
-    } finally {
-      setBusy(null);
-      setConfirming(false);
     }
+    setBusy(null);
+    setConfirming(false);
   }
 
-  return (
-    <div className="mt-6 space-y-4">
-      <section className={cardClass}>
-        <h2 className="text-ink font-semibold break-words">{order.title}</h2>
-        <div className="mt-2">
-          <StatusChip tone={STATUS_TONES[order.status]}>
-            {STATUS_LABELS[order.status]}
-          </StatusChip>
-        </div>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-ink-soft self-center">Creator</dt>
-          <dd className="flex min-w-0 items-center gap-2 break-words">
-            {order.creatorProfileId !== null && (
-              <CreatorAvatar
-                name={order.displayName}
-                profileId={order.creatorProfileId}
-              />
-            )}
-            <span className="min-w-0">{order.displayName}</span>
-          </dd>
-          <dt className="text-ink-soft">Order type</dt>
-          <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
-          <dt className="text-ink-soft">Price</dt>
-          <dd>
-            <Money amount={order.price} />
-          </dd>
-          <dt className="text-ink-soft">Platform fee</dt>
-          <dd>
-            <Money amount={order.platformFee} />
-          </dd>
-        </dl>
-      </section>
+  const unpaid = order.status === "awaiting_payment";
+  const checking =
+    latestPayment?.status === "review" ||
+    latestPayment?.status === "needs_refund";
+  const paymentNote = checking
+    ? "We are checking this payment. Contact support if it takes more than a day."
+    : !unpaid
+      ? null
+      : returned === "failed" ||
+          (returned === "success" && latestPayment?.status === "failed")
+        ? "Payment failed. Nothing was charged."
+        : returned === "cancelled"
+          ? "Payment cancelled."
+          : returned === "success"
+            ? "Confirming your payment…"
+            : null;
+  const needsProfile =
+    error !== null && /brand profile|email to your account/.test(error);
 
-      {FINISHED.includes(order.status) && <RatingPanel orderId={id} />}
+  const summary = (
+    <section className={`${cardClass} [overflow-wrap:anywhere]`}>
+      <h2 className="text-ink font-semibold">{order.title}</h2>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <StatusChip tone={STATUS_TONES[order.status]}>
+          {STATUS_LABELS[order.status]}
+        </StatusChip>
+        <span className="flex min-w-0 items-center gap-2">
+          {order.creatorProfileId !== null && (
+            <CreatorAvatar
+              name={order.displayName}
+              profileId={order.creatorProfileId}
+            />
+          )}
+          <span className="min-w-0">{order.displayName}</span>
+        </span>
+        <span className="text-ink font-semibold">
+          <Money amount={order.price} />
+        </span>
+      </div>
+    </section>
+  );
 
-      <OrderTimeline orderId={orderId} status={order.status} />
-      {order.status !== "draft" && <OrderNotes orderId={id} viewer="brand" />}
+  const details = (
+    <section className={cardClass}>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-ink-soft">Creator</dt>
+        <dd className="break-words">{order.displayName}</dd>
+        <dt className="text-ink-soft">Order type</dt>
+        <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
+        <dt className="text-ink-soft">Price</dt>
+        <dd>
+          <Money amount={order.price} />
+        </dd>
+        <dt className="text-ink-soft">Platform fee</dt>
+        <dd>
+          <Money amount={order.platformFee} />
+        </dd>
+      </dl>
+    </section>
+  );
 
+  // Newest phase first, so the current step is at the top.
+  const step = (
+    <>
+      {paymentNote && (
+        <section className={cardClass} role="status">
+          <p
+            className={`text-sm break-words ${paymentNote.startsWith("Payment failed") ? "text-danger" : "text-ink"}`}
+          >
+            {paymentNote}
+          </p>
+        </section>
+      )}
       {order.status === "awaiting_payment" ? (
         <section className={`${cardClass} space-y-4`}>
           <div>
@@ -404,12 +480,11 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
             <Button
               className="w-full sm:w-auto"
               disabled={busy !== null}
+              loading={busy === "pay"}
               onClick={() => run("pay")}
               type="button"
             >
-              {busy === "pay"
-                ? "Paying…"
-                : `Pay ${taka(order.price)} (test payment, no real money)`}
+              {`Pay ${taka(order.price)} with SSLCommerz (sandbox)`}
             </Button>
             <p className="text-ink-soft text-sm">{SIMULATED_PAYMENT_NOTE}</p>
             {confirming ? (
@@ -453,6 +528,14 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
                 {error}
               </p>
             )}
+            {needsProfile && (
+              <Link
+                className="text-accent-ink inline-flex min-h-11 items-center text-sm font-medium underline"
+                href="/brand/profile"
+              >
+                Go to your profile
+              </Link>
+            )}
           </div>
         </section>
       ) : (
@@ -488,14 +571,7 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
           />
         )}
 
-      {!BEFORE_PRODUCTION.includes(order.status) && (
-        <DeliveryPanel
-          orderId={id}
-          orderType={order.orderType}
-          status={order.status}
-          viewer="brand"
-        />
-      )}
+      {FINISHED.includes(order.status) && <RatingPanel orderId={id} />}
 
       {order.orderType !== "deliver_to_brand" &&
         FROM_POSTING.includes(order.status) && (
@@ -509,10 +585,34 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
           />
         )}
 
+      {!BEFORE_PRODUCTION.includes(order.status) && (
+        <DeliveryPanel
+          orderId={id}
+          orderType={order.orderType}
+          status={order.status}
+          viewer="brand"
+        />
+      )}
+
       {SHIPPED_PRODUCTS.includes(order.productType) &&
         !BEFORE_SHIPMENT.includes(order.status) && (
           <ShipmentPanel orderId={id} status={order.status} viewer="brand" />
         )}
-    </div>
+    </>
+  );
+
+  return (
+    <OrderTabs
+      details={details}
+      messages={
+        order.status === "draft" ? null : (
+          <OrderNotes orderId={id} viewer="brand" />
+        )
+      }
+      newMessages={newMessages}
+      step={step}
+      summary={summary}
+      timeline={<OrderTimeline orderId={orderId} status={order.status} />}
+    />
   );
 }

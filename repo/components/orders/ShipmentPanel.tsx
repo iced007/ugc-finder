@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { buttonClass } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
+import { LoadingState } from "@/components/ui/States";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { SHIPMENT_TEXT_MAX_CHARS } from "@/convex/lib/config";
@@ -535,7 +536,7 @@ export function ShipmentPanel({ orderId, status, viewer }: Props) {
   }
 
   if (data === undefined) {
-    return <p className="text-ink-soft text-sm">Loading shipment…</p>;
+    return <LoadingState label="Loading shipment…" />;
   }
 
   if (data === null || data.shipment === null) {
