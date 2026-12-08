@@ -1,7 +1,7 @@
 {
   "app": {
     "[project]/app/_global-error/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -9,7 +9,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/_not-found/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -17,7 +17,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/admin/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -25,7 +25,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/brand/briefs/new/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -33,7 +33,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/brand/briefs/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -41,7 +41,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/brand/campaigns/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -49,7 +49,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/brand/hire/[profileId]/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -57,7 +57,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/brand/orders/[orderId]/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -65,7 +65,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/brand/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -73,7 +73,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/brand/profile/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -81,7 +81,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creator/campaigns/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -89,7 +89,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creator/earnings/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -97,7 +97,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creator/orders/[orderId]/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -105,7 +105,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creator/orders/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -113,7 +113,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creator/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -121,7 +121,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creator/profile/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -129,7 +129,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creator/samples/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -137,7 +137,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creators/[profileId]/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -145,7 +145,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/creators/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -153,7 +153,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/dashboard/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -161,7 +161,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/onboarding/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -169,7 +169,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -177,7 +177,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/signin/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -185,7 +185,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/signup/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
@@ -193,7 +193,7 @@
       "static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf"
     ],
     "[project]/app/sso-callback/page": [
-      "static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+      "static/media/8e91a4f5a078260d-s.p.3v0u_28yzfqx1.woff2",
       "static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
       "static/media/e131d9ecb0f018bc-s.p.0nu0d1-zq0f7n.woff2",
       "static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2",
