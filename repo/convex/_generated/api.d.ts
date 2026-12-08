@@ -53,6 +53,7 @@ import type * as orderMachine from "../orderMachine.js";
 import type * as orderTimers from "../orderTimers.js";
 import type * as orders from "../orders.js";
 import type * as payments from "../payments.js";
+import type * as payouts from "../payouts.js";
 import type * as posts from "../posts.js";
 import type * as r2Check from "../r2Check.js";
 import type * as ratings from "../ratings.js";
@@ -116,6 +117,7 @@ declare const fullApi: ApiFromModules<{
   orderTimers: typeof orderTimers;
   orders: typeof orders;
   payments: typeof payments;
+  payouts: typeof payouts;
   posts: typeof posts;
   r2Check: typeof r2Check;
   ratings: typeof ratings;

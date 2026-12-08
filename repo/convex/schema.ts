@@ -300,17 +300,31 @@ export default defineSchema({
     problemReportedAt: v.optional(v.number()),
     receivedAt: v.optional(v.number()),
   }).index("by_order", ["orderId"]),
-  // Simulated wallet payouts (10.10): a row means "sent", no real money moves.
+  // Wallet payouts (10.10, W.1): a row is a request an admin pays by hand,
+  // then marks paid or rejected. The app moves no money. Rows from before W.1
+  // are paid.
   withdrawals: defineTable({
     creatorId: v.id("users"),
     // Whole taka.
     amount: v.number(),
-    status: v.literal("paid"),
+    status: v.union(
+      v.literal("requested"),
+      v.literal("paid"),
+      v.literal("rejected"),
+    ),
     createdAt: v.number(),
     // A copy at the time of the withdrawal (BP.6); missing on older rows.
     payoutMethod: v.optional(payoutMethod),
     payoutNumber: v.optional(v.string()),
-  }).index("by_creator", ["creatorId"]),
+    paidAt: v.optional(v.number()),
+    paidBy: v.optional(v.id("users")),
+    // The bKash, Nagad or Rocket transaction ID.
+    reference: v.optional(v.string()),
+    rejectedAt: v.optional(v.number()),
+    rejectNote: v.optional(v.string()),
+  })
+    .index("by_creator", ["creatorId"])
+    .index("by_status", ["status"]),
   ledgerEntries: defineTable({
     orderId: v.id("orders"),
     type: v.union(
@@ -453,13 +467,21 @@ export default defineSchema({
       v.literal("step_overdue"),
       v.literal("extension_requested"),
       v.literal("extension_answered"),
+      v.literal("payout"),
     ),
     orderId: v.optional(v.id("orders")),
     status: v.optional(orderStatus),
     actor: v.optional(orderActor),
     day: v.optional(v.number()),
     autoApproveAt: v.optional(v.number()),
-    outcome: v.optional(v.union(v.literal("approved"), v.literal("declined"))),
+    outcome: v.optional(
+      v.union(
+        v.literal("approved"),
+        v.literal("declined"),
+        v.literal("paid"),
+        v.literal("rejected"),
+      ),
+    ),
     readAt: v.optional(v.number()),
     createdAt: v.number(),
   })

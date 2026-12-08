@@ -144,6 +144,11 @@ export const APPLICATION_PITCH_MAX_CHARS = 500;
 // Wallet (10.10): the balance a creator needs before withdrawing it all.
 export const WITHDRAW_MIN_TAKA = 1000;
 
+// Payouts (W.1): days an admin has to pay a requested withdrawal before it is
+// flagged overdue, and the longest reject note in characters.
+export const PAYOUT_DUE_DAYS = 7;
+export const PAYOUT_NOTE_MAX = 300;
+
 // Ranks (10.12): completed orders needed for ranks 1 to 5. Under the first is "New".
 export const RANK_THRESHOLDS = [10, 20, 40, 80, 160] as const;
 

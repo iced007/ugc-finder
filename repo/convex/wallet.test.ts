@@ -116,7 +116,7 @@ describe("wallet", () => {
     expect(await withdrawals()).toMatchObject([
       {
         amount: 1050,
-        status: "paid",
+        status: "requested",
         payoutMethod: "bkash",
         payoutNumber: "01712345678",
       },
@@ -125,7 +125,7 @@ describe("wallet", () => {
       balance: 0,
       canWithdraw: false,
       toGo: 1000,
-      withdrawals: [{ amount: 1050, status: "paid" }],
+      withdrawals: [{ amount: 1050, status: "requested" }],
     });
   });
 
