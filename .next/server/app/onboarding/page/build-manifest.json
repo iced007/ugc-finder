@@ -6,17 +6,19 @@
   ],
   "lowPriorityFiles": [],
   "rootMainFiles": [
-    "static/chunks/2_xf99yxhp4od.js",
-    "static/chunks/41o_1cb0sipne.js",
-    "static/chunks/2l0zq-y20m4i0.js",
-    "static/chunks/3mpdw5ydgm8r7.js",
+    "static/chunks/0xe_xnyt07trp.js",
+    "static/chunks/3t6i_3lvi_934.js",
+    "static/chunks/1xonfax3hcrx1.js",
+    "static/chunks/3wroifjs762o-.js",
+    "static/chunks/3l8v8bszw0wkk.js",
+    "static/chunks/3r-okv0vpv6lc.js",
     "static/chunks/turbopack-2u1d16houkiyo.js"
   ],
   "pages": {},
   "ampFirstPages": [],
   "rootMainFilesTree": {},
   "pagesChunkGroupBootstrapParams": {
-    "/onboarding/page": {"otherChunks":["static/chunks/2_xf99yxhp4od.js","static/chunks/41o_1cb0sipne.js","static/chunks/2l0zq-y20m4i0.js","static/chunks/3mpdw5ydgm8r7.js"],"runtimeModuleIds":[94553]}
+    "/onboarding/page": {"otherChunks":["static/chunks/0xe_xnyt07trp.js","static/chunks/3t6i_3lvi_934.js","static/chunks/1xonfax3hcrx1.js","static/chunks/3wroifjs762o-.js","static/chunks/3l8v8bszw0wkk.js","static/chunks/3r-okv0vpv6lc.js"],"runtimeModuleIds":[94553]}
   },
   "chunkLoadingGlobal": "TURBOPACK"
 }

@@ -123,24 +123,6 @@
       "namedRegex": "^/apple\\-icon\\.png(?:/)?$"
     },
     {
-      "page": "/auth/refresh",
-      "regex": "^/auth/refresh(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/auth/refresh(?:/)?$"
-    },
-    {
-      "page": "/auth/signin",
-      "regex": "^/auth/signin(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/auth/signin(?:/)?$"
-    },
-    {
-      "page": "/auth/signout",
-      "regex": "^/auth/signout(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/auth/signout(?:/)?$"
-    },
-    {
       "page": "/brand",
       "regex": "^/brand(?:/)?$",
       "routeKeys": {},
@@ -169,12 +151,6 @@
       "regex": "^/brand/profile(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/brand/profile(?:/)?$"
-    },
-    {
-      "page": "/confirm-email-change",
-      "regex": "^/confirm\\-email\\-change(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/confirm\\-email\\-change(?:/)?$"
     },
     {
       "page": "/creator",
@@ -225,12 +201,6 @@
       "namedRegex": "^/dashboard(?:/)?$"
     },
     {
-      "page": "/forgot-password",
-      "regex": "^/forgot\\-password(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/forgot\\-password(?:/)?$"
-    },
-    {
       "page": "/icon.svg",
       "regex": "^/icon\\.svg(?:/)?$",
       "routeKeys": {},
@@ -249,12 +219,6 @@
       "namedRegex": "^/opengraph\\-image\\.png(?:/)?$"
     },
     {
-      "page": "/reset-password",
-      "regex": "^/reset\\-password(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/reset\\-password(?:/)?$"
-    },
-    {
       "page": "/signin",
       "regex": "^/signin(?:/)?$",
       "routeKeys": {},
@@ -267,16 +231,10 @@
       "namedRegex": "^/signup(?:/)?$"
     },
     {
-      "page": "/validate-email",
-      "regex": "^/validate\\-email(?:/)?$",
+      "page": "/sso-callback",
+      "regex": "^/sso\\-callback(?:/)?$",
       "routeKeys": {},
-      "namedRegex": "^/validate\\-email(?:/)?$"
-    },
-    {
-      "page": "/waitlist",
-      "regex": "^/waitlist(?:/)?$",
-      "routeKeys": {},
-      "namedRegex": "^/waitlist(?:/)?$"
+      "namedRegex": "^/sso\\-callback(?:/)?$"
     }
   ],
   "dataRoutes": [],

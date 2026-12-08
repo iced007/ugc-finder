@@ -9,13 +9,13 @@
     }
   },
   "/_not-found": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -23,13 +23,13 @@
     }
   },
   "/admin": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -37,19 +37,19 @@
     }
   },
   "/brand/briefs/new": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 96,
+                "hints": 49248,
                 "slots": {
                   "children": {
-                    "hints": 160,
+                    "hints": 49312,
                     "slots": null
                   }
                 }
@@ -61,16 +61,16 @@
     }
   },
   "/brand/briefs": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -80,16 +80,16 @@
     }
   },
   "/brand/campaigns": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -99,19 +99,19 @@
     }
   },
   "/brand/hire/[profileId]": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 96,
+                "hints": 49248,
                 "slots": {
                   "children": {
-                    "hints": 160,
+                    "hints": 49312,
                     "slots": null
                   }
                 }
@@ -123,19 +123,19 @@
     }
   },
   "/brand/orders/[orderId]": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 96,
+                "hints": 49248,
                 "slots": {
                   "children": {
-                    "hints": 160,
+                    "hints": 49312,
                     "slots": null
                   }
                 }
@@ -147,13 +147,13 @@
     }
   },
   "/brand": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -161,16 +161,16 @@
     }
   },
   "/brand/profile": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -179,31 +179,17 @@
       }
     }
   },
-  "/confirm-email-change": {
-    "hints": 64,
-    "slots": {
-      "children": {
-        "hints": 96,
-        "slots": {
-          "children": {
-            "hints": 160,
-            "slots": null
-          }
-        }
-      }
-    }
-  },
   "/creator/campaigns": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -213,16 +199,16 @@
     }
   },
   "/creator/earnings": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -232,19 +218,19 @@
     }
   },
   "/creator/orders/[orderId]": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 96,
+                "hints": 49248,
                 "slots": {
                   "children": {
-                    "hints": 160,
+                    "hints": 49312,
                     "slots": null
                   }
                 }
@@ -256,16 +242,16 @@
     }
   },
   "/creator/orders": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -275,13 +261,13 @@
     }
   },
   "/creator": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -289,16 +275,16 @@
     }
   },
   "/creator/profile": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -308,16 +294,16 @@
     }
   },
   "/creator/samples": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 49248,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 49312,
                 "slots": null
               }
             }
@@ -327,16 +313,16 @@
     }
   },
   "/creators/[profileId]": {
-    "hints": 64,
+    "hints": 16384,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 16448,
         "slots": {
           "children": {
-            "hints": 96,
+            "hints": 16480,
             "slots": {
               "children": {
-                "hints": 160,
+                "hints": 16544,
                 "slots": null
               }
             }
@@ -346,13 +332,13 @@
     }
   },
   "/creators": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -360,27 +346,13 @@
     }
   },
   "/dashboard": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
-            "slots": null
-          }
-        }
-      }
-    }
-  },
-  "/forgot-password": {
-    "hints": 64,
-    "slots": {
-      "children": {
-        "hints": 96,
-        "slots": {
-          "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -388,13 +360,13 @@
     }
   },
   "/onboarding": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -402,36 +374,22 @@
     }
   },
   "/": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 160,
+        "hints": 49280,
         "slots": null
       }
     }
   },
-  "/reset-password": {
-    "hints": 64,
-    "slots": {
-      "children": {
-        "hints": 96,
-        "slots": {
-          "children": {
-            "hints": 160,
-            "slots": null
-          }
-        }
-      }
-    }
-  },
   "/signin": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
@@ -439,41 +397,27 @@
     }
   },
   "/signup": {
-    "hints": 64,
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }
       }
     }
   },
-  "/validate-email": {
-    "hints": 64,
+  "/sso-callback": {
+    "hints": 49152,
     "slots": {
       "children": {
-        "hints": 96,
+        "hints": 49216,
         "slots": {
           "children": {
-            "hints": 160,
-            "slots": null
-          }
-        }
-      }
-    }
-  },
-  "/waitlist": {
-    "hints": 64,
-    "slots": {
-      "children": {
-        "hints": 96,
-        "slots": {
-          "children": {
-            "hints": 160,
+            "hints": 49312,
             "slots": null
           }
         }

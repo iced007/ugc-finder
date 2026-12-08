@@ -1,0 +1,3 @@
+module.exports=[42355,a=>{"use strict";var b=a.i(87924),c=a.i(50853),d=a.i(50944);a.s(["default",0,function(){let a=(0,d.useRouter)();return(0,b.jsxs)("main",{className:"text-ink-soft flex flex-1 items-center justify-center px-4 py-16 text-sm",children:[(0,b.jsx)("p",{role:"status",children:"Signing you in…"}),(0,b.jsx)(c.n,{navigateToApp:({decorateUrl:b})=>{let c=b("/dashboard");c.startsWith("http")?window.location.href=c:a.push(c)},navigateToSignIn:()=>a.push("/signin"),navigateToSignUp:()=>a.push("/signup")}),(0,b.jsx)("div",{id:"clerk-captcha"})]})}])}];
+
+//# sourceMappingURL=app_sso-callback_page_tsx_1lb6i1zgpc_ze._.js.map

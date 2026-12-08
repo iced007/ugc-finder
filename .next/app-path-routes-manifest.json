@@ -3,9 +3,6 @@
   "/_not-found/page": "/_not-found",
   "/admin/page": "/admin",
   "/apple-icon.png/route": "/apple-icon.png",
-  "/auth/refresh/route": "/auth/refresh",
-  "/auth/signin/route": "/auth/signin",
-  "/auth/signout/route": "/auth/signout",
   "/brand/briefs/new/page": "/brand/briefs/new",
   "/brand/briefs/page": "/brand/briefs",
   "/brand/campaigns/page": "/brand/campaigns",
@@ -13,7 +10,6 @@
   "/brand/orders/[orderId]/page": "/brand/orders/[orderId]",
   "/brand/page": "/brand",
   "/brand/profile/page": "/brand/profile",
-  "/confirm-email-change/page": "/confirm-email-change",
   "/creator/campaigns/page": "/creator/campaigns",
   "/creator/earnings/page": "/creator/earnings",
   "/creator/orders/[orderId]/page": "/creator/orders/[orderId]",
@@ -24,14 +20,11 @@
   "/creators/[profileId]/page": "/creators/[profileId]",
   "/creators/page": "/creators",
   "/dashboard/page": "/dashboard",
-  "/forgot-password/page": "/forgot-password",
   "/icon.svg/route": "/icon.svg",
   "/onboarding/page": "/onboarding",
   "/opengraph-image.png/route": "/opengraph-image.png",
   "/page": "/",
-  "/reset-password/page": "/reset-password",
   "/signin/page": "/signin",
   "/signup/page": "/signup",
-  "/validate-email/page": "/validate-email",
-  "/waitlist/page": "/waitlist"
+  "/sso-callback/page": "/sso-callback"
 }
