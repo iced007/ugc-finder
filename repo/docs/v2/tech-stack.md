@@ -19,9 +19,10 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Tests | Vitest + convex-test | ^4.1.12 / ^0.0.75 | `npm test`; `edge-runtime` environment (`@edge-runtime/vm`). Vitest 5 needs `@types/node` 22+ |
 | Video storage | Cloudflare R2 | planned (Phase 2) | Private bucket, presigned URLs via `aws4fetch` |
 | Social APIs | Meta Graph API v27.0 (Facebook Login for Business for Instagram and Pages) | planned (Phase 9) | `fetch` only; see social-integration.md |
+| Payments | SSLCommerz **sandbox** hosted payment page, v4 API | planned (P.1 to P.4) | Brand checkout (the escrow hold) only. Host `https://sandbox.sslcommerz.com`, no live host, no sandbox/live switch. Plain `fetch` from Convex actions and HTTP actions, no SDK. Credentials `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in Convex env only. Everything after the hold stays the simulated ledger. Plan: `docs/v2/tasks/payments-sslcommerz.md` |
 | Hosting | Netlify (frontend), Convex cloud (backend) | | `netlify.toml` runs `npx convex deploy --cmd 'npm run build'` |
 
-Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), real payment processing.
+Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), live payment processing (checkout uses the SSLCommerz sandbox only).
 
 ## 2. Repo layout and conventions
 
@@ -166,6 +167,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order`, `by_actor` | built. Planned (6.4): `by_actor` for the admin activity log |
 | `shipments` | `orderId`, `courier` (`pathao`, `steadfast`, `redx`), `trackingNumber`, `recipientPhone?` (Pathao only), `trackingLink?` (Steadfast only), `stage` (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`), `stages[]` (`stage`, `at`), `shippedAt`, `autoReceiveAt?`, `problemReportedAt?`, `receivedAt?` | `by_order` | built |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order`, `by_type` | built. Planned (6.2): `by_type` for the admin ledger view |
+| `payments` | `orderId`, `brandId` (users), `tranId`, `amount` (whole taka), `status` (`pending`, `paid`, `failed`, `cancelled`, `review`, `needs_refund`), `valId?`, `bankTranId?`, `riskLevel?`, `createdAt`, `updatedAt` | `by_tranId`, `by_order` | planned (P.1). One row per SSLCommerz sandbox checkout session. `tranId` is `J` plus 24 hex characters and unique. Only a validation API result can make it `paid`; a validated payment wins over an earlier `failed` or `cancelled` mark. `review` when `risk_level` is `1`; `needs_refund` when the order is no longer `awaiting_payment` (refunded by hand in the SSLCommerz panel) |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `notes?`, `createdAt` | `by_order` | planned (5.1). At most one `pending` row per order; a new upload replaces it. `version` counts `ready` rows |
 | `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned (5.3) |
 | `posts` | `orderId`, `platform` (`PLATFORMS`, `v.union`), `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?`, `insightsKeys?`, `insightsAt?`, `removalKeys?`, `removedAt?`, `removalStatus?` (`pending`, `approved`, `rejected`), `removalRejectReason?`, `removalReviewedAt?` | `by_order`, `by_removalStatus` | planned (5.4; 5.5 fills the insights and removal fields; 5.10 adds the removal review fields. `removedAt` is when the brand reported it). `liveUntil` = `postedAt` + `STAY_UP_DAYS`, set when the post is confirmed |
@@ -277,7 +279,8 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 | --- | --- | --- | --- |
 | `draft` | `awaiting_payment` | brand | Brief and creator chosen |
 | `draft`, `awaiting_payment` | `cancelled` | brand | No money held |
-| `awaiting_payment` | `paid_in_escrow` | brand | Simulated checkout. Ledger `hold` = `price`. Sets `acceptDeadline` |
+| `awaiting_payment` | `paid_in_escrow` | brand | Simulated checkout, only when SSLCommerz env vars are unset. Ledger `hold` = `price`. Sets `acceptDeadline` |
+| `awaiting_payment` | `paid_in_escrow` | system | **planned (P.2)** SSLCommerz payment validated (P.2): `VALID` or `VALIDATED`, our `tran_id`, `BDT`, `amount` = `price`, `risk_level` not `1`. Ledger `hold` = `price`. Sets `acceptDeadline` and schedules `expireAcceptWindow`, as the simulated checkout does |
 | `paid_in_escrow` | `in_progress` | creator | Accepts, product type `none` or `reimbursed`. Sets `deliveryDeadline` |
 | `paid_in_escrow` | `awaiting_shipment` | creator | Accepts, product type `keep` or `return_required` |
 | `paid_in_escrow` | `declined` | creator | Ledger `refund` of the full hold |
@@ -355,7 +358,7 @@ Worked examples (fee 20%):
 
 ## 8. Payments
 
-- **Stage A (this build): simulated escrow.** A ledger in Convex records every movement. No real money, no real keys, no payment SDKs.
+- **Stage A (this build): sandbox checkout, simulated escrow.** The brand's checkout (the hold, `awaiting_payment` to `paid_in_escrow`) goes through the SSLCommerz sandbox hosted payment page (`docs/v2/tasks/payments-sslcommerz.md`). Sandbox host only, so no real money moves. Everything after the hold (releases, fees, refunds, withdrawals) is a simulated ledger entry in Convex. No live payment host, no real keys in the repo, no payment SDKs.
 - **Stage B (only if it goes real):** a local gateway such as bKash or Nagad, or an aggregator, after a legal check of the Digital Commerce Operation Guidelines 2021 with a lawyer or accountant.
 
 ## 9. Brand and creator protections

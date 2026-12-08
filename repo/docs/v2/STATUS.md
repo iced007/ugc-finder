@@ -114,6 +114,16 @@ Specs: `docs/v2/tasks/auth-clerk.md`. One task per session, in order; C.2a to C.
 - [ ] C.8 Production cutover
 - [x] C.9 Sign-in methods on the Profile page — Email and sign-in section lists email, Google and Facebook from Clerk
 
+## Payments: SSLCommerz sandbox
+
+Specs: `docs/v2/tasks/payments-sslcommerz.md`. One task per session, in order.
+
+- [x] P.0 Docs for the SSLCommerz sandbox — rules, tech-stack 1/5/7/8, .env.example
+- [ ] P.1 Payments table and checkout start
+- [ ] P.2 Confirm a validated payment
+- [ ] P.3 SSLCommerz callback routes
+- [ ] P.4 Brand checkout button and return banner
+
 ## Profiles: required fields, private details and the brief gate
 
 Specs: `docs/v2/tasks/brand-profile-01.md`; the decisions are at the top of that file. Run BP.1 first. BP.3 needs BP.2; BP.5 needs BP.4; BP.8 needs BP.7; BP.9 needs BP.8; the others can run in any order after BP.1.

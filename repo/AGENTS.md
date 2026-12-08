@@ -81,7 +81,7 @@ Next: <next unticked task in STATUS.md>
 - Never store video in Convex. Upload to R2 with presigned URLs; Convex holds metadata only.
 - The R2 bucket is always private. Never create a public URL. Create signed URLs only in a Convex action that checks role (and, for order videos, order status). Who gets what: `docs/v2/tech-stack.md` section 6.
 - Every limit, timer and money rule lives in `convex/lib/config.ts` (see tech-stack section 4). Never hard-code them. `lib/config.ts` holds only `APP_NAME`.
-- Payments are simulated with a ledger table. Write no real payment code and use no real keys.
+- Checkout uses the SSLCommerz sandbox only (`docs/v2/tasks/payments-sslcommerz.md`). Everything after the hold is simulated with the ledger table. No live payment host, no real keys in the repo.
 - Money is stored as integer taka, never floats.
 - Secrets go in env vars (R2 keys in Convex env vars) and are never committed. Keep `.env.example` current.
 - Layouts are mobile-first: usable at 360px, tap targets at least 44px. Many users are on phones with slow connections.
