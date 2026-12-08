@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
+import { Tick } from "@/components/ui/SuccessMessage";
+
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "md" | "lg";
 
@@ -44,6 +46,8 @@ type NativeButtonProps = CommonProps &
     href?: undefined;
     /** Shows a spinner, keeps the width and blocks a second press. */
     loading?: boolean;
+    /** After a save: a green "Saved" layer covers the button for 1.5s, then fades. */
+    saved?: boolean;
   };
 
 export type ButtonProps = LinkButtonProps | NativeButtonProps;
@@ -109,7 +113,18 @@ export function Button(props: ButtonProps) {
       </Link>
     );
   }
-  const { variant, size, className, arrow = false, loading = false, children, type = "button", disabled, ...rest } = props;
+  const {
+    variant,
+    size,
+    className,
+    arrow = false,
+    loading = false,
+    saved = false,
+    children,
+    type = "button",
+    disabled,
+    ...rest
+  } = props;
   const withArrow = arrow && !loading && (variant ?? "primary") === "primary";
   return (
     <button
@@ -127,6 +142,15 @@ export function Button(props: ButtonProps) {
       <Label arrow={withArrow} loading={loading}>
         {children}
       </Label>
+      {saved && (
+        <span
+          aria-hidden="true"
+          className="bg-success pointer-events-none absolute inset-0 flex animate-[saved-flash_1500ms_ease-out_both] items-center justify-center gap-1.5 rounded-[inherit] text-white"
+        >
+          <Tick className="size-[18px]" />
+          Saved
+        </span>
+      )}
     </button>
   );
 }

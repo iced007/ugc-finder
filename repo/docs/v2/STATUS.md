@@ -208,6 +208,7 @@ Specs: `docs/v2/tasks/motion-01.md`; the decisions are at the top of that file. 
 - [x] M.2 Linked cards rise on hover — creator directory cards lift 2px with a deeper shadow; plain cards stay still
 - [x] M.3 Panels, the More menu and dialogs fade in — bell panel drops in, More rises from the bar, dialogs rise with a fading backdrop and fade out
 - [x] M.4 Dashboard lists fade in — home "Needs you" and "Waiting" lists and creator orders rise in once, 40ms apart
+- [x] M.5 Success feedback — profile saves confirm on the button and with a drawn tick; sent offers show the tick and the applicant card glows
 
 ## Landing page: chats and how it works
 

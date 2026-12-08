@@ -10,6 +10,7 @@ import { RankBadge } from "@/components/creator/RankBadge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
+import { SuccessMessage } from "@/components/ui/SuccessMessage";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { DIRECTORY_PAGE_SIZE, ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
@@ -357,9 +358,13 @@ function ApplicantCard({
   const [mode, setMode] = useState<"offer" | "reject" | null>(null);
   // Read once per render; the server checks the time again on reject.
   const [applicationsClosed] = useState(() => Date.now() >= campaign.applyBy);
+  // Glow once when the offer lands while the page is open, never on load.
+  const [firstStatus] = useState(applicant.status);
+  const justOffered =
+    applicant.status === "accepted" && firstStatus !== "accepted";
 
   return (
-    <li className={cardClass}>
+    <li className={justOffered ? `${cardClass} flash-success` : cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={applicant.displayName} url={photoUrl} />
@@ -525,9 +530,9 @@ function InviteCreator({ campaign }: { campaign: Campaign }) {
         </p>
       </div>
       {sent && (
-        <p className="text-success text-sm" role="status">
+        <SuccessMessage>
           Offer sent. It waits for your payment under Hired creators.
-        </p>
+        </SuccessMessage>
       )}
       {isLink ? (
         <Button className="w-full sm:w-auto" type="submit" variant="secondary">

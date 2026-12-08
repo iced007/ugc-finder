@@ -7,6 +7,7 @@ import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
+import { SuccessMessage } from "@/components/ui/SuccessMessage";
 import { api } from "@/convex/_generated/api";
 import {
   MAX_SOCIAL_ACCOUNTS,
@@ -648,15 +649,16 @@ function ProfileFormFields({
       </section>
 
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-        <Button className="w-full sm:w-auto" disabled={saving} type="submit">
+        <Button
+          className="w-full sm:w-auto"
+          disabled={saving}
+          saved={saved}
+          type="submit"
+        >
           {saving ? "Saving…" : "Save profile"}
         </Button>
         {serverError && <p className="text-danger text-sm">{serverError}</p>}
-        {saved && (
-          <p className="text-accent-ink text-sm font-medium">
-            Profile saved successfully.
-          </p>
-        )}
+        {saved && <SuccessMessage>Profile saved</SuccessMessage>}
       </div>
     </form>
   );

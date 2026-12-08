@@ -158,3 +158,37 @@ Owner approved the mockup on 2026-12-08:
 
 **STATUS line:** `M.4 Dashboard lists fade in — home "Needs you" and "Waiting" lists and creator orders rise in once, 40ms apart`
 **Out of scope:** other lists (campaigns, applicants, samples, admin), stat cards, skeleton loading, success feedback.
+
+## M.5 Success feedback
+
+**Goal:** saving a profile, sending an offer and an applicant moving to "Offer sent" confirm with a short green signal instead of a plain line of text.
+
+Owner approved the mockup on 2026-12-08 and chose all three:
+- **A, tick message:** the success message fades in and rises 2px over 200ms. In front of it a 20px `success-soft` circle grows in from 60% over 260ms, and a `success` tick draws itself (stroke offset) over 280ms, starting 120ms in. Text is `success`, 14px, medium.
+- **B, button confirms:** after a save, a `success` layer with a white tick and "Saved" covers the button for 1.5 seconds, then fades away. It fades in over 120ms and out over the last 225ms. It is a CSS animation that plays when the layer appears, so no timer code is needed, and the button keeps its width.
+- **C, row glow:** a row that just changed holds a `success-soft` background and a slightly greener border for the first 300ms, then fades back over the rest of 1.2 seconds. It plays only for a change made while the page is open, never on page load.
+- Forms use B and A together, a send that clears its form uses A, and lists use C.
+- Reduced motion: the global rule ends each animation at once, so the button layer never shows, the tick shows already drawn, and the row does not glow. The message is still there for screen readers (`role="status"`).
+
+**Reads:** this file's decisions, components/ui/Button.tsx, app/globals.css (motion tokens, M.3 and M.4 utilities, reduced-motion block), components/creator/CreatorProfileForm.tsx lines 640 to 662, components/brand/BrandProfileForm.tsx lines 440 to 456, components/brand/CampaignApplicants.tsx lines 348 to 382 and 520 to 532
+
+**Build:**
+- `app/globals.css`: keyframes `tick-pop` (from `scale: 0.6; opacity: 0`), `tick-draw` (to `stroke-dashoffset: 0`), `saved-flash` (0% `opacity: 0`, 8% and 85% `opacity: 1`, 100% `opacity: 0`) and `success-glow` (0% to 25% `background-color: var(--color-success-soft)` and border `color-mix(in srgb, var(--color-success) 30%, var(--color-line))`, 100% back to `var(--color-card)` and `var(--color-line)`). Add `@utility flash-success { animation: success-glow 1200ms ease-out; }`.
+- New `components/ui/SuccessMessage.tsx`: `SuccessMessage({ children, className })` renders `<p role="status">` with `inline-flex items-center gap-2 text-success text-sm font-medium`, fading in with `msg-in` (from `opacity: 0; translate: 0 2px`; add these keyframes too) over `--duration-base` and `--ease-soft`. In front of the text, an `aria-hidden` 20px SVG holds a circle (`fill` success-soft, `tick-pop`) and a tick path `M5.5 10.5l3 3 6-6.5` (stroke success, width 2.2, round caps, `stroke-dasharray: 14`, starting offset 14, `tick-draw` 280ms with 120ms delay and `forwards` fill).
+- `components/ui/Button.tsx`: new prop `saved?: boolean` on native buttons only. When true, render inside the button an `aria-hidden` layer `absolute inset-0 flex items-center justify-center gap-1.5 rounded-[inherit] bg-success text-white pointer-events-none` with the same tick (white stroke, no circle) and the text "Saved", animated `saved-flash 1500ms ease-out both`. Nothing else in Button changes.
+- `CreatorProfileForm.tsx` and `BrandProfileForm.tsx`: pass `saved={saved}` to the Save button, and replace the "Profile saved successfully." `<p>` with `<SuccessMessage>Profile saved</SuccessMessage>`. Nothing else changes.
+- `CampaignApplicants.tsx`: replace the "Offer sent. …" `<p>` with `<SuccessMessage>` keeping the same text. In `ApplicantCard`, keep the status from the first render (`const [firstStatus] = useState(applicant.status)`), and add `flash-success` to the `<li>` when `applicant.status === "accepted" && firstStatus !== "accepted"`. Nothing else changes.
+
+**Files:** app/globals.css, components/ui/SuccessMessage.tsx (new), components/ui/Button.tsx, components/creator/CreatorProfileForm.tsx, components/brand/BrandProfileForm.tsx, components/brand/CampaignApplicants.tsx, docs/v2/STATUS.md
+**Data:** none · **Config:** none · **Allowed new dependencies:** none (CSS and one small component)
+**Manual steps:** none
+**Stop and ask if:** a form's `saved` state stays true across later saves, so the button layer would not replay; `ApplicantCard` is not keyed by applicant, so its first status could belong to another row; the profile forms already use `Button`'s `loading`.
+
+**Acceptance:**
+- Saving the creator profile and the brand profile: the button shows green "Saved" with a tick for about 1.5 seconds and returns, keeping its width, and "Profile saved" appears with a tick that draws itself. Saving again replays both.
+- Sending an offer from a campaign's applicants: the message appears with the drawn tick, and that applicant's card glows green and fades back once it shows "Offer sent". Reloading the page shows no glow.
+- At 360px no horizontal scroll; with reduced motion on (DevTools rendering emulation), no button layer or glow shows, the tick is already drawn and the message is still there.
+- `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `M.5 Success feedback — profile saves confirm on the button and with a drawn tick; sent offers show the tick and the applicant card glows`
+**Out of scope:** other forms and lists (M.6 onward, area by area), switching forms to `loading` and `danger`, toast notifications.
