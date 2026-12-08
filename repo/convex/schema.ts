@@ -325,6 +325,30 @@ export default defineSchema({
   })
     .index("by_order", ["orderId"])
     .index("by_type", ["type"]),
+  // One SSLCommerz sandbox checkout session (P.1). Only a validation API
+  // result can make it `paid`.
+  payments: defineTable({
+    orderId: v.id("orders"),
+    brandId: v.id("users"),
+    tranId: v.string(),
+    // Whole taka.
+    amount: v.number(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("paid"),
+      v.literal("failed"),
+      v.literal("cancelled"),
+      v.literal("review"),
+      v.literal("needs_refund"),
+    ),
+    valId: v.optional(v.string()),
+    bankTranId: v.optional(v.string()),
+    riskLevel: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_tranId", ["tranId"])
+    .index("by_order", ["orderId"]),
   deliveries: defineTable({
     orderId: v.id("orders"),
     originalKey: v.string(),

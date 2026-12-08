@@ -119,9 +119,9 @@ Specs: `docs/v2/tasks/auth-clerk.md`. One task per session, in order; C.2a to C.
 Specs: `docs/v2/tasks/payments-sslcommerz.md`. One task per session, in order.
 
 - [x] P.0 Docs for the SSLCommerz sandbox — rules, tech-stack 1/5/7/8, .env.example
-- [ ] P.1 Payments table and checkout start
-- [ ] P.2 Confirm a validated payment
-- [ ] P.3 SSLCommerz callback routes
+- [x] P.1 Payments table and checkout start — payments table, sandbox session helper, startCheckout action
+- [x] P.2 Confirm a validated payment — system checkout move, holdOrder helper, idempotent applyValidation with tests
+- [x] P.3 SSLCommerz callback routes — ipn, success, fail and cancel HTTP routes with validation and redirects
 - [ ] P.4 Brand checkout button and return banner
 
 ## Profiles: required fields, private details and the brief gate

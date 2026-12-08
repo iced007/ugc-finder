@@ -44,7 +44,7 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["draft", "awaiting_payment", ["brand"]],
   ["draft", "cancelled", ["brand"]],
   ["awaiting_payment", "cancelled", ["brand"]],
-  ["awaiting_payment", "paid_in_escrow", ["brand"]],
+  ["awaiting_payment", "paid_in_escrow", ["brand", "system"]],
   ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "none"],
   ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "reimbursed"],
   ["paid_in_escrow", "awaiting_shipment", ["creator"], "post_on_page", "keep"],

@@ -41,7 +41,7 @@ const TRANSITIONS: readonly Transition[] = [
   { from: "draft", to: "awaiting_payment", actors: ["brand"] },
   { from: "draft", to: "cancelled", actors: ["brand"] },
   { from: "awaiting_payment", to: "cancelled", actors: ["brand"] },
-  { from: "awaiting_payment", to: "paid_in_escrow", actors: ["brand"] },
+  { from: "awaiting_payment", to: "paid_in_escrow", actors: ["brand", "system"] },
   { from: "paid_in_escrow", to: "in_progress", actors: ["creator"], productTypes: ["none", "reimbursed"] },
   { from: "paid_in_escrow", to: "awaiting_shipment", actors: ["creator"], productTypes: ["keep", "return_required"] },
   { from: "paid_in_escrow", to: "declined", actors: ["creator"] },
