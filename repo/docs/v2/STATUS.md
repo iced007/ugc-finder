@@ -112,6 +112,7 @@ Specs: `docs/v2/tasks/auth-clerk.md`. One task per session, in order; C.2a to C.
 - [x] C.7b Remove Convex Auth: pages and components — old pages, forms and routes deleted
 - [x] C.7c Tests use Clerk identities — asUser helper in convex/test/identity.ts
 - [ ] C.8 Production cutover
+- [x] C.9 Sign-in methods on the Profile page — Email and sign-in section lists email, Google and Facebook from Clerk
 
 ## Profiles: required fields, private details and the brief gate
 

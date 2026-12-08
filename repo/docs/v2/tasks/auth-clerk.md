@@ -277,6 +277,27 @@ Do C.4d first. This is more than 8 files, but every change removes code. The use
 
 **Acceptance:** **User-run:** a new email sign-up, sign-in, password reset and Google sign-in all work on jora.bd.
 
+## C.9 Show sign-in methods on the Profile page
+
+**Goal:** a user sees on their Profile page which ways they can sign in (email and password, Google, Facebook).
+
+**Reads:** components/account/EmailSettings.tsx, docs/v2/brand.md (status colours and radius).
+
+**Build:**
+- Rename the "Email" section to "Email and sign-in".
+- List three rows from Clerk's `useUser()` in the browser: Email and password (connected when `passwordEnabled`), Google and Facebook from `externalAccounts` (`provider` `google` and `facebook`) with a verified state. Each row has an icon, the name, the linked email on wider screens, and a `done` chip "Connected" or a `neutral` chip "Not connected".
+- One line under the rows: this is only for signing in; Instagram stats are connected separately.
+- The button reads "Manage email, password and sign-in" ("Manage sign-in" under `sm`) and opens the same Clerk window. Connecting and removing stay in Clerk.
+
+**Files:** components/account/EmailSettings.tsx, docs/v2/STATUS.md
+**Data:** none. **Config:** none. **Allowed new dependencies:** none. **Manual steps:** none.
+**Acceptance:**
+- **User-run:** a user signed in with Facebook sees Facebook "Connected" on `/creator/profile`.
+- Usable at 360px with no horizontal scroll; rows and button at least 44px.
+- `npm run typecheck` and `npm run lint` pass.
+**STATUS line:** `C.9 Sign-in methods on the Profile page — Email and sign-in section lists email, Google and Facebook from Clerk`
+**Out of scope:** connect or remove buttons in our UI, Apple, the Phase 9 Instagram connect.
+
 ## Open decisions
 
 1. **Old passwords.** Settled: not needed. Old accounts are cleared (C.6).
