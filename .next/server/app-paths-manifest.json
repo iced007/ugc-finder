@@ -26,5 +26,6 @@
   "/page": "app/page.js",
   "/signin/page": "app/signin/page.js",
   "/signup/page": "app/signup/page.js",
-  "/sso-callback/page": "app/sso-callback/page.js"
+  "/sso-callback/page": "app/sso-callback/page.js",
+  "/waitlist/page": "app/waitlist/page.js"
 }

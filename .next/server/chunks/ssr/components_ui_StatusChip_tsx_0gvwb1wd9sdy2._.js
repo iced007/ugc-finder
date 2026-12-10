@@ -1,0 +1,3 @@
+module.exports=[2096,a=>{"use strict";var b=a.i(87924);let c={neutral:"bg-neutral-soft text-ink-soft",progress:"bg-info-soft text-info",done:"bg-success-soft text-success",attention:"bg-pending-soft text-pending",stopped:"bg-danger-soft text-danger",live:"bg-live-soft text-live gap-1.5"};a.s(["f",0,function({tone:a,className:d,children:e}){return(0,b.jsxs)("span",{className:["inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",c[a],d].filter(Boolean).join(" "),children:["live"===a&&(0,b.jsx)("span",{"aria-hidden":"true",className:"bg-live size-2 shrink-0 rounded-full motion-safe:animate-[live-pulse_2s_ease-out_infinite]"}),e]})}])}];
+
+//# sourceMappingURL=components_ui_StatusChip_tsx_0gvwb1wd9sdy2._.js.map

@@ -7,9 +7,9 @@ globalThis.__BUILD_MANIFEST = {
     "static/chunks/0cz1d0mv5g_q7.js"
   ],
   "lowPriorityFiles": [
-    "static/R2b3SzHjUVWB-2weaPdEk/_buildManifest.js",
-    "static/R2b3SzHjUVWB-2weaPdEk/_ssgManifest.js",
-    "static/R2b3SzHjUVWB-2weaPdEk/_clientMiddlewareManifest.js"
+    "static/phpWOq8AcrVXy4ZWf6TL5/_buildManifest.js",
+    "static/phpWOq8AcrVXy4ZWf6TL5/_ssgManifest.js",
+    "static/phpWOq8AcrVXy4ZWf6TL5/_clientMiddlewareManifest.js"
   ],
   "rootMainFiles": [
     "static/chunks/0xe_xnyt07trp.js",
@@ -335,6 +335,19 @@ globalThis.__BUILD_MANIFEST = {
       ]
     },
     "/sso-callback/page": {
+      "otherChunks": [
+        "static/chunks/0xe_xnyt07trp.js",
+        "static/chunks/3t6i_3lvi_934.js",
+        "static/chunks/1xonfax3hcrx1.js",
+        "static/chunks/3wroifjs762o-.js",
+        "static/chunks/3l8v8bszw0wkk.js",
+        "static/chunks/3r-okv0vpv6lc.js"
+      ],
+      "runtimeModuleIds": [
+        94553
+      ]
+    },
+    "/waitlist/page": {
       "otherChunks": [
         "static/chunks/0xe_xnyt07trp.js",
         "static/chunks/3t6i_3lvi_934.js",

@@ -26,5 +26,6 @@
   "/page": "/",
   "/signin/page": "/signin",
   "/signup/page": "/signup",
-  "/sso-callback/page": "/sso-callback"
+  "/sso-callback/page": "/sso-callback",
+  "/waitlist/page": "/waitlist"
 }

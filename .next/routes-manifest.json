@@ -235,6 +235,12 @@
       "regex": "^/sso\\-callback(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/sso\\-callback(?:/)?$"
+    },
+    {
+      "page": "/waitlist",
+      "regex": "^/waitlist(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/waitlist(?:/)?$"
     }
   ],
   "dataRoutes": [],

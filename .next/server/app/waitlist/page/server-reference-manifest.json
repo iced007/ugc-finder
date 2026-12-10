@@ -1,0 +1,25 @@
+{
+  "node": {
+    "0091df1888ce614588f13c99a68f5d18995d125878": {
+      "workers": {
+        "app/waitlist/page": {
+          "moduleId": 5246,
+          "async": false
+        }
+      },
+      "exportedName": "invalidateCacheAction",
+      "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js"
+    },
+    "00b8b63e95adc8022946e7effc8c73822aa1b6ce6f": {
+      "workers": {
+        "app/waitlist/page": {
+          "moduleId": 5246,
+          "async": false
+        }
+      },
+      "exportedName": "deleteKeylessAction",
+      "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/keyless-actions.js"
+    }
+  },
+  "edge": {}
+}

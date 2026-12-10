@@ -6,7 +6,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 96939,
+      "htmlSize": 92517,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -79,7 +79,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 27605,
+      "htmlSize": 27617,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -393,7 +393,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 36757,
+      "htmlSize": 35977,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -569,7 +569,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "static",
-      "htmlSize": 21880,
+      "htmlSize": 21884,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -673,7 +673,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 25899,
+      "htmlSize": 25903,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -742,7 +742,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 37588,
+      "htmlSize": 37592,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -778,7 +778,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 37705,
+      "htmlSize": 37709,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -814,7 +814,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 20485,
+      "htmlSize": 20489,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -836,6 +836,42 @@
       "srcRoute": "/sso-callback",
       "dataRoute": "/sso-callback.rsc",
       "prefetchDataRoute": "/sso-callback.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/waitlist": {
+      "renderingMode": "PARTIALLY_STATIC",
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 34286,
+      "experimentalPPR": true,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight).*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/waitlist",
+      "dataRoute": "/waitlist.rsc",
+      "prefetchDataRoute": "/waitlist.rsc",
       "allowHeader": [
         "host",
         "x-matched-path",
@@ -1038,8 +1074,8 @@
   },
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "fca62afa504dd38cb9402b330a78371c",
-    "previewModeSigningKey": "b8f0513faddf026f2f4871b1e0c40b8e6a2a98e5bd62ab51e9b274d1ec49a2ec",
-    "previewModeEncryptionKey": "88c7f7578ae86b89e827dee6d461610bac2255b004d3c81e989d49e9fdaced8e"
+    "previewModeId": "c1a0fd8e8e9eb98f1e3f71450f197d2c",
+    "previewModeSigningKey": "fd6c239eed1c233b7bb1a379892a0244e28ceb4b6d13c2792c5ef081df33ca57",
+    "previewModeEncryptionKey": "2d6fcfb3a65957710123a6b11902888659fda43023ba36776d21dbe03319f46b"
   }
 }
