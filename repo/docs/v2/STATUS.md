@@ -336,3 +336,25 @@ Specs: `docs/v2/tasks/phase-10/task-10.N.md`; the phase decisions are at the top
 - [x] 10.12 Ranks — completedOrders counter in the machine, rankFor from RANK_THRESHOLDS, directory and applicant sort, backfill
 - [x] 10.13 Rank badges — RankBadge on directory, profile and applicant cards; rank card on the creator dashboard
 - [x] 10.14 Suggested creators to invite — listForCampaign by category, rank and engagement with reasons; Top matches with Best match badge and one-tap Invite above applicants
+
+## Design v2: app pages
+
+Specs: `docs/v2/tasks/design-v2.md`; the decisions are at the top of that file. Run V.0, then V.1 to V.3 in order. V.4 to V.15 can run in any order after V.3, except V.5 after V.4 and V.7, V.8a, V.8b in that order. One task per session. Afterwards `brand.md` needs a full rewrite to match the adopted brand v2 (needs its own spec).
+
+- [ ] V.0 Docs for design v2
+- [ ] V.1 Colour tokens and the logo dot
+- [ ] V.2 Live pill, dates and link rows
+- [ ] V.3 App shell: sidebar and five-tab phone bar
+- [ ] V.4 Brand home
+- [ ] V.5 Creator home
+- [ ] V.6 Briefs list
+- [ ] V.7 Campaigns list
+- [ ] V.8a New campaign page
+- [ ] V.8b New campaign form controls
+- [ ] V.9 Find creators
+- [ ] V.10 Brand profile
+- [ ] V.11 Creator orders
+- [ ] V.12 Creator campaigns
+- [ ] V.13 Creator earnings
+- [ ] V.14 Creator samples
+- [ ] V.15 Order tracker
