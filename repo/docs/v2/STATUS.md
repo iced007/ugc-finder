@@ -358,3 +358,14 @@ Specs: `docs/v2/tasks/design-v2.md`; the decisions are at the top of that file. 
 - [ ] V.13 Creator earnings
 - [ ] V.14 Creator samples
 - [ ] V.15 Order tracker
+
+## Landing v2: the landing page in brand v2
+
+Specs: `docs/v2/tasks/landing-v2.md`; the decisions are at the top of that file. Run after design-v2 V.2. LV.0, then LV.1, then LV.2; LV.3 to LV.5 can run in any order after LV.1. One task per session.
+
+- [ ] LV.0 Docs for landing v2
+- [ ] LV.1 Rickshaw tokens, intro recolour and hero copy
+- [ ] LV.2 The intro ends on the match
+- [ ] LV.3 How it works in kantha
+- [ ] LV.4 "Your money waits for the post"
+- [ ] LV.5 Dark ending: sign-up section and footer
