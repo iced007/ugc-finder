@@ -156,3 +156,6 @@ export const RANK_THRESHOLDS = [10, 20, 40, 80, 160] as const;
 // profiles scanned to find them.
 export const CAMPAIGN_SUGGESTION_COUNT = 6;
 export const CAMPAIGN_SUGGESTION_SCAN_LIMIT = 500;
+
+// Waitlist: longest email accepted.
+export const WAITLIST_EMAIL_MAX_LENGTH = 254;

@@ -1,25 +1,29 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const protectedPaths = ["/dashboard", "/onboarding", "/brand", "/creator", "/admin"];
-const authPaths = ["/signin", "/signup"];
+// This is the waiting-list site: sign-in, the dashboards and the creator
+// directory are closed to everyone, signed in or not.
+const closedPaths = [
+  "/signin",
+  "/signup",
+  "/sso-callback",
+  "/dashboard",
+  "/onboarding",
+  "/brand",
+  "/creator",
+  "/creators",
+  "/admin",
+];
 
 function matchesPath(pathname: string, path: string) {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-export default clerkMiddleware(async (auth, request) => {
-  const { isAuthenticated } = await auth();
+export default clerkMiddleware((auth, request) => {
   const pathname = request.nextUrl.pathname;
 
-  if (!isAuthenticated && protectedPaths.some((path) => matchesPath(pathname, path))) {
-    return NextResponse.redirect(new URL("/signin", request.url));
-  }
-
-  const isExpired = request.nextUrl.searchParams.has("expired");
-
-  if (isAuthenticated && !isExpired && authPaths.includes(pathname)) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+  if (closedPaths.some((path) => matchesPath(pathname, path))) {
+    return NextResponse.redirect(new URL("/waitlist", request.url));
   }
 });
 

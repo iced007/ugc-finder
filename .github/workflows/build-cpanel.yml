@@ -24,14 +24,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: waiting-site/repo/package-lock.json
+          cache-dependency-path: repo/package-lock.json
 
       - name: Install
-        working-directory: waiting-site/repo
+        working-directory: repo
         run: npm ci
 
       - name: Build
-        working-directory: waiting-site/repo
+        working-directory: repo
         env:
           # Public values, baked into the browser bundle. Override with repo variables if needed.
           NEXT_PUBLIC_CONVEX_URL: ${{ vars.NEXT_PUBLIC_CONVEX_URL || 'https://charming-skunk-100.convex.cloud' }}
@@ -43,11 +43,11 @@ jobs:
       - name: Assemble ready-to-run folder
         run: |
           mkdir out
-          cp -R waiting-site/repo/.next/standalone/. out/
+          cp -R repo/.next/standalone/. out/
           test -f out/server.js || { echo "standalone server.js not found"; exit 1; }
           mkdir -p out/.next
-          cp -R waiting-site/repo/.next/static out/.next/static
-          if [ -d waiting-site/repo/public ]; then cp -R waiting-site/repo/public out/public; fi
+          cp -R repo/.next/static out/.next/static
+          if [ -d repo/public ]; then cp -R repo/public out/public; fi
           cp .cpanel.yml out/.cpanel.yml
 
       - name: Push to deploy branch

@@ -1,12 +1,9 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ProfileBadge } from "@/components/dashboard/ProfileBadge";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
-import { api } from "@/convex/_generated/api";
 
 const NAV_LINKS = [{ href: "/#how-it-works", label: "How it works" }];
 
@@ -21,7 +18,6 @@ const TONES = {
     toggle: "text-ink hover:bg-primary-soft",
     menu: "border-t border-line",
     logo: "light",
-    badge: "contents",
   },
   night: {
     header: "",
@@ -30,19 +26,13 @@ const TONES = {
     toggle: "text-canvas hover:bg-canvas/10",
     menu: "border-y border-canvas/20 bg-night",
     logo: "dark",
-    // ProfileBadge is drawn for light grounds.
-    badge: "contents [&_a]:text-canvas [&_a:hover]:text-pink-light [&_a_.bg-accent]:bg-marigold",
   },
 } as const;
 
 export function Header({ tone = "light" }: { tone?: keyof typeof TONES }) {
   const look = TONES[tone];
   const [open, setOpen] = useState(false);
-  // Null when signed out, undefined while loading; both show "Sign in".
-  const signedIn = Boolean(useQuery(api.users.profileStatus));
-  const account = signedIn
-    ? { href: "/dashboard", label: "Dashboard" }
-    : { href: "/signin", label: "Sign in" };
+  const account = { href: "/waitlist", label: "Join the waitlist" };
 
   useEffect(() => {
     if (!open) return;
@@ -69,10 +59,6 @@ export function Header({ tone = "light" }: { tone?: keyof typeof TONES }) {
             </Link>
           ))}
         </nav>
-        {/* Outside the menu and the desktop group, so it shows at every width. */}
-        <div className={look.badge}>
-          <ProfileBadge linked />
-        </div>
         <div className="hidden md:block">
           <Button href={account.href} variant={look.account}>
             {account.label}

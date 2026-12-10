@@ -499,4 +499,11 @@ export default defineSchema({
   })
     .index("by_order", ["orderId"])
     .index("by_creator", ["creatorId"]),
+
+  // Waitlist page: who each email on Clerk's waitlist says they are.
+  waitlist: defineTable({
+    email: v.string(),
+    role: v.union(v.literal("creator"), v.literal("brand")),
+    createdAt: v.number(),
+  }).index("by_email", ["email"]),
 });

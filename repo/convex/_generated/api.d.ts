@@ -63,6 +63,7 @@ import type * as seed from "../seed.js";
 import type * as shipments from "../shipments.js";
 import type * as test_identity from "../test/identity.js";
 import type * as users from "../users.js";
+import type * as waitlist from "../waitlist.js";
 import type * as wallet from "../wallet.js";
 
 import type {
@@ -127,6 +128,7 @@ declare const fullApi: ApiFromModules<{
   shipments: typeof shipments;
   "test/identity": typeof test_identity;
   users: typeof users;
+  waitlist: typeof waitlist;
   wallet: typeof wallet;
 }>;
 
