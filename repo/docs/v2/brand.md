@@ -46,12 +46,16 @@ Calm and light: an off-white ground, white working surfaces, indigo-black text, 
 | `live-soft` | `#F8E1EA` | The Live pill's ground | `live` text on it 4.7:1 |
 | `field` | `#7A778C` | Field and radio-card borders | 4.1:1 (4.3:1 on white) |
 | `thread` | `#B3261E` | The done order steps in the order tracker, nothing else | 6.2:1 (6.5:1 on white) |
+| `night` | `#1B1A33` | Rickshaw only: full-bleed ground of rickshaw sections (the same value as `ink`) | `canvas` text on it 15.9:1 |
+| `pink-light` | `#F48FB1` | Rickshaw only: accent words in headings on `night`, creator chat bubbles | 7.6:1 on `night`; `ink` on it 7.6:1 |
+| `marigold` | `#F2B705` | Rickshaw only: the main button on `night`, brand pins and the match threads on the map | `ink` on it 9.3:1; never as text on light grounds |
 
 Rules:
 
+- `night`, `pink-light` and `marigold` are rickshaw colours. They appear only on rickshaw sections: the landing hero, the final sign-up section and the footer. Every other section and screen is kantha (the calm colours above). On rickshaw sections the map is also filled with the `live` value `#C2185B`, as decoration only (2.9:1 on `night`).
 - The off-white grounds (`canvas`, `sand`) carry the marketing site. White (`card`) carries dashboards and anything you fill in or act on.
 - One navy (`primary`) button per view, for the most urgent action. Other actions in that view are `secondary` (white with an `ink-soft` border).
-- Pink means Live. Live is a `live` on `live-soft` pill with a dot that pulses (`live_period` reads "Live"), and the pulse stops under `prefers-reduced-motion`. Nothing else is pink, except the record dot in the logo. Never a badge, an error or a button.
+- Pink means Live in kantha sections. Live is a `live` on `live-soft` pill with a dot that pulses (`live_period` reads "Live"), and the pulse stops under `prefers-reduced-motion`. Nothing else in them is pink, except the record dot in the logo. Never a badge, an error or a button.
 - Every order and waiting item is a link: either the whole row with a chevron on the right, or the title as a link next to its action button. Both show a hover ground (`canvas`, only under `@media (hover: hover)`) and the navy focus ring.
 - Dates read "11 Dec 2026", never `11/12/2026`.
 - Button variants: `primary` (navy, the one main action), `secondary` (white with an `ink-soft` border), `ghost` (text only, `primary-soft` on hover, for low-priority actions such as Back or Show more) and `danger` (`danger` fill, white text, for cancel, delete, decline and dispute).
@@ -76,11 +80,11 @@ The status-to-tone map lives in `lib/orderStatus.ts` (`STATUS_TONES`, task J.3).
 
 ## Typography
 
-Two families, plus Octopia Neue for the landing hero headline. Bangla falls through to Hind Siliguri in every stack, because none covers Bengali script; never set Bangla below `body` size or under line height 1.6.
+Two families: Plus Jakarta Sans and Inter. Bangla falls through to Hind Siliguri in every stack, because none covers Bengali script; never set Bangla below `body` size or under line height 1.6.
 
 | Style | Family | Size / line height | Weight | Use |
 | --- | --- | --- | --- | --- |
-| Display | Octopia Neue | 76px / 0.98 (48px on phones) | 400 | Landing hero headline only; second line `accent-ink` |
+| Display | Plus Jakarta Sans | 56px / 1.0 (36px on phones) | 800 | Rickshaw heroes only; `letter-spacing: -0.03em`; one accent phrase in `pink-light` |
 | H1 | Plus Jakarta Sans | 40px / 1.1 (32px on phones) | 700 | Page titles |
 | H2 | Plus Jakarta Sans | 30px / 1.15 (24px on phones) | 700 | Section titles |
 | H3 | Plus Jakarta Sans | 20px / 1.3 | 700 | Card and panel titles |
@@ -90,9 +94,9 @@ Two families, plus Octopia Neue for the landing hero headline. Bangla falls thro
 | Caption | Inter | 12px / 1.35 | 500 (600 in status pills) | Badges, timestamps |
 | Button | Inter | 16px / 1.5 | 600 | Button labels (14px in small buttons) |
 
-Octopia Neue is by Death of Typography, under the SIL Open Font License: credit "Octopia Neue by Death of Typography" wherever font credits are listed, and never use it below 40px or for Bangla.
+Octopia Neue is no longer used on the page.
 
-Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` plus `Intl.NumberFormat("en-BD")` in Inter with `tabular-nums`, integer taka, no decimals. No `font-stretch`, no mono font.
+Headings use `letter-spacing: -0.02em` (Display `-0.03em`) and `text-wrap: balance`. Money is `৳` plus `Intl.NumberFormat("en-BD")` in Inter with `tabular-nums`, integer taka, no decimals. No `font-stretch`, no mono font.
 
 ## Shape, spacing and depth
 
@@ -102,10 +106,21 @@ Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` 
 - **Tap targets:** at least 44px; primary calls to action 48px. Usable at 360px with no horizontal scroll.
 - **Motion feel:** subtle and quick. Hover and press take 200ms, and the arrow swap takes 380ms, eased with `cubic-bezier(.25,1,.5,1)` (fast start, soft settle). Animate only `transform`, `opacity`, colours and `box-shadow`, never size or position, so it stays smooth on slow phones.
 - **Buttons move:** on hover a button lifts 1px with `--shadow-lift`; on press it settles and shrinks to 98% (80ms). Ghost and disabled buttons never lift. A primary call to action with an arrow swaps it on hover: the arrow on the right slips away (130ms), the label glides 24px right (380ms, starting 70ms in) and a new arrow arrives on the left (380ms, starting 110ms in); leaving reverses it. These delays keep label and arrow apart on every frame. The focus ring grows out in 120ms (see Rules under Colour).
-- **Where motion happens:** hover effects only on devices that can hover (`@media (hover: hover)`), so a tap never leaves a button stuck; press feedback everywhere. Nothing animates on scroll except the two exceptions below.
+- **Where motion happens:** hover effects only on devices that can hover (`@media (hover: hover)`), so a tap never leaves a button stuck; press feedback everywhere. Nothing animates on scroll except the second and third exceptions below.
 - **Reduced motion:** under `prefers-reduced-motion` everything rests: nothing moves, the arrow stays on the right, and a loading spinner shows as a still ring next to `aria-busy`.
-- **One exception, the landing intro** (`components/landing/IntroHero.tsx`): the record dot blinks, the camera pushes into it, the dot opens into a map of Bangladesh, brands post gigs and creators reply in speech bubbles, then it settles into the hero (map on the right, headline on the left, a scroll cue). About 13 seconds, once per browser session, with a "Skip intro" button. Skipping, a repeat visit and `prefers-reduced-motion` all show the final frame straight away.
+- **One exception, the landing intro** (`components/landing/IntroHero.tsx`), played in rickshaw colours, about 12 seconds:
+  1. The logo's record dot blinks twice.
+  2. The camera pushes into the logo's phone.
+  3. The dot opens into the pink map.
+  4. Brands post gigs, and creators type and reply.
+  5. Everything except one brand and one creator fades.
+  6. The creator's dot glides into the brand's dot and they merge, the two threads draw in, and "জোড়া হলো · Matched" appears.
+  7. The map settles to the right and the headline, lead and buttons rise in.
+- **Intro rules:** the header is visible from the first frame. "Skip intro" stays until the hero is up, and any scroll or swipe skips to the final frame. It plays once per browser session. A repeat visit and `prefers-reduced-motion` show the final frame straight away. After it settles, nothing keeps moving except the Live pill: pin pulses stop and the scroll arrow rests.
+- **The map:** `public/map/bangladesh.svg`, decoration for screen readers (`aria-hidden`); its bubbles are real text. It is filled pink with no border, on `night`. Brand pins are 18px `marigold` dots with a 3px `night` ring; creator pins are 10px `canvas` dots. Brand bubbles are white cards with a navy avatar and a navy "Brand" tag; creator bubbles are `pink-light` with an `ink` avatar and a "Creator" tag. Each bubble has its own ground, so its text never sits on the map.
+- **The match:** two solid `marigold` threads (2.5px, round ends, no dashes) draw from the brand's bubble and the creator's bubble and meet at the "জোড়া হলো · Matched" label. They are the only threads in the brand.
 - **Second exception, "How it works" on the landing page** (`components/landing/HowStory.tsx`): from 1024px the picture changes with the reader's scroll, with a 0.3 second opacity fade and nothing else. It never takes over or slows the scroll. Smaller or short screens and `prefers-reduced-motion` show still cards. Nothing else animates in on scroll.
+- **Third exception, the landing tracker** ("Your money waits for the post"): its dots fill when it reaches 60% of the viewport. Under `prefers-reduced-motion` they show filled.
 
 ## Logo
 
@@ -132,7 +147,7 @@ The landing intro's speech bubbles are the one place JORA is not the speaker: th
 
 | Where | Line |
 | --- | --- |
-| Landing headline | Better connections. Better content. |
+| Landing headline | Your brand, live on a creator's page. |
 | Landing supporting text | Discover creators, collaborate on content and grow your brand. JORA makes every collaboration simpler. |
 | Creator-facing | Your content deserves opportunities. |
 | Brand-facing | Find the right creators for your next campaign. |

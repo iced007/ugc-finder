@@ -1,17 +1,31 @@
 import { Button } from "@/components/ui/Button";
 
+const CARD =
+  "flex flex-col items-start gap-3 rounded-(--radius-card) border border-canvas/22 bg-canvas/6 p-4 sm:p-6";
+
 export function CtaBand() {
   return (
-    <section className="bg-primary text-white">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-16 sm:px-8 sm:py-24 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <h2 className="text-3xl font-extrabold sm:text-5xl">Create together. Grow together.</h2>
-          <p className="mt-5 text-lg leading-8 text-white/80">Bring your next product story to life with the right creator.</p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row lg:shrink-0">
-          <Button href="/signup" size="lg" variant="secondary">
-            Get started
-          </Button>
+    <section className="bg-night text-canvas" id="start">
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <h2 className="text-center text-[30px] font-extrabold sm:text-[40px]">
+          Be one of the first on <span className="text-pink-light">JORA</span>
+        </h2>
+        <p className="mx-auto mt-3 max-w-lg text-center text-lg">JORA is new. Start now and help shape how it works.</p>
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
+          <div className={CARD}>
+            <h3 className="text-xl font-bold">For brands</h3>
+            <p className="mb-3">Post a brief in a few minutes. Creators who fit it can reply, and you choose who to hire.</p>
+            <Button className="mt-auto" href="/signup" size="lg" variant="marigold">
+              Post your first brief
+            </Button>
+          </div>
+          <div className={CARD}>
+            <h3 className="text-xl font-bold">For creators</h3>
+            <p className="mb-3">Get paid to post about brands you like, on your own page.</p>
+            <Button className="mt-auto" href="/signup" size="lg" variant="night-outline">
+              Join as a creator
+            </Button>
+          </div>
         </div>
       </div>
     </section>

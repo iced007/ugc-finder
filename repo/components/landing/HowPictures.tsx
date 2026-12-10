@@ -104,7 +104,7 @@ function MakePicture() {
       <div className="relative h-[360px] w-full max-w-[296px]">
         <div className="absolute left-1/2 flex h-full w-[202px] -translate-x-1/2 flex-col items-center rounded-[32px] border-12 border-ink bg-canvas p-4">
           <span className="h-2 w-11 rounded-full bg-ink" />
-          <span className="mt-[92px] size-[72px] rounded-full bg-accent" />
+          <span className="mt-[92px] size-[72px] rounded-full bg-live motion-safe:animate-[live-pulse_2s_ease-out_infinite]" />
         </div>
         <div className="absolute bottom-7 left-0 flex">
           <Bubble from="Fuchka Lab" side="brand">

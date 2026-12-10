@@ -54,6 +54,14 @@ const CLASS_NAMES = [
   "typing",
   "rise",
   "cueArrow",
+  "matchBrand",
+  "matchCreator",
+  "one",
+  "halo",
+  "thread",
+  "match",
+  "matchBn",
+  "matchEn",
   "header",
   "skip",
 ] as const;
@@ -64,8 +72,8 @@ const styles = Object.fromEntries(
 // The landing intro, drawn on two fixed stages (desktop 1440×900, phone
 // 390×844) that scale to fit the screen. It plays once per browser session:
 // the logo's record dot blinks, the camera pushes into it, the dot opens into
-// a map of Bangladesh, brands post gigs, creators reply, then everything
-// settles into the hero with a scroll cue. Design: the "JORA landing intro"
+// a map of Bangladesh, brands post gigs, creators reply, one brand and one
+// creator are matched, then it settles into the hero with a scroll cue. Design: the "JORA landing intro"
 // canvas, boards 01–06B. Brands and handles are made up.
 
 const SEEN_KEY = "jora-intro-seen";
@@ -105,7 +113,21 @@ type Bubble = {
 };
 
 type Pin = { left: number; top: number; creator?: boolean; enter: number };
-type Typing = { left: number; top: number; enter: number; leave?: number };
+
+/** The pair that stays: the `dhaka` brand bubble and the `replyB` reply. */
+type Match = {
+  brand: Pin;
+  creator: Pin;
+  /** How far the creator's pin glides to reach the brand's, in map px. */
+  glide: { x: number; y: number };
+  /** SVG paths on the stage, from each of the two bubbles to the label. */
+  threads: [string, string];
+  label: { left: number; top: number };
+};
+
+// Everything except the matched pair leaves together.
+const LEAVE = 9.6;
+type Typing = { left: number; top: number; enter: number; leave: number };
 
 type StageSpec = {
   width: number;
@@ -126,6 +148,8 @@ type StageSpec = {
     out: number;
   };
   groupEnd: string;
+  match: Match;
+  /** The other pins; they all leave. */
   pins: Pin[];
   bubbles: Bubble[];
   typing: Typing[];
@@ -148,16 +172,23 @@ const DESKTOP: StageSpec = {
     out: 2.623,
   },
   groupEnd: "translate(321.6px, 48.4px) scale(0.86)",
+  match: {
+    brand: { left: 50.6, top: 48.2, enter: 5 },
+    creator: { left: 83.3, top: 30, creator: true, enter: 7.6 },
+    glide: { x: -183.1, y: 142 },
+    threads: [
+      "M540 420 C 520 476, 596 494, 646 479",
+      "M968 338 C 1000 430, 880 494, 800 479",
+    ],
+    label: { left: 723, top: 462 },
+  },
   pins: [
-    { left: 50.6, top: 48.2, enter: 5 },
     { left: 81.3, top: 72.9, enter: 5.6 },
     { left: 12.5, top: 38.9, enter: 6.2 },
     { left: 25.7, top: 59.2, creator: true, enter: 8 },
-    { left: 83.3, top: 30, creator: true, enter: 8.45 },
-    { left: 68.4, top: 54.3, creator: true, enter: 8.9 },
-    { left: 26.6, top: 15.3, creator: true, enter: 9.35 },
-    { left: 86.3, top: 88.5, creator: true, enter: 9.8 },
-    { left: 50.4, top: 67.2, creator: true, enter: 12.4 },
+    { left: 68.4, top: 54.3, creator: true, enter: 8.4 },
+    { left: 26.6, top: 15.3, creator: true, enter: 8.8 },
+    { left: 86.3, top: 88.5, creator: true, enter: 9.2 },
   ],
   bubbles: [
     {
@@ -173,6 +204,7 @@ const DESKTOP: StageSpec = {
       box: { left: 913, top: 551 },
       tail: ["left", 70],
       enter: 6,
+      leave: LEAVE,
     },
     {
       kind: "brand",
@@ -180,7 +212,7 @@ const DESKTOP: StageSpec = {
       box: { left: 192, top: 315 },
       tail: ["right", 40],
       enter: 6.6,
-      leave: 11,
+      leave: LEAVE,
     },
     {
       kind: "creator",
@@ -188,45 +220,46 @@ const DESKTOP: StageSpec = {
       box: { left: 318, top: 484 },
       tail: ["right", 30],
       enter: 8,
-      leave: 11,
+      leave: LEAVE,
     },
     {
       kind: "creator",
       slot: "replyB",
       box: { left: 924, top: 256 },
       tail: ["left", 30],
-      enter: 8.45,
+      enter: 7.6,
     },
     {
       kind: "creator",
       slot: "replyC",
       box: { left: 841, top: 435 },
       tail: ["left", 40],
-      enter: 8.9,
+      enter: 8.4,
+      leave: LEAVE,
     },
     {
       kind: "creator",
       slot: "replyD",
       box: { left: 323, top: 141 },
       tail: ["right", 30],
-      enter: 9.35,
-      leave: 11,
+      enter: 8.8,
+      leave: LEAVE,
     },
     {
       kind: "creator",
       slot: "replyE",
       box: { left: 941, top: 712 },
       tail: ["left", 30],
-      enter: 9.8,
+      enter: 9.2,
+      leave: LEAVE,
     },
   ],
   typing: [
-    { left: 506, top: 505, enter: 7.2, leave: 8 },
-    { left: 924, top: 277, enter: 7.65, leave: 8.45 },
-    { left: 841, top: 466, enter: 8.1, leave: 8.9 },
-    { left: 511, top: 162, enter: 8.55, leave: 9.35 },
-    { left: 941, top: 733, enter: 9, leave: 9.8 },
-    { left: 740, top: 567, enter: 12.4 },
+    { left: 924, top: 277, enter: 6.9, leave: 7.6 },
+    { left: 506, top: 505, enter: 7.3, leave: 8 },
+    { left: 841, top: 466, enter: 7.7, leave: 8.4 },
+    { left: 511, top: 162, enter: 8.1, leave: 8.8 },
+    { left: 941, top: 733, enter: 8.5, leave: 9.2 },
   ],
 };
 
@@ -247,13 +280,21 @@ const PHONE: StageSpec = {
     out: 2.5,
   },
   groupEnd: "none",
+  match: {
+    brand: { left: 50.6, top: 48.2, enter: 5 },
+    creator: { left: 73.1, top: 26.9, creator: true, enter: 7.6 },
+    glide: { x: -67.5, y: 89.1 },
+    threads: [
+      "M86 432 C 66 398, 94 386, 120 387",
+      "M330 309 C 348 352, 302 388, 274 387",
+    ],
+    label: { left: 197, top: 370 },
+  },
   pins: [
-    { left: 50.6, top: 48.2, enter: 5 },
     { left: 83.3, top: 30, enter: 5.6 },
     { left: 26.6, top: 15.3, creator: true, enter: 8 },
-    { left: 12.5, top: 38.9, creator: true, enter: 8.45 },
-    { left: 73.1, top: 26.9, creator: true, enter: 8.9 },
-    { left: 86.3, top: 88.5, creator: true, enter: 9.35 },
+    { left: 12.5, top: 38.9, creator: true, enter: 8.4 },
+    { left: 86.3, top: 88.5, creator: true, enter: 8.8 },
   ],
   bubbles: [
     {
@@ -269,7 +310,7 @@ const PHONE: StageSpec = {
       box: { left: 114, bottom: 524 },
       tail: ["bottom", 174],
       enter: 6,
-      leave: 7.9,
+      leave: 7.4,
     },
     {
       kind: "creator",
@@ -277,35 +318,37 @@ const PHONE: StageSpec = {
       box: { left: 16, bottom: 585 },
       tail: ["bottom", 102],
       enter: 8,
+      leave: LEAVE,
     },
     {
       kind: "creator",
       slot: "replyC",
       box: { left: 16, bottom: 487 },
       tail: ["bottom", 59],
-      enter: 8.45,
-      leave: 11,
+      enter: 8.4,
+      leave: LEAVE,
     },
     {
       kind: "creator",
       slot: "replyB",
       box: { left: 204, bottom: 537, width: 170 },
       tail: ["bottom", 53],
-      enter: 8.9,
+      enter: 7.6,
     },
     {
       kind: "creator",
       slot: "replyA",
       box: { left: 184, top: 601, width: 190 },
       tail: ["top", 113],
-      enter: 9.35,
+      enter: 8.8,
+      leave: LEAVE,
     },
   ],
   typing: [
-    { left: 97, top: 227, enter: 7.2, leave: 8 },
-    { left: 40, top: 325, enter: 7.65, leave: 8.45 },
-    { left: 236, top: 275, enter: 8.1, leave: 8.9 },
-    { left: 276, top: 601, enter: 8.55, leave: 9.35 },
+    { left: 236, top: 275, enter: 6.9, leave: 7.6 },
+    { left: 97, top: 227, enter: 7.3, leave: 8 },
+    { left: 40, top: 325, enter: 7.7, leave: 8.4 },
+    { left: 276, top: 601, enter: 8.1, leave: 8.8 },
   ],
 };
 
@@ -395,7 +438,7 @@ function ScrollCue({ style, delay }: { style: CSSProperties; delay: number }) {
       className={cx(
         styles.rise,
         styles.seq,
-        "text-ink-soft hover:text-ink absolute flex w-60 flex-col items-center gap-2 text-sm font-medium no-underline",
+        "text-canvas hover:text-pink-light absolute flex w-60 flex-col items-center gap-2 text-sm font-medium no-underline",
       )}
       href="#how-it-works"
       style={{ ...style, ...vars({ "--in": `${delay}s` }) }}
@@ -404,7 +447,8 @@ function ScrollCue({ style, delay }: { style: CSSProperties; delay: number }) {
       <span
         className={cx(
           styles.cueArrow,
-          "border-line bg-card text-ink flex size-11 items-center justify-center rounded-full border",
+          styles.seq,
+          "border-canvas flex size-11 items-center justify-center rounded-full border",
         )}
       >
         <svg
@@ -424,17 +468,61 @@ function ScrollCue({ style, delay }: { style: CSSProperties; delay: number }) {
   );
 }
 
-// Grows as the stage shrinks, so it stays at least 48px tall on screen.
-function FindCreators({ className = "" }: { className?: string }) {
+// Grow as the stage shrinks, so they stay at least 48px tall on screen.
+function HeroButtons({ phone }: { phone: boolean }) {
+  const shared = cx(
+    "min-h-[max(48px,calc(49px/var(--s,1)))]!",
+    phone && "flex-1 px-3! text-[15px]! whitespace-nowrap",
+  );
   return (
-    <Button
-      className={cx("min-h-[max(48px,calc(49px/var(--s,1)))]!", className)}
-      href="/signup"
-      size="lg"
-      arrow
+    <div className={cx("flex", phone ? "gap-2" : "gap-3")}>
+      <Button
+        arrow={!phone}
+        className={shared}
+        href="/signup"
+        size="lg"
+        variant="marigold"
+      >
+        Post a brief
+      </Button>
+      <Button
+        className={shared}
+        href="/signup"
+        size="lg"
+        variant="night-outline"
+      >
+        Join as a creator
+      </Button>
+    </div>
+  );
+}
+
+function Headline() {
+  return (
+    <>
+      Your brand,{" "}
+      <span className="text-pink-light">live on a creator’s page.</span>
+    </>
+  );
+}
+
+function MapPin({ pin, className }: { pin: Pin; className: string }) {
+  return (
+    <span
+      className={cx(
+        styles.pin,
+        styles.seq,
+        pin.creator && styles.pinCreator,
+        className,
+      )}
+      style={{
+        left: `${pin.left}%`,
+        top: `${pin.top}%`,
+        ...vars({ "--in": `${pin.enter}s`, "--out": `${LEAVE}s` }),
+      }}
     >
-      Find creators
-    </Button>
+      <span className={styles.ring} />
+    </span>
   );
 }
 
@@ -449,7 +537,11 @@ function Stage({
   scale: number;
   className: string;
 }) {
-  const { map, dot, logo, phone } = spec;
+  const { map, dot, logo, phone, match } = spec;
+  const merged = {
+    left: `${match.brand.left}%`,
+    top: `${match.brand.top}%`,
+  };
   return (
     <div
       className={cx(styles.stage, className)}
@@ -462,7 +554,11 @@ function Stage({
       <div
         aria-hidden="true"
         className={cx(styles.group, styles.seq)}
-        style={vars({ "--group-end": spec.groupEnd })}
+        style={vars({
+          "--group-end": spec.groupEnd,
+          "--glide-x": `${match.glide.x}px`,
+          "--glide-y": `${match.glide.y}px`,
+        })}
       >
         <div className={cx(styles.mapbox, styles.seq)} style={map}>
           <Image
@@ -479,22 +575,39 @@ function Stage({
             width={map.width}
           />
           {spec.pins.map((pin) => (
-            <span
-              className={cx(
-                styles.pin,
-                styles.seq,
-                pin.creator && styles.pinCreator,
-              )}
+            <MapPin
+              className={styles.leaves}
               key={`${pin.left}-${pin.top}`}
-              style={{
-                left: `${pin.left}%`,
-                top: `${pin.top}%`,
-                ...vars({ "--in": `${pin.enter}s` }),
-              }}
-            >
-              <span className={styles.ring} />
-            </span>
+              pin={pin}
+            />
           ))}
+          <MapPin className={styles.matchBrand} pin={match.brand} />
+          <MapPin className={styles.matchCreator} pin={match.creator} />
+          {/* The two pins, merged into one */}
+          <span className={cx(styles.halo, styles.seq)} style={merged} />
+          <span className={cx(styles.one, styles.seq)} style={merged} />
+        </div>
+
+        {/* Before the bubbles, so a tall bubble covers a thread's start */}
+        <svg
+          className="pointer-events-none absolute inset-0 overflow-visible"
+          height="100%"
+          width="100%"
+        >
+          {match.threads.map((path) => (
+            <path
+              className={cx(styles.thread, styles.seq)}
+              d={path}
+              key={path}
+              pathLength={1}
+            />
+          ))}
+        </svg>
+        <div className={cx(styles.match, styles.seq)} style={match.label}>
+          <span className={styles.matchBn} lang="bn">
+            জোড়া হলো
+          </span>
+          <span className={styles.matchEn}>Matched</span>
         </div>
 
         {spec.typing.map((typing) => (
@@ -502,7 +615,7 @@ function Stage({
             className={cx(
               styles.typing,
               styles.seq,
-              typing.leave !== undefined && styles.leaves,
+              styles.leaves,
             )}
             key={`${typing.left}-${typing.top}`}
             style={{
@@ -510,7 +623,7 @@ function Stage({
               top: typing.top,
               ...vars({
                 "--in": `${typing.enter}s`,
-                "--out": `${typing.leave ?? 0}s`,
+                "--out": `${typing.leave}s`,
               }),
             }}
           >
@@ -558,6 +671,7 @@ function Stage({
         <Logo
           className="block h-full w-full"
           decorative
+          tone="dark"
           dotClassName={cx(styles.dot, styles.seq)}
         />
       </div>
@@ -568,60 +682,57 @@ function Stage({
             className={cx(
               styles.rise,
               styles.seq,
-              "font-hero absolute top-[84px] left-4 w-[358px] text-center text-[48px] leading-[0.98] font-normal tracking-[-0.01em]",
+              "font-display text-canvas absolute top-[84px] left-4 w-[358px] text-center text-[36px] leading-none font-extrabold tracking-[-0.03em]",
             )}
-            style={vars({ "--in": "12s" })}
+            style={vars({ "--in": "11.2s" })}
           >
-            Better connections.
-            <br />
-            <span className="text-accent-ink">Better content.</span>
+            <Headline />
           </h1>
           <div
             className={cx(
               styles.rise,
               styles.seq,
-              "absolute top-[684px] left-4 w-[358px]",
+              "absolute top-[676px] left-4 w-[358px]",
             )}
-            style={vars({ "--in": "12.2s" })}
+            style={vars({ "--in": "11.4s" })}
           >
-            <FindCreators className="w-full" />
+            <HeroButtons phone />
           </div>
-          <ScrollCue delay={12.4} style={{ left: 75, top: 756 }} />
+          <ScrollCue delay={11.6} style={{ left: 75, top: 744 }} />
         </>
       ) : (
         <>
-          <div className="absolute top-[300px] left-[144px] flex w-[532px] flex-col">
+          <div className="absolute top-[290px] left-[144px] flex w-[532px] flex-col">
             <h1
               className={cx(
                 styles.rise,
                 styles.seq,
-                "font-hero text-[76px] leading-[0.98] font-normal tracking-[-0.01em]",
+                "font-display text-canvas text-[56px] leading-none font-extrabold tracking-[-0.03em]",
               )}
-              style={vars({ "--in": "12.15s" })}
+              style={vars({ "--in": "11.4s" })}
             >
-              Better connections.
-              <br />
-              <span className="text-accent-ink">Better content.</span>
+              <Headline />
             </h1>
             <p
               className={cx(
                 styles.rise,
                 styles.seq,
-                "text-ink-soft mt-5 max-w-[440px] text-lg",
+                "text-canvas mt-5 max-w-[440px] text-lg",
               )}
-              style={vars({ "--in": "12.3s" })}
+              style={vars({ "--in": "11.55s" })}
             >
-              Discover creators, collaborate on content and grow your brand.
-              JORA makes every collaboration simpler.
+              Hire a Bangladeshi creator to post about your brand on their own
+              page. You pay through JORA, and the money is released only once the
+              post is live.
             </p>
             <div
               className={cx(styles.rise, styles.seq, "mt-7")}
-              style={vars({ "--in": "12.45s" })}
+              style={vars({ "--in": "11.7s" })}
             >
-              <FindCreators />
+              <HeroButtons phone={false} />
             </div>
           </div>
-          <ScrollCue delay={12.6} style={{ left: 600, top: 796 }} />
+          <ScrollCue delay={11.85} style={{ left: 600, top: 796 }} />
         </>
       )}
     </div>
@@ -661,16 +772,29 @@ export function IntroHero({ header }: { header: ReactNode }) {
     }
   }, []);
 
+  const final = skipped || seenBefore;
+
+  useEffect(() => {
+    if (final) return;
+    const skip = () => setSkipped(true);
+    window.addEventListener("wheel", skip, { passive: true });
+    window.addEventListener("touchmove", skip, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", skip);
+      window.removeEventListener("touchmove", skip);
+    };
+  }, [final]);
+
   const fit = (spec: StageSpec) =>
     Math.min(size.width / spec.width, size.height / spec.height, 1.25);
 
   return (
     <section
       aria-label="Introduction"
-      className={cx(styles.root, (skipped || seenBefore) && styles.skipped)}
+      className={cx(styles.root, final && styles.skipped)}
       ref={ref}
     >
-      <div className={cx(styles.header, styles.seq)}>{header}</div>
+      <div className={styles.header}>{header}</div>
 
       <Stage
         chats={chats.desktop}
@@ -689,7 +813,7 @@ export function IntroHero({ header }: { header: ReactNode }) {
         className={cx(
           styles.skip,
           styles.seq,
-          "bg-canvas text-ink-soft hover:text-ink absolute bottom-5 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-(--radius-control) px-3.5 text-sm font-medium transition-colors md:right-10 md:left-auto md:translate-x-0",
+          "bg-canvas/12 text-canvas hover:bg-canvas/20 absolute bottom-5 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-(--radius-control) px-3.5 text-sm font-medium transition-colors md:right-10 md:left-auto md:translate-x-0",
         )}
         onClick={() => setSkipped(true)}
         type="button"

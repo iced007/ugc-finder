@@ -28,6 +28,11 @@
   --color-field: #7a778c;
   --color-thread: #b3261e;
 
+  /* Rickshaw: landing hero, final sign-up section and footer only. */
+  --color-night: #1b1a33;
+  --color-pink-light: #f48fb1;
+  --color-marigold: #f2b705;
+
   /* Status tones: neutral, progress, done, attention, stopped. */
   --color-neutral-soft: #ece7dd;
   --color-info: #2a5da8;

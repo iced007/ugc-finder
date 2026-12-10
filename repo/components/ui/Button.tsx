@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { Tick } from "@/components/ui/SuccessMessage";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "marigold" | "night-outline";
 type Size = "md" | "lg";
 
 // Motion rules: docs/v2/brand.md (Shape, spacing and depth). `hover:` only
@@ -20,7 +20,13 @@ const VARIANTS: Record<Variant, string> = {
   secondary: `border border-ink-soft bg-card text-ink hover:border-ink ${LIFT}`,
   ghost: "text-ink hover:bg-primary-soft",
   danger: `bg-danger text-white hover:bg-danger/90 ${LIFT}`,
+  // For `night` grounds only.
+  marigold: `bg-marigold text-ink hover:bg-marigold/90 focus-visible:outline-marigold ${LIFT}`,
+  "night-outline": `border border-canvas text-canvas hover:bg-canvas/10 focus-visible:outline-marigold ${LIFT}`,
 };
+
+// The two variants that act as a call to action, so may carry the arrow.
+const ARROW_VARIANTS: Variant[] = ["primary", "marigold"];
 
 const SIZES: Record<Size, string> = {
   md: "min-h-11",
@@ -104,7 +110,7 @@ function Label({ arrow, loading, children }: { arrow: boolean; loading: boolean;
 export function Button(props: ButtonProps) {
   if (props.href !== undefined) {
     const { variant, size, className, arrow = false, children, ...rest } = props;
-    const withArrow = arrow && (variant ?? "primary") === "primary";
+    const withArrow = arrow && ARROW_VARIANTS.includes(variant ?? "primary");
     return (
       <Link {...rest} className={buttonClass({ variant, size, className: [withArrow && "overflow-hidden", className].filter(Boolean).join(" ") })}>
         <Label arrow={withArrow} loading={false}>
@@ -125,7 +131,7 @@ export function Button(props: ButtonProps) {
     disabled,
     ...rest
   } = props;
-  const withArrow = arrow && !loading && (variant ?? "primary") === "primary";
+  const withArrow = arrow && !loading && ARROW_VARIANTS.includes(variant ?? "primary");
   return (
     <button
       {...rest}
