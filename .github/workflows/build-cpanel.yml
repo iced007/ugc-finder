@@ -2,9 +2,9 @@
 # and pushes the ready-to-run output to the `deploy` branch, which cPanel pulls and runs.
 name: Build for cPanel
 
+# No push trigger while jora.bd shows the waiting site (built from the `waiting`
+# branch). Running this by hand from main would replace it with the full app.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
