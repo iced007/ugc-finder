@@ -55,7 +55,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 **Build:**
 - globals.css `@theme`: canvas `#FAF8F5`, sand `#F3EFEA`, paper and card `#FFFFFF`, ink `#1B1A33`, ink-soft `#5B5870`, muted `#7A778C`, line `#E7E2DC`, primary `#24366B`, primary-soft `#E6EAF4`, accent `#24366B`, accent-ink `#24366B`, accent-soft `#E6EAF4`. Add live `#C2185B`, live-soft `#F8E1EA`, field `#7A778C` and thread `#B3261E`. Status tones stay the same. The shadow colours move from `rgb(37 41 37 / …)` to `rgb(27 26 51 / …)`.
 - The focus ring uses `primary`, keeping its existing width and grow motion.
-- Logo.tsx: dot `#C2185B` and the icon square navy `#24366B`. Do the same in app/icon.svg, public/logo/jora-wordmark.svg, jora-wordmark-dark.svg and jora-icon.svg.
+- Logo.tsx: dot `#C2185B` and the icon square night `#1B1A33`, with the phone outline in canvas `#FAF8F5`. Do the same in app/icon.svg, public/logo/jora-wordmark.svg, jora-wordmark-dark.svg and jora-icon.svg.
 
 **Files:** app/globals.css, components/ui/Logo.tsx, app/icon.svg, public/logo/jora-wordmark.svg, public/logo/jora-wordmark-dark.svg, public/logo/jora-icon.svg, docs/v2/STATUS.md
 **Data:** none · **Config:** none · **Allowed new dependencies:** none · **Manual steps:** none
@@ -63,7 +63,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 **Acceptance:**
 - `/brand` and `/creator` show a navy active nav and navy buttons, with no terracotta anywhere.
-- The logo dot is pink in the header and the favicon.
+- The logo dot is pink in the header and the favicon, and the favicon's square is night `#1B1A33`, not navy.
 - Tabbing shows a navy focus ring.
 - `npm run typecheck` and `npm run lint` pass.
 
