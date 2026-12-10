@@ -36,6 +36,7 @@ jobs:
           # Public values, baked into the browser bundle. Override with repo variables if needed.
           NEXT_PUBLIC_CONVEX_URL: ${{ vars.NEXT_PUBLIC_CONVEX_URL || 'https://charming-skunk-100.convex.cloud' }}
           NEXT_PUBLIC_FACEBOOK_CAMPAIGNS: ${{ vars.NEXT_PUBLIC_FACEBOOK_CAMPAIGNS }}
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
           URL: ${{ vars.SITE_URL || 'https://jora.bd' }}
         run: npm run build
 

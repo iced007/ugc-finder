@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { mutation, query } from "./_generated/server";
@@ -42,7 +42,7 @@ const socialAccountValidator = v.object({
 export const getMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;

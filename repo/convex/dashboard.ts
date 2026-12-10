@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 
 import type { Doc } from "./_generated/dataModel";
 import { query } from "./_generated/server";
@@ -13,7 +13,7 @@ const isFinished = (order: Doc<"orders">) =>
   order.status === "completed" || order.status === "paid_out";
 
 async function callerWithRole(ctx: QueryCtx, role: Role) {
-  const userId = await getAuthUserId<"users">(ctx);
+  const userId = await getAuthUserId(ctx);
 
   if (userId === null) {
     return null;

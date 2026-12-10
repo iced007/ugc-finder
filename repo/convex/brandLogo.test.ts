@@ -5,13 +5,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 // R2 is never called in tests: HEAD reports whatever size the test sets.
 const r2 = vi.hoisted(() => ({
@@ -42,9 +37,9 @@ async function setup() {
       facebookPageUrl: "https://facebook.com/shop",
     }),
   );
-  const as = (userId: Id<"users">) => t.withIdentity({ subject: userId });
+  const as = (userId: Id<"users">) => asUser(t, userId);
 
-  return { t, addUser, brandId, brand: as(brandId), as };
+  return { t, addUser, brandId, brand: await as(brandId), as };
 }
 
 beforeEach(() => {
@@ -86,7 +81,7 @@ describe("brandLogo", () => {
 
   test("createUpload rejects a creator and a large or wrong file", async () => {
     const { addUser, brand, as } = await setup();
-    const creator = as(await addUser("creator"));
+    const creator = await as(await addUser("creator"));
 
     await expect(
       creator.action(api.brandLogo.createUpload, image),
@@ -137,13 +132,13 @@ describe("brandLogo", () => {
     });
 
     expect(
-      (await as(creatorId).action(api.brandLogo.getUrl, { orderId }))?.url,
+      (await (await as(creatorId)).action(api.brandLogo.getUrl, { orderId }))?.url,
     ).toContain(key);
     await expect(
-      as(strangerId).action(api.brandLogo.getUrl, { orderId }),
+      (await as(strangerId)).action(api.brandLogo.getUrl, { orderId }),
     ).rejects.toThrow("This logo is not available.");
     await expect(
-      as(strangerId).action(api.brandLogo.getUrl, {}),
+      (await as(strangerId)).action(api.brandLogo.getUrl, {}),
     ).rejects.toThrow("This logo is not available.");
   });
 

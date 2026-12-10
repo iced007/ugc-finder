@@ -13,13 +13,8 @@ import { ledgerTotals } from "./lib/ledger";
 import { rankFor } from "./lib/ranks";
 import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 const HOUR_MS = 60 * 60 * 1000;
@@ -49,7 +44,7 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["draft", "awaiting_payment", ["brand"]],
   ["draft", "cancelled", ["brand"]],
   ["awaiting_payment", "cancelled", ["brand"]],
-  ["awaiting_payment", "paid_in_escrow", ["brand"]],
+  ["awaiting_payment", "paid_in_escrow", ["brand", "system"]],
   ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "none"],
   ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "reimbursed"],
   ["paid_in_escrow", "awaiting_shipment", ["creator"], "post_on_page", "keep"],
@@ -74,8 +69,8 @@ const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][]
   ["revision_requested", "disputed", ["brand"]],
   ["draft_submitted", "draft_approved", ["brand", "system"]],
   ["draft_approved", "posted", ["creator"]],
-  ["posted", "live_period", ["system"]],
-  ["live_period", "completed", ["system"]],
+  ["posted", "live_period", ["brand", "system"]],
+  ["live_period", "completed", ["brand", "system"]],
   ["posted", "removed_early", ["admin"]],
   ["live_period", "removed_early", ["admin"]],
   ["delivered", "approved", ["brand", "system"], "deliver_to_brand"],
@@ -497,7 +492,7 @@ describe("ranks", () => {
   }
 
   test.each<[OrderType, OrderStatus, OrderStatus, OrderActor, number]>([
-    ["post_on_page", "live_period", "completed", "system", 1],
+    ["post_on_page", "live_period", "completed", "brand", 1],
     ["deliver_to_brand", "approved", "paid_out", "system", 1],
     ["post_on_page", "live_period", "removed_early", "admin", 0],
     ["post_on_page", "disputed", "refunded", "admin", 0],
@@ -640,7 +635,7 @@ describe("step clocks (Timers 01)", () => {
       const { t, orderId, brandId, totals, order } = await createOrder({
         status,
       });
-      const brand = t.withIdentity({ subject: brandId });
+      const brand = await asUser(t, brandId);
 
       await expect(
         brand.mutation(api.orders.cancelOverdue, { orderId }),
@@ -653,8 +648,7 @@ describe("step clocks (Timers 01)", () => {
         ctx.db.insert("users", { role: "brand" }),
       );
       await expect(
-        t
-          .withIdentity({ subject: otherBrandId })
+        (await asUser(t, otherBrandId))
           .mutation(api.orders.cancelOverdue, { orderId }),
       ).rejects.toThrow("Order not found.");
 

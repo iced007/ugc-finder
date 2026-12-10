@@ -2,7 +2,7 @@
 
 Reference for Phase 9 (`docs/v2/tasks/phase-9/`). Agents: read only the numbered sections a spec names. Section headings are stable.
 
-Meta docs were read on 2026-11-30. The current Graph API version was **v27.0** (released 4 November 2026). Every fact about Meta carries one of these labels:
+Meta docs were read on 2026-11-30, and the Instagram with Facebook Login pages on 2026-12-08. **On 2026-12-08 the owner changed D2 to Facebook Login** (sections 3 to 8, 10, 13, 16 and 17 follow it). The current Graph API version was **v27.0** (released 4 November 2026). Every fact about Meta carries one of these labels:
 
 | Label | Meaning |
 | --- | --- |
@@ -50,11 +50,13 @@ No new npm dependency is needed. Meta calls use `fetch`, and token encryption us
 
 Meta calls Unified Login "the recommended setup for new integrations" and says new Instagram features ship only there. But it needs every creator to own a Meta business portfolio, and the token belongs to that portfolio. Most creators in Bangladesh have neither, and the flow is built for businesses managing their own assets.
 
-**Recommendation (decision D2): Instagram API with Instagram Login.** It is still a live, documented setup, needs no Facebook Page and no business portfolio, and gives one token per creator. Risk: if Meta later moves features only to Unified Login, a migration task follows. Nothing in the Phase 9 design depends on the Instagram Login specifics outside `convex/instagramConnect.ts` and `convex/instagramSync.ts`.
+**Decision D2 (owner, 2026-12-08): Instagram API with Facebook Login.** Newer Meta apps are not offered Instagram Login, and Unified Login's configuration issues a business system-user token. One connect covers the Page and its linked Instagram account. The cost: each creator needs a professional Instagram account **linked to a Facebook Page**.
 
 ### Facebook: Pages through Facebook Login **[Confirmed]**
 
-Facebook Pages are read with Facebook Login. An app of the Business type uses **Facebook Login for Business**, where a **configuration** (`config_id`) replaces the `scope` parameter for user-token logins. The configuration asks for `pages_show_list`, `pages_read_engagement` and `read_insights`. The login returns a user token. The platform swaps it for a long-lived user token, lists the user's Pages, the creator picks one, and the platform stores only that Page's access token.
+Facebook Pages are read with Facebook Login. An app of the Business type uses **Facebook Login for Business**, where a **configuration** (`config_id`) replaces the `scope` parameter for user-token logins. The one configuration ("JORA Pages", saved 2026-12-08) asks for `pages_show_list`, `pages_read_engagement`, `read_insights`, `instagram_basic` and `instagram_manage_insights`. The login returns a user token. The platform swaps it for a long-lived user token, lists the user's Pages, the creator picks one, and the platform reads that Page and its linked Instagram account (section 6 says which token is kept).
+
+Meta's Instagram guide shows a different dialog (`response_type=token` with `extras={"setup":{"channel":"IG_API_ONBOARDING"}}` and `scope`). We use the server-side code flow with `config_id`; that it returns Instagram access is **[Unverified]** (V2).
 
 Whether `config_id` is strictly required for every login on a Business app is **[Unverified]**. 9.1 checks the dialog with and without it.
 
@@ -62,14 +64,14 @@ Whether `config_id` is strictly required for every login on a Business app is **
 
 ### One Meta app, two products
 
-One Meta app of type **Business**, owned by the platform. Products: **Instagram** (API setup with Instagram business login), which has its own Instagram App ID and secret, and **Facebook Login for Business**. **[Confirmed]**
+One Meta app of type **Business**, owned by the platform. The app is "JORA". Products: the **Instagram** use case (API setup with Facebook login) and **Facebook Login for Business**. There is no separate Instagram App ID or secret.
 
 ### Permissions requested
 
 | Permission | Platform | Used for | Depends on |
 | --- | --- | --- | --- |
-| `instagram_business_basic` | Instagram Login | Profile fields, media list, token refresh | none |
-| `instagram_business_manage_insights` | Instagram Login | Media insights (views, reach, likes, comments, shares, saves) | `instagram_business_basic` |
+| `instagram_basic` | Facebook Login | Instagram profile fields and media list | `pages_show_list` |
+| `instagram_manage_insights` | Facebook Login | Media insights (views, reach, likes, comments, shares, saves) | `instagram_basic`, `pages_read_engagement` |
 | `pages_show_list` | Facebook Login | List the Pages the creator manages | none |
 | `pages_read_engagement` | Facebook Login | Page metadata, followers, posts | `pages_show_list` |
 | `read_insights` | Facebook Login | Page and post insights | `pages_read_engagement`, `pages_show_list` |
@@ -79,7 +81,7 @@ Do not request anything else. Meta: asking for unneeded permissions "is a common
 
 **Phase 10 adds one request:** `pages_manage_engagement`, only if 9.1 rows V20 and V21 show it is what `/{video-id}/video_insights` needs for Facebook video and Reel views. If those rows say Not available, campaigns allow Instagram only (section 20).
 
-Not requested: `pages_read_user_content`, `pages_manage_engagement` (Meta lists it for `/{video-id}/video_insights`, see section 7), `business_management`, `instagram_business_content_publish`, `instagram_business_manage_comments`, `instagram_business_manage_messages`, and all ads permissions.
+Not requested: `pages_read_user_content`, `pages_manage_engagement` (Meta lists it for `/{video-id}/video_insights`, see section 7), `business_management`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_messages`, and all ads permissions. Meta lists `ads_management` or `ads_read` too when the person's Page role comes from Business Manager; such creators may fail to connect (V24).
 
 ### Access levels and App Review **[Confirmed]**
 
@@ -96,7 +98,7 @@ Not requested: `pages_read_user_content`, `pages_manage_engagement` (Meta lists 
 
 - **Development mode:** permissions can be requested only from people with a role on the app. Everything in Phase 9 can be built and demoed this way with tester accounts. **[Dev mode]**
 - **Live mode:** anyone can authorize, but only permissions approved in App Review are granted.
-- Instagram tester setup (adding an Instagram account as an Instagram tester and accepting the invite) is **[Unverified]**. 9.1 writes down the exact steps.
+- A tester is a **Facebook user with a role on the app** who manages a Page with a linked professional Instagram account. The exact steps are **[Unverified]**; 9.1 writes them down.
 
 ### Blocker for real creators
 
@@ -104,29 +106,19 @@ Showing verified metrics for real creators needs Business Verification, which ne
 
 ## 5. OAuth flows
 
-Both flows start in a Convex action and end at a Next.js route handler, so the signed-in creator is known at both ends (section 10).
+There is one flow. It starts in a Convex action and end at a Next.js route handler, so the signed-in creator is known at both ends (section 10).
 
-### Instagram (Business Login for Instagram) **[Confirmed]**
+### Facebook Login for Business (Page and Instagram) **[Confirmed]** unless marked
 
-1. Authorize: `GET https://www.instagram.com/oauth/authorize` with `client_id` (the **Instagram** App ID, not the Meta app ID), `redirect_uri` (exact match with a registered URI), `response_type=code`, `scope=instagram_business_basic,instagram_business_manage_insights`, `state`. Optional: `enable_fb_login` (default `true`), `force_reauth`.
-2. Redirect back: `?code=...&state=...`. A trailing `#_` is a fragment, so the server never sees it. The code is valid for 1 hour and works once.
-3. Cancel: `?error=access_denied&error_reason=user_denied`.
-4. Exchange the code server-side: `POST https://api.instagram.com/oauth/access_token`, form fields `client_id`, `client_secret`, `grant_type=authorization_code`, `redirect_uri`, `code`. The response has `access_token` (short-lived, 1 hour), `user_id` and `permissions` (comma-separated). It may be wrapped in a `data` array; handle both shapes. A reused code returns "Matching code was not found or was already used".
-5. Long-lived token: `GET https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=...&access_token=<short>`. The response has `access_token`, `token_type`, `expires_in` (5184000 seconds = 60 days).
-6. Read the account: `GET https://graph.instagram.com/v27.0/me?fields=user_id,username,account_type,profile_picture_url,followers_count,follows_count,media_count`. `account_type` is `Business` or `Media_Creator`.
-
-**[Unverified]:** whether `/me` with `user_id` works on `graph.instagram.com`. The IG User reference page lists `id` but not `user_id`, and says `id` is "Available for Page-backed Instagram accounts". 9.1 confirms which ID stays the same across reconnects. The stored `externalId` uses that field.
-
-### Facebook Page (Facebook Login for Business) **[Confirmed]** unless marked
-
-1. Dialog: `GET https://www.facebook.com/v27.0/dialog/oauth` with `client_id` (Meta app ID), `redirect_uri`, `state`, `response_type=code`, and `config_id` (configuration with the three Page permissions). To ask again for a permission the creator declined, add `auth_type=rerequest`.
+1. Dialog: `GET https://www.facebook.com/v27.0/dialog/oauth` with `client_id` (Meta app ID), `redirect_uri`, `state`, `response_type=code`, and `config_id` (the configuration with the five permissions). To ask again for a permission the creator declined, add `auth_type=rerequest`.
 2. Cancel: `?error=access_denied&error_reason=user_denied`.
 3. Exchange server-side: `GET https://graph.facebook.com/v27.0/oauth/access_token?client_id&redirect_uri&client_secret&code`. The response has `access_token`, `token_type`, `expires_in`. This is a short-lived user token (one to two hours).
 4. Long-lived user token: `GET https://graph.facebook.com/v27.0/oauth/access_token?grant_type=fb_exchange_token&client_id&client_secret&fb_exchange_token=<short>` (about 60 days).
 5. `GET /me?fields=id`: the app-scoped user ID. Store it as `metaUserId`; the deletion callback and revoke use it.
-6. `GET /me/permissions`: each permission is `granted` or `declined`. All three must be `granted`.
-7. `GET /me/accounts?fields=id,name,tasks,access_token`: the Pages the creator manages. Only Pages whose `tasks` include `ANALYZE` can read insights.
-8. The creator picks one Page. The server reads the list again, keeps only that Page's `access_token`, and drops the user token.
+6. `GET /me/permissions`: each permission is `granted` or `declined`. All five must be `granted`.
+7. `GET /me/accounts?fields=id,name,tasks,access_token,instagram_business_account`: the Pages the creator manages. Only Pages whose `tasks` include `ANALYZE` can read insights.
+8. The creator picks one Page. The server reads the list again, keeps that Page's `access_token`, and drops the user token (see section 6 for the exception).
+9. If the Page has `instagram_business_account`, read it: `GET https://graph.facebook.com/v27.0/{ig-id}?fields=id,username,profile_picture_url,followers_count,follows_count,media_count`. Without it, only the Page connects, and the creator is told how to link Instagram.
 
 A Page token taken from a long-lived user token "do[es] not have an expiration date" except in certain conditions (get-long-lived guide). The Pages "getting started" page instead calls it "short-lived". **[Unverified]**: 9.1 runs `debug_token` on a real Page token and writes down `expires_at` and `data_access_expires_at`.
 
@@ -134,11 +126,11 @@ A Page token taken from a long-lived user token "do[es] not have an expiration d
 
 | Token | Lifetime | Renewal | Stored |
 | --- | --- | --- | --- |
-| Instagram short-lived | 1 hour **[Confirmed]** | Swap for long-lived at once | Never |
-| Instagram long-lived | 60 days **[Confirmed]** | `GET https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=...`. Only works if the token is at least 24 hours old, not expired, and `instagram_business_basic` is granted. The new token is valid 60 days from the refresh. A token not refreshed within 60 days expires and cannot be refreshed **[Confirmed]** | Encrypted, `socialTokens` |
 | Facebook short-lived user | 1 to 2 hours **[Confirmed]** | Swap for long-lived at once | Never |
 | Facebook long-lived user | about 60 days **[Confirmed]** | Login again | Encrypted on the `socialAuthSessions` row only while the creator picks a Page (at most `SOCIAL_AUTH_SESSION_TTL_MINUTES`) |
 | Facebook Page | No expiry when taken from a long-lived user token, unless invalidated **[Confirmed on one page; Unverified in practice]** | Login again | Encrypted, `socialTokens` |
+
+**Instagram calls:** Meta's guide says the Instagram Graph API needs a **Facebook user token**. We plan to use the Page token, which does not expire; that is **[Unverified]** (V9). If it fails, store the long-lived user token (`fb_user`) and ask the creator to reconnect about every 60 days.
 
 Invalidation:
 
@@ -150,26 +142,26 @@ Invalidation:
 Revoking:
 
 - **[Confirmed]** Facebook: `DELETE /{user-id}/permissions` with the app access token (`<app-id>|<app-secret>`) de-authorizes the app for that user.
-- **[Unverified]** Instagram Login: no revoke endpoint was found. On disconnect the platform deletes its own data and tells the creator where to remove the app in Instagram's settings.
+- Revoking the app removes both the Page and the Instagram access, because they share one login.
 
 ## 7. Data available
 
 **Unavailable is not zero.** Meta returns an empty data set, or leaves out a field, when data does not exist. It does not return 0. Every metric field in the Phase 9 tables is optional: missing means unavailable, and 0 means a real zero. **[Confirmed]**
 
-### Instagram account fields (`instagram_business_basic`) **[Confirmed]**
+### Instagram account fields (`instagram_basic`)
 
-`user_id`, `username`, `name`, `account_type`, `profile_picture_url`, `followers_count`, `follows_count`, `media_count` (plus `biography` and `website`, which are not stored).
+`id`, `username`, `name`, `profile_picture_url`, `followers_count`, `follows_count`, `media_count` (plus `biography` and `website`, which are not stored).
 
-### Instagram media (`GET /me/media`, `instagram_business_basic`)
+### Instagram media (`GET /{ig-id}/media`, `instagram_basic`)
 
 - **[Confirmed]** Fields: `id`, `media_type` (`IMAGE`, `VIDEO`, `CAROUSEL_ALBUM`), `permalink`, `timestamp`, `thumbnail_url` (video only), `media_url`, `like_count`, `comments_count`. Paged with `paging.cursors.after`.
 - **[Confirmed]** `media_url` is left out for videos with copyrighted or licensed audio, even for the owner, and for Reels whose owner turned off downloads. Treat it as optional. Use `thumbnail_url` for videos and `media_url` for images.
 - **[Confirmed]** If the owner hides like counts, or turns off likes, comments or views, those fields are left out.
-- **[Unverified]** `media_product_type` (which tells a Reel from a feed video) and `caption` are listed on the media reference under "Facebook Login only". Without `media_product_type`, every `VIDEO` is treated as a Reel candidate and the metric is labeled "Average video views" (section 12). 9.1 checks both fields.
+- **[Confirmed]** `media_product_type` (which tells a Reel from a feed video) and `caption` are available with Facebook Login. 9.1 checks them (V6). Captions are not stored.
 - **[Unverified]** The page size and how far back the list goes.
 - **[Confirmed]** The CDN URLs are "privacy-aware" and stop working when content is deleted or expires. No lifetime is given. Never copy the files; store the URL and refresh it every sync.
 
-### Instagram media insights (`GET /{media-id}/insights`, `instagram_business_manage_insights`) **[Confirmed]**
+### Instagram media insights (`GET /{media-id}/insights`, `instagram_manage_insights`) **[Confirmed]**
 
 | Metric | Product types | Note |
 | --- | --- | --- |
@@ -184,11 +176,11 @@ Revoking:
 - **[Confirmed]** Children of a carousel have no insights. Ask for the album itself.
 - **[Confirmed]** Asking for a metric a media type does not support makes the request fail. Ask per media type.
 - **[Confirmed]** Deprecated, never request: `impressions` (all versions since 21 April 2025; still returned for media made before 2 July 2024), `plays`, `video_views`, `clips_replays_count`, `ig_reels_aggregated_all_plays_count`, `profile_views`.
-- **[Unverified]** Whether `views` and `reach` both work for `IMAGE` and `CAROUSEL_ALBUM` through Instagram Login.
+- **[Unverified]** Whether `views` and `reach` both work for `IMAGE` and `CAROUSEL_ALBUM` with our permissions.
 
-### Instagram account insights (`GET /me/insights`)
+### Instagram account insights (`GET /{ig-id}/insights`)
 
-Not used in this phase. `reach` and `views` are `period=day` with `metric_type=total_value`, and with no `since`/`until` they cover only 24 hours. The maximum range and the "user metrics are stored for up to 90 days" rule need checking first. `follower_count` and `online_followers` are not returned below 100 followers. **[Confirmed]** Account-level 28-day reach is a follow-up.
+Not used in this phase. Follower demographics (age, gender, country, city) exist for accounts with 100 or more followers; the owner asked for "full insights" on 2026-12-08, so adding them needs a new decision and spec. `reach` and `views` are `period=day` with `metric_type=total_value`, and with no `since`/`until` they cover only 24 hours. The maximum range and the "user metrics are stored for up to 90 days" rule need checking first. `follower_count` and `online_followers` are not returned below 100 followers. **[Confirmed]** Account-level 28-day reach is a follow-up.
 
 ### Facebook Page fields (Page token, `pages_read_engagement`)
 
@@ -221,7 +213,7 @@ Not used in this phase. `reach` and `views` are `period=day` with `metric_type=t
 
 **[Confirmed]**
 
-- Instagram (Business Use Case): calls within 24 hours = 4800 × impressions of the account, per app and account pair.
+- Instagram (Business Use Case, read on the Instagram Login pages; **[Unverified]** for Facebook Login): calls within 24 hours = 4800 × impressions of the account, per app and account pair.
 - Pages API with a Page token: calls within 24 hours = 4800 × engaged users of the Page.
 - User or app tokens: Platform limit, 200 × daily active users per hour for the app.
 - Headers to read: `X-App-Usage` (percent used) and `X-Business-Use-Case-Usage` (per object, with `estimated_time_to_regain_access` in minutes).
@@ -266,15 +258,14 @@ Error classes used by `convex/lib/meta.ts`:
 | AES-GCM, random state, SHA-256 | `convex/lib/socialCrypto.ts` (plain TS, Web Crypto) | inside actions and mutations |
 | Graph fetch, version, error classes, usage headers, env | `convex/lib/meta.ts` | actions only |
 | Auth sessions, connections, tokens, disconnect (no Meta calls) | `convex/socialConnections.ts` | queries, mutations, internal functions |
-| Instagram connect | `convex/instagramConnect.ts` | actions |
-| Facebook connect, Page picker, revoke | `convex/facebookConnect.ts` | actions |
+| Connect (Page and Instagram), Page picker, revoke | `convex/facebookConnect.ts` | actions |
 | Sync dispatcher, backoff, manual refresh | `convex/socialSync.ts` | internal mutations and queries |
 | Instagram sync | `convex/instagramSync.ts` | internal actions |
 | Facebook sync | `convex/facebookSync.ts` | internal actions |
 | Metric formulas | `convex/lib/socialMetrics.ts` (pure) | |
 | Read models for the creator and brands | `convex/socialAnalytics.ts` | queries |
 | Deletion callback and purge | `convex/socialCompliance.ts` | action, internal functions |
-| OAuth callbacks | `app/api/social/instagram/callback/route.ts`, `app/api/social/facebook/callback/route.ts` | Next.js route handlers |
+| OAuth callbacks | `app/api/social/facebook/callback/route.ts` | Next.js route handlers |
 | Meta deletion callback | `app/api/social/meta/data-deletion/route.ts` | Next.js route handler |
 | Creator page | `app/creator/social/page.tsx`, `components/creator/SocialConnections.tsx`, `components/creator/FacebookPagePicker.tsx`, `components/creator/SocialAnalytics.tsx` | |
 | Brand preview | `components/social/SocialAnalyticsPreview.tsx`, `components/social/MetricTile.tsx`, `lib/socialFormat.ts` | |
@@ -283,23 +274,20 @@ Error classes used by `convex/lib/meta.ts`:
 
 The repo has no `convex/http.ts`. Convex Auth mounts its own HTTP routes through components, and task A.5 says to stop and ask before adding `convex/http.ts`. A route handler on the Next.js origin also gets the creator's auth cookie. So the callback knows who is signed in, and the Convex action checks that the same creator started the flow. The handler only passes `code` and `state` on. It never sees a token or a secret, and it never logs the query string.
 
-Flow (Instagram; Facebook adds the Page step):
+Flow:
 
 ```
 Creator taps Connect
-  → action instagramConnect.start (requireRole creator, saved profile)
-      creates socialAuthSessions row {userId, platform, stateHash, expiresAt}
-      returns the authorize URL with the raw state
-  → browser goes to instagram.com, creator signs in there and approves
-  → GET /api/social/instagram/callback?code&state   (or ?error=access_denied)
-      route handler: fetchAction(api.instagramConnect.complete, {code, state}, {token})
-  → action complete: consumeAuthSession (same user, not expired, unused)
-      code → short token → long token → /me → checks → encrypt
-      upsertConnection + storeToken, schedule first sync
-  → redirect to /creator/social?connected=instagram  or  ?error=<code>
+  → action facebookConnect.start (requireRole creator, saved profile)
+      creates socialAuthSessions row, returns the dialog URL with the raw state
+  → browser goes to facebook.com, creator approves
+  → GET /api/social/facebook/callback?code&state   (or ?error=access_denied)
+  → action complete: consume session, code → short → long user token, check permissions, list Pages
+  → creator picks a Page
+  → store the Page connection and, if linked, the Instagram connection; schedule first sync
 ```
 
-Redirect URIs are `<SITE_URL>/api/social/instagram/callback` and `<SITE_URL>/api/social/facebook/callback`, registered exactly in the Meta app. Whether Meta accepts `http://localhost` is **[Unverified]**. If it does not, test on the Netlify URL (decision for 9.1).
+The redirect URI is `<SITE_URL>/api/social/facebook/callback`. In Development mode Meta allows `http://localhost` automatically; register the `https` address of the live site.
 
 ### State and CSRF
 
@@ -319,7 +307,6 @@ Redirect URIs are `<SITE_URL>/api/social/instagram/callback` and `<SITE_URL>/api
 
 | Var | What |
 | --- | --- |
-| `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | From the Instagram product of the Meta app (not the Meta app ID) |
 | `META_APP_ID`, `META_APP_SECRET` | Meta app ID and secret (Facebook Login, deletion callback, app token for revoke) |
 | `META_LOGIN_CONFIG_ID` | Facebook Login for Business configuration ID. Meta says it is not a secret, but it lives with the rest |
 | `SOCIAL_TOKEN_KEY` | 32 random bytes, base64. Make one with `openssl rand -base64 32` |
@@ -329,7 +316,7 @@ They are read with `process.env` through a helper in `convex/lib/meta.ts`, like 
 
 ### Ownership and uniqueness
 
-- Signing in with Meta proves the creator controlled the account at that moment. For Facebook, the Page must have `ANALYZE` in the creator's `tasks`.
+- Signing in with Meta proves the creator controlled the account at that moment. The Page must have `ANALYZE` in the creator's `tasks`.
 - One `externalId` per platform can be connected to only one creator at a time. Index `by_platform_and_externalId`. A second creator gets `already_connected` (decision D4).
 - A creator has at most `MAX_CONNECTIONS_PER_PLATFORM` (1) connection per platform (decision D3). Reconnecting must return the same `externalId`. A different one gets `different_account`: disconnect first.
 - Only `creator` users with a saved `creatorProfiles` row can connect.
@@ -342,7 +329,7 @@ Phase 9 tables (task 9.2). `creatorId` is `users` ID, like `sampleVideos.creator
 | --- | --- | --- |
 | `socialAuthSessions` | `userId`, `platform` (`instagram`, `facebook`), `stateHash`, `expiresAt`, `usedAt?`, `status` (`started`, `awaiting_page`, `done`), `pages?` (array of `{ pageId, name, canAnalyze }`), `userTokenCipher?`, `userTokenIv?`, `keyVersion?`, `metaUserId?` | `by_stateHash`, `by_expiresAt`, `by_user` |
 | `socialConnections` | `creatorId`, `platform`, `externalId`, `metaUserId?` (Facebook), `handle` (Instagram username or Page name), `profileUrl`, `pictureUrl?`, `accountType?` (`business`, `creator`, `page`), `status` (`active`, `needs_reauth`), `reauthReason?` (`token_invalid`, `token_expired`, `missing_permission`, `account_unavailable`, `ineligible`), `showOnProfile` (boolean), `stats?` (object, below), `connectedAt`, `lastSyncAttemptAt?`, `lastSyncedAt?`, `syncStatus` (`pending`, `ok`, `failed`, `rate_limited`), `syncErrorClass?`, `failureCount`, `nextSyncAt`, `lastManualRefreshAt?` | `by_creator`, `by_platform_and_externalId`, `by_status_and_nextSyncAt`, `by_metaUserId` |
-| `socialTokens` | `connectionId`, `kind` (`ig_user`, `fb_page`), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` |
+| `socialTokens` | `connectionId`, `kind` (`fb_page`, or `fb_user` if V9 fails), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` |
 | `socialMedia` | `connectionId`, `externalId`, `kind` (`reel`, `video`, `image`, `carousel`, `post`), `permalink`, `thumbnailUrl?`, `publishedAt`, `views?`, `reach?`, `likes?`, `comments?`, `shares?`, `saves?`, `metricsFetchedAt?` | `by_connection_and_publishedAt`, `by_connection_and_externalId` |
 | `socialDeletionRequests` | `confirmationCode`, `platform`, `status` (`received`, `completed`), `deletedConnections` (number), `createdAt`, `completedAt?` | `by_code` |
 
@@ -399,10 +386,10 @@ Take the newest `SOCIAL_METRIC_SAMPLE_SIZE` (12) of these.
 | Success | Stats and media replaced, `lastSyncedAt` = now, `syncStatus` `ok`, `failureCount` 0, `nextSyncAt` = now + `SOCIAL_SYNC_INTERVAL_HOURS` |
 | `rate_limited` / `transient` / `other` | `failureCount` + 1, `nextSyncAt` = now + `SOCIAL_RETRY_BACKOFF_MINUTES[min(failureCount - 1, last)]`, or later if Meta's `estimated_time_to_regain_access` is longer. Last good data stays |
 | `auth` / `permission` / `not_found` | `status` `needs_reauth` with the reason. Syncs stop. Last good data stays until the stale rules hide it |
-| Instagram token refresh | In the Instagram sync, before the Meta calls: if `refreshedAt ?? issuedAt` is older than `IG_TOKEN_REFRESH_AFTER_DAYS` (30), refresh and store the new token. If refreshing fails with `auth`, go to `needs_reauth` with `token_expired` |
+| Token expiry | Nothing is refreshed. With a stored `fb_user` token, past `expiresAt` goes to `needs_reauth`, `token_expired` |
 | "Refresh now" (creator) | Allowed once per `SOCIAL_MANUAL_REFRESH_COOLDOWN_MINUTES` per connection. Sets `nextSyncAt` = now and schedules a sync |
 | Reconnect | Same OAuth flow. Same `externalId` required. New token, `status` `active`, sync scheduled |
-| Disconnect | Deletes the token, media rows and the connection in one mutation. Facebook: schedules `DELETE /{metaUserId}/permissions` with the app token, best effort. Instagram: the UI tells the creator to remove the app in Instagram's settings |
+| Disconnect | Deletes the token, media rows and the connection in one mutation. When the creator's last Meta connection goes, schedules `DELETE /{metaUserId}/permissions` with the app token, best effort |
 | Broken for `SOCIAL_PURGE_AFTER_DAYS` (90) | 9.12 cron deletes stats, media and token. The connection row stays as `needs_reauth` with no data, so the creator sees "Reconnect" |
 
 **Freshness** (from `lastSyncedAt`):
@@ -411,7 +398,7 @@ Take the newest `SOCIAL_METRIC_SAMPLE_SIZE` (12) of these.
 - stale: shown with a warning, "Last updated <date>";
 - older than `SOCIAL_HIDE_AFTER_DAYS` (30), or never synced: brands see only the identity line and "Data out of date"; the creator sees why.
 
-Not real time: one sync a day is enough because Meta data lags up to 48 hours. No webhooks: Instagram Login does not send insights webhooks **[Confirmed]**, and the rest are not needed.
+Not real time: one sync a day is enough because Meta data lags up to 48 hours. No webhooks: none are needed.
 
 ## 14. Display rules
 
@@ -452,8 +439,8 @@ Later option: screenshot proof checked by an admin ("Admin checked"), a third la
 | --- | --- |
 | No connected accounts | Public section shows self-reported rows (labeled) or "No social accounts yet". Creator page shows the Connect cards |
 | Instagram only / Facebook only / both | Each connected platform gets its own block. Order: Instagram, then Facebook |
-| Personal Instagram account | Business Login for Instagram supports only professional accounts. If Meta still returns an account whose `account_type` is not `Business` or `Media_Creator`: `ineligible`, nothing stored. Message: how to switch to a Creator account in the Instagram app |
-| Permissions partly granted | Instagram: `permissions` in the token response must include both scopes. Facebook: `/me/permissions` must show all three `granted`. Otherwise `missing_permissions`, nothing stored. Facebook's Reconnect adds `auth_type=rerequest` |
+| Personal Instagram account, or none linked | Meta returns no `instagram_business_account` for the Page: only the Page connects. Message: switch to a Creator account and link it to the Page |
+| Permissions partly granted | `/me/permissions` must show all five `granted`. Otherwise `missing_permissions`, nothing stored. Reconnect adds `auth_type=rerequest` |
 | OAuth cancelled | Callback gets `error=access_denied`. Session marked used. Message "Connection cancelled. Nothing was shared" |
 | State missing, expired, reused or another user's | `expired` error: "That link expired. Start again" |
 | Facebook user with no Pages, or no Page with `ANALYZE` | `no_pages`: "You need to be an admin of a Facebook Page, or have the Insights task, to connect it" |
@@ -464,14 +451,14 @@ Later option: screenshot proof checked by an admin ("Admin checked"), a third la
 | No recent content / under 3 items | Computed metrics unavailable with "Not enough posts in the last 90 days" |
 | Partial data (some metrics missing) | Each missing metric shows "—" and its reason. Others still show |
 | Hidden like counts | Items without `likes` drop out of the engagement sample. Creator sees the reason |
-| Token expired (Instagram not refreshed in 60 days, e.g. after long failures) | `needs_reauth`, `token_expired`. Creator: "Reconnect Instagram". Brands: last data until stale or hidden |
+| Token expired (only with a stored `fb_user` token) | `needs_reauth`, `token_expired`. Creator: "Reconnect". Brands: last data until stale or hidden |
 | Token revoked, password changed, app removed | `auth` error → `needs_reauth`, `token_invalid`. Same display |
 | Lost Page role | Expected `auth` or `permission` error **[Unverified]** → `needs_reauth` |
 | Meta API down | `transient` → backoff, last data kept, stale rules apply |
 | Rate limited | `rate_limited` → wait for Meta's time or backoff |
 | Creator deletes the Instagram account or Page | `not_found` or `auth` → `needs_reauth`, `account_unavailable`; purged after `SOCIAL_PURGE_AFTER_DAYS` |
 | Instagram username changed | Next sync updates `handle` and `profileUrl` (keyed by `externalId`) |
-| Account sold or handed to someone else | Instagram tokens stay valid while refreshed, so the platform cannot tell. Mitigation: the creator's consent screen says they must disconnect accounts they no longer own; brands can report to admin (Phase 6). Facebook: losing the Page role breaks the token |
+| Account sold or handed to someone else | Losing the Page role breaks the token. Otherwise the platform cannot tell: the consent screen says to disconnect accounts they no longer own; brands can report to admin (Phase 6) |
 | Creator reconnects a different account | `different_account`: "This is a different account. Disconnect @old first" |
 | Account already connected to another creator | `already_connected`: "This account is connected to another creator. Contact support if it is yours." No data about the other creator is shown |
 | Creator disconnects | Data deleted at once; brands stop seeing it on the next query (live) |
@@ -489,29 +476,30 @@ Each row gets **Confirmed**, **Not available** or **Different** plus a one-line 
 
 | # | Check | Result |
 | --- | --- | --- |
-| V1 | Instagram tester setup steps (where to add, how the tester accepts) | |
-| V2 | Business Login for Instagram works in Development mode for a tester Creator account and a tester Business account | |
-| V3 | Redirect URI rules: is `http://localhost:3000/...` accepted, or only `https` | |
-| V4 | Code exchange response shape (`data` array or flat) and the ID fields in it | |
-| V5 | `/me?fields=user_id,username,account_type,...` on `graph.instagram.com`: which ID stays the same after disconnect and reconnect | |
-| V6 | `media_product_type` and `caption` returned through Instagram Login | |
+| V1 | Tester setup: app role, Page, linked professional Instagram account (exact steps) | |
+| V2 | Login with `config_id` and `response_type=code` returns Instagram access in Development mode, for a Creator and a Business account | |
+| V3 | `http://localhost:3000/...` redirect works without being registered | |
+| V4 | `/me/accounts` returns `instagram_business_account`, with and without a linked Instagram | |
+| V5 | Instagram account fields by ID: the ID stays the same after disconnect and reconnect | |
+| V6 | `media_product_type` and `caption` returned | |
 | V7 | Media insights `views,reach,likes,comments,shares,saved` work for `VIDEO`/Reels, `IMAGE` and `CAROUSEL_ALBUM` (note any per-type errors) | |
-| V8 | `/me/media` default page size and how far back it goes | |
-| V9 | `refresh_access_token` on a token older than 24 hours | |
+| V8 | `/{ig-id}/media` default page size and how far back it goes | |
+| V9 | Instagram media and insights calls work with the **Page** token (else the user token is required) | |
 | V10 | Facebook Login for Business: `config_id` required? `scope` ignored? | |
 | V11 | Page token from `/me/accounts` after `fb_exchange_token`: `debug_token` `expires_at` (0 = never) and `data_access_expires_at` | |
 | V12 | Page fields `followers_count`, `link`, picture call that works | |
 | V13 | Page insights `page_media_view`, `page_total_media_view_unique`, `page_post_engagements`, `page_video_views` with `period=days_28` | |
-| V14 | `/published_posts` with only the three permissions; post insights `post_media_view`, `post_reactions_by_type_total`; `comments.summary(true)`, `shares` | |
+| V14 | `/published_posts` with these permissions; post insights `post_media_view`, `post_reactions_by_type_total`; `comments.summary(true)`, `shares` | |
 | V15 | `DELETE /{user-id}/permissions` with the app token removes the app for a tester | |
-| V16 | Error code and subcode after a tester changes the Instagram password or removes the app (Instagram and Facebook) | |
-| V17 | Instagram product settings: deauthorize URL and data deletion URL fields exist? Which secret signs them? | |
-| V18 | `appsecret_proof` accepted on `graph.instagram.com` and `graph.facebook.com` | |
+| V16 | Error code and subcode after a tester changes the Facebook password or removes the app | |
+| V17 | Deauthorize URL and data deletion URL settings; which secret signs them | |
+| V18 | `appsecret_proof` accepted on `graph.facebook.com` | |
 | V19 | The rate-limit headers present on Instagram and Page calls | |
 | V20 | Phase 10: Facebook Page video and Reel views by video ID (`/{video-id}/video_insights` or post insights): which metric, and which permission it needs | |
 | V21 | Phase 10: whether `pages_manage_engagement` can be granted with Facebook Login for Business in Development mode | |
 | V22 | Phase 10: `GET /{media-id}?fields=id,permalink,timestamp` and `/{media-id}/insights?metric=views` for one Reel older than `SOCIAL_MEDIA_FETCH_LIMIT` items | |
 | V23 | Phase 10: the exact error (code, subcode, HTTP status) for a deleted Instagram media ID and a deleted Facebook video, compared with an expired token | |
+| V24 | A tester whose Page role comes from a business portfolio can connect without `ads_read`, `ads_management` or `business_management` | |
 
 ## 18. Decisions for the owner
 
@@ -520,7 +508,7 @@ Recommendations are marked ✅. **Answered by the owner on 2026-11-30: every rec
 | # | Decision | Options | Recommendation | Answer |
 | --- | --- | --- | --- | --- |
 | D1 | Allow Meta API use for creator analytics | Yes, with proof of posting still manual / No | ✅ Yes. AGENTS.md gets the rule in section 2 | Accepted |
-| D2 | Instagram setup | Instagram Login / Unified Login (needs a business portfolio per creator) / Facebook Login (needs a linked Page) | ✅ Instagram Login (section 3) | Accepted |
+| D2 | Instagram setup | Instagram Login / Unified Login / Facebook Login (needs a linked Page) | ✅ Facebook Login (owner, 2026-12-08; section 3) | Changed from Instagram Login |
 | D3 | Accounts per platform per creator | One / several | ✅ One Instagram and one Facebook Page. Simpler UI and metrics; several can come later via `MAX_CONNECTIONS_PER_PLATFORM` | Accepted |
 | D4 | Same social account on two creator accounts | Block / move to the newest / allow | ✅ Block; admin handles disputes | Accepted |
 | D5 | Recent content preview | Thumbnails + metrics + link / metrics + link, no images | ✅ Thumbnails + metrics + link, explained in App Review; switch to no images if Meta objects | Thumbnails + metrics + link (A) |
@@ -539,7 +527,8 @@ Read 2026-11-30.
 
 Instagram:
 - Overview (setups, hosts, access levels, rate limits): https://developers.facebook.com/docs/instagram-platform/overview
-- Instagram API with Instagram Login: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login
+- Instagram API with Facebook Login, get started: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-facebook-login/get-started
+- Business Login for Instagram (Facebook Login): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-facebook-login/business-login-for-instagram
 - Business Login for Instagram (OAuth, scopes, tokens): https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login
 - Get started (fields, media list): https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/get-started
 - Access token: https://developers.facebook.com/docs/instagram-platform/reference/access_token

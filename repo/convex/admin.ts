@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 
@@ -23,7 +23,7 @@ const EMPTY_PAGE = { page: [], isDone: true, continueCursor: "" };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function isAdmin(ctx: QueryCtx) {
-  const userId = await getAuthUserId<"users">(ctx);
+  const userId = await getAuthUserId(ctx);
 
   if (userId === null) {
     return false;

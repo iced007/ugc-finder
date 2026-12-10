@@ -13,15 +13,16 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Language | TypeScript, strict | ^5 | |
 | Styling | Tailwind CSS | 4.3.3 | Tokens in `app/globals.css` (`@theme`); rules in `docs/v2/brand.md` |
 | Backend and DB | Convex | ^1.50.0 | Database, server functions, scheduled functions, realtime |
-| Auth | Convex Auth v2: Email + Password and Google; legacy Username + Password sign-in kept | ^2.1.0 | Docs: https://docs.convex.dev/auth/convex-auth (v2 only). Email and Google are planned (auth phase A) |
-| Email | Resend via `@convex-dev/resend` | planned (A.1) | Auth emails only: sign-up validation link and password reset. Keys in Convex env vars |
+| Auth | Clerk (`@clerk/nextjs`) + Convex JWT; Convex Auth v2 until C.7 | planned (auth phase C) / ^2.1.0 | Plan: `docs/v2/tasks/auth-clerk.md`. Docs: https://clerk.com/docs/nextjs/getting-started/quickstart and https://docs.convex.dev/auth/clerk. Convex Auth v2 (Email + Password, Google, legacy Username + Password) stays only until C.7 |
+| Email | Resend via `@convex-dev/resend` | planned removal (C.7a) | Auth emails only, for Convex Auth. Clerk sends its own auth email |
 | Form validation | Zod | ^4.6.7 | Forms only; Convex functions use Convex validators |
 | Tests | Vitest + convex-test | ^4.1.12 / ^0.0.75 | `npm test`; `edge-runtime` environment (`@edge-runtime/vm`). Vitest 5 needs `@types/node` 22+ |
 | Video storage | Cloudflare R2 | planned (Phase 2) | Private bucket, presigned URLs via `aws4fetch` |
-| Social APIs | Meta Graph API v27.0 (Instagram Login, Facebook Login for Business) | planned (Phase 9) | `fetch` only; see social-integration.md |
+| Social APIs | Meta Graph API v27.0 (Facebook Login for Business for Instagram and Pages) | planned (Phase 9) | `fetch` only; see social-integration.md |
+| Payments | SSLCommerz **sandbox** hosted payment page, v4 API | planned (P.1 to P.4) | Brand checkout (the escrow hold) only. Host `https://sandbox-gw.sslcommerz.com`, no live host, no sandbox/live switch. Plain `fetch` from Convex actions and HTTP actions, no SDK. Credentials `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in Convex env only. Everything after the hold stays the simulated ledger. Plan: `docs/v2/tasks/payments-sslcommerz.md` |
 | Hosting | Netlify (frontend), Convex cloud (backend) | | `netlify.toml` runs `npx convex deploy --cmd 'npm run build'` |
 
-Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), real payment processing.
+Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), live payment processing (checkout uses the SSLCommerz sandbox only).
 
 ## 2. Repo layout and conventions
 
@@ -35,12 +36,13 @@ Not included on purpose: a separate backend (Convex covers it), native apps (a P
 
 ## 3. Auth and roles
 
-- **built** Username + Password sign-up and sign-in. **planned (A.3)** username sign-up is removed; existing username-only accounts keep signing in.
-- **planned (auth phase A, `docs/v2/tasks/auth-email-google.md`)** New accounts sign up with a username, an email and a password, or with Google. Email + Password is the only password credential for new accounts. The username is a unique lowercase handle on `users.username`, not a second credential.
-- **planned** Sign-in takes an email or Google. The username is a handle, not a sign-in identifier; old username-only accounts sign in with the legacy username form. (A server-side username-to-email sign-in was dropped: Convex Auth's sign-in proxy cannot be called from the server.)
-- **planned** The email has to be validated by link before the first sign-in, and passwords are reset by link (10 minutes). Links work only in the browser that started the flow (to-do list L.2). Emails are sent through Resend.
-- **planned** No account linking: a Google user and an email user with the same address are separate users (to-do list L.3).
-- **planned (A.6)** Anyone without a username (Google sign-ups) picks one on `/onboarding` before the role.
+- **built (phase A, being replaced)** Convex Auth v2: Email + Password and Google sign-up and sign-in, legacy Username + Password sign-in for old accounts. It stays until C.7; new work does not build on it.
+- **planned (auth phase C, `docs/v2/tasks/auth-clerk.md`)** Clerk does sign-up, sign-in, sessions, email checks, password resets and Google sign-in. Convex checks Clerk's JWT through `convex/auth.config.ts` (issuer `CLERK_JWT_ISSUER_DOMAIN`, `applicationID: "convex"`). `users` stays the source of truth for `role`, `username` and every app field.
+- **planned** A Clerk webhook (`user.created`, `user.updated`, `user.deleted`), checked with `svix` on a Convex HTTP route, links each Clerk user to a `users` row through `users.clerkId`. A new Clerk user gets a new row with no role and no username. Old accounts are test accounts: they are cleared (C.6), not imported.
+- **planned** `convex/lib/auth.ts` exports `getAuthUserId(ctx)` with the Convex Auth signature, built on `ctx.auth.getUserIdentity()` and `by_clerkId`. Until C.7a it falls back to Convex Auth's `getAuthUserId`.
+- **planned** `/signin` and `/signup` render Clerk's `<SignIn />` and `<SignUp />` (`routing="hash"`) with a brand `appearance`. Email is checked by code, not a link. Clerk links a Google account and an email account with the same verified email. Clerk sends auth email; Resend is removed in C.7a.
+- **planned** The username stays an app handle on `users.username`, picked on `/onboarding` before the role. It is not a Clerk identifier. `users.signedUpWith` and the A.9 email lock go away: Clerk owns the email.
+- **planned** Next.js keys `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`; Convex env `CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET` and `CLERK_SECRET_KEY`. A Clerk development instance until C.8.
 - **planned (A.7)** `users.profileStatus` (`incomplete`, `pending_review`, `complete`) drives a small site-wide badge: blinking "Complete your profile", or steady "Please wait to be verified" while a creator waits for admin approval.
 - **built** `users.role` is `creator`, `brand` or `admin`. The user picks `creator` or `brand` once on `/onboarding` after first sign-in. `admin` is set by hand in the Convex dashboard.
 - **built** `proxy.ts` sends signed-out users away from `/dashboard`, `/onboarding`, `/brand`, `/creator`, `/admin` (and sub-paths) and sends signed-in users away from `/signin` and `/signup`. It only controls which pages people see.
@@ -48,7 +50,7 @@ Not included on purpose: a separate backend (Convex covers it), native apps (a P
   - `requireUser(ctx)` and `requireRole(ctx, allowed)` throw. Use them in every mutation and action.
   - Queries that read a user's own data return `null` for a signed-out or wrong-role caller instead of throwing, so the UI shows an empty state rather than crashing (see bug B.3). They still check the role before reading.
   - A query with no role check is allowed only if its doc comment starts with `Public:` and it returns public fields only (approved creators, never user IDs or private keys).
-- Pages that need the user on the server read `api.users.me` with `convexAuthNextjsAccessToken()` and `fetchQuery`. Queries only on GET; no mutations during render.
+- Pages that need the user on the server read `api.users.me` with `convexAuthNextjsAccessToken()` (from `lib/convexAuth.tsx`; planned C.3: same name, built on Clerk's token) and `fetchQuery`. Queries only on GET; no mutations during render.
 
 ## 4. Config module
 
@@ -76,7 +78,7 @@ Every business number lives in one place, never inline.
 | `MAX_REFERENCE_LINKS` | 5 | Phase 3 |
 | `BRIEF_MIN_LEAD_DAYS` / `BRIEF_MAX_LEAD_DAYS` | 3 / 60 | Phase 3 |
 | `DECLARED_VALUE_MAX_TAKA` | 50000 | Phase 3 |
-| `ACCEPT_WINDOW_HOURS` | 24 | Phase 4; was 48 until B.14 |
+| `ACCEPT_WINDOW_HOURS` | 48 | Phase 4 |
 | `AUTO_APPROVE_DAYS` | 2 (48 hours; reminders at about 24 and 40 hours) | Phase 5; planned value, Flow 01 (F.2) |
 | `MAX_FREE_REVISIONS` | 1 | Phase 5; planned value, Flow 01 (F.2) |
 | `PLATFORM_FEE_PERCENT` | 20 | Phase 3 |
@@ -126,7 +128,6 @@ Every business number lives in one place, never inline.
 | `SOCIAL_RETRY_BACKOFF_MINUTES` | `[60, 240, 720, 1440]` | planned, Phase 9 (9.2) |
 | `SOCIAL_MAX_FAILURES` | 7 | planned, Phase 9 (9.2) |
 | `SOCIAL_MANUAL_REFRESH_COOLDOWN_MINUTES` | 60 | planned, Phase 9 (9.2) |
-| `IG_TOKEN_REFRESH_AFTER_DAYS` | 30 | planned, Phase 9 (9.2) |
 | `SOCIAL_MEDIA_FETCH_LIMIT` | 25 | planned, Phase 9 (9.2) |
 | `SOCIAL_METRIC_WINDOW_DAYS` / `SOCIAL_METRIC_SAMPLE_SIZE` | 90 / 12 | planned, Phase 9 (9.2) |
 | `SOCIAL_MIN_MEDIA_AGE_HOURS` / `SOCIAL_MIN_SAMPLE_ITEMS` | 48 / 3 | planned, Phase 9 (9.2) |
@@ -146,6 +147,8 @@ Every business number lives in one place, never inline.
 | `CAMPAIGN_REAUTH_GRACE_DAYS` | 7 (a broken connection for this long counts as a removal) | planned, Phase 10 (10.8) |
 | `CAMPAIGN_AFTERCARE_DAYS` / `CAMPAIGN_AFTERCARE_INTERVAL_DAYS` | 90 / 7 | planned, Phase 10 (10.9) |
 | `WITHDRAW_MIN_TAKA` | 1000 (wallet balance needed to withdraw) | planned, Phase 10 (10.10) |
+| `PAYOUT_DUE_DAYS` | 7 (days an admin has to pay a requested withdrawal; older requests are flagged) | planned, Payouts (W.1) |
+| `PAYOUT_NOTE_MAX` | 300 (characters in an admin's reject note) | planned, Payouts (W.1) |
 | `RANK_THRESHOLDS` | `[10, 20, 40, 80, 160]` (completed orders for ranks 1 to 5; under 10 is "New") | planned, Phase 10 (10.12) |
 | `CAMPAIGN_SUGGESTION_COUNT` / `CAMPAIGN_SUGGESTION_SCAN_LIMIT` | 6 / 500 (top matches shown per campaign; profiles scanned) | planned, Phase 10 (10.14) |
 
@@ -157,7 +160,7 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 
 | Table | Fields | Indexes | Status |
 | --- | --- | --- | --- |
-| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?`, `signedUpWith?` (`google`) | `by_username` | `role?` and `username?` built. A.9: `signedUpWith` is set on Google sign-up (existing accounts backfilled by `markGoogleSignups`) and locks the email. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only. Planned (6.1): index `by_role` for the admin user list |
+| `users` | `role?` (`creator`, `brand`, `admin`), `username?`, `email?`, `name?`, `signedUpWith?` (`google`; removed in C.7a), `clerkId?` (planned, C.1) | `by_username`, `by_clerkId` (planned, C.1) | `role?` and `username?` built. Planned (C.1): `clerkId` links the row to its Clerk user; the Clerk webhook copies `email` only when Clerk marks it verified, and `name`. A.9: `signedUpWith` is set on Google sign-up (existing accounts backfilled by `markGoogleSignups`) and locks the email. Planned (A.1): `email?`, `name?`, `by_username`. `username` is unique and lowercase for new accounts (set after email validation or on `/onboarding`). `email` is copied from the email component after email sign-up, or from Google only when Google marks it verified. `name` comes from Google only. Planned (6.1): index `by_role` for the admin user list |
 | `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`; at least one, each platform once, link on its platform), `approvedByAdmin`, `contactPhone?`, `shippingAddress?`, `payoutMethod?` (`bkash`, `nagad`, `rocket`), `payoutNumber?` (set by `wallet.setPayout`; the wallet returns it masked), `photoKey?` (R2, BP.8; not private, but served only through signed URLs) (private: only the owner's `getMine`, admin queries, and `shipments.getForOrder` for that order's brand from accept to receipt) | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
 | `brandProfiles` | `userId`, `businessName`, `category`, `facebookPageUrl?`, `instagramUrl?`, `tiktokUrl?`, `youtubeUrl?` (at least one link; each on its platform), `brandEmail?`, `contactPhone?` (private: only the owner's `getMine` and admin queries), `logoKey?` (R2, BP.7) | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
@@ -166,22 +169,23 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order`, `by_actor` | built. Planned (6.4): `by_actor` for the admin activity log |
 | `shipments` | `orderId`, `courier` (`pathao`, `steadfast`, `redx`), `trackingNumber`, `recipientPhone?` (Pathao only), `trackingLink?` (Steadfast only), `stage` (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`), `stages[]` (`stage`, `at`), `shippedAt`, `autoReceiveAt?`, `problemReportedAt?`, `receivedAt?` | `by_order` | built |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order`, `by_type` | built. Planned (6.2): `by_type` for the admin ledger view |
+| `payments` | `orderId`, `brandId` (users), `tranId`, `amount` (whole taka), `status` (`pending`, `paid`, `failed`, `cancelled`, `review`, `needs_refund`), `valId?`, `bankTranId?`, `riskLevel?`, `createdAt`, `updatedAt` | `by_tranId`, `by_order` | planned (P.1). One row per SSLCommerz sandbox checkout session. `tranId` is `J` plus 24 hex characters and unique. Only a validation API result can make it `paid`; a validated payment wins over an earlier `failed` or `cancelled` mark. `review` when `risk_level` is `1`; `needs_refund` when the order is no longer `awaiting_payment` (refunded by hand in the SSLCommerz panel) |
 | `deliveries` | `orderId`, `originalKey`, `previewKey`, `version`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `notes?`, `createdAt` | `by_order` | planned (5.1). At most one `pending` row per order; a new upload replaces it. `version` counts `ready` rows |
 | `revisions` | `orderId`, `deliveryId`, `feedback`, `createdAt` | `by_order` | planned (5.3) |
 | `posts` | `orderId`, `platform` (`PLATFORMS`, `v.union`), `postUrl`, `postedAt`, `proofKeys[]`, `liveUntil?`, `status` (`live`, `removed_early`, `completed`), `brandConfirmedAt?`, `insightsKeys?`, `insightsAt?`, `removalKeys?`, `removedAt?`, `removalStatus?` (`pending`, `approved`, `rejected`), `removalRejectReason?`, `removalReviewedAt?` | `by_order`, `by_removalStatus` | planned (5.4; 5.5 fills the insights and removal fields; 5.10 adds the removal review fields. `removedAt` is when the brand reported it). `liveUntil` = `postedAt` + `STAY_UP_DAYS`, set when the post is confirmed |
 | `messages` | `orderId`, `senderId`, `body`, `createdAt` | `by_order` | planned (5.9) |
 | `disputes` | `orderId`, `openedBy` (users), `fromStatus` (order status), `reason`, `status` (`open`, `resolved`), `resolution?`, `createdAt` | `by_order`, `by_status` | built (5.2 opens). Planned (6.3): an admin resolves it and `resolution` holds the admin's note. The outcome and amounts are not copied here: the `orderEvents` row and ledger entries written with it record them |
 
-| `notifications` | `userId`, `kind` (`order_status`, `note`, `decision_reminder`, `profile_approved`, `sample_reviewed`; planned Timers 01: `step_overdue` (T.3), `extension_requested` and `extension_answered` with `outcome` (T.4)), `orderId?`, `status?` (order status), `actor?` (as in `orderEvents`), `day?`, `autoApproveAt?`, `outcome?` (`approved`, `declined`), `readAt?`, `createdAt` | `by_user`, `by_user_and_readAt`, `by_order_and_kind` | planned (7.3a) |
+| `notifications` | `userId`, `kind` (`order_status`, `note`, `decision_reminder`, `profile_approved`, `sample_reviewed`; planned Timers 01: `step_overdue` (T.3), `extension_requested` and `extension_answered` with `outcome` (T.4); planned Payouts: `payout` with `outcome` `paid` or `rejected`, sent to the creator (W.1)), `orderId?`, `status?` (order status), `actor?` (as in `orderEvents`), `day?`, `autoApproveAt?`, `outcome?` (`approved`, `declined`; planned W.1: `paid`, `rejected`), `readAt?`, `createdAt` | `by_user`, `by_user_and_readAt`, `by_order_and_kind` | planned (7.3a) |
 | `ratings` | `orderId`, `brandId`, `creatorId` (users), `stars`, `comment?`, `createdAt` | `by_order`, `by_creator` | planned (7.5a). One per order |
 | `deposits` | `orderId`, `brandId`, `creatorId` (users), `amount` (whole taka), `status` (`held`, `return_due`, `released`, `forfeited`), `reportedAt?`, `adminNote?`, `createdAt`, `closedAt?` | `by_order`, `by_status` | planned (7.6b). Simulated, and separate from `ledgerEntries` |
 | `verifications` | `creatorId` (users), `code`, `codeExpiresAt`, `status` (`started`, `pending`, `submitted`, `approved`, `rejected`), `key?`, `contentType?`, `sizeBytes?`, `durationSeconds?`, `uploadStartedAt?`, `rejectReason?`, `createdAt`, `reviewedAt?` | `by_creator`, `by_status` | planned (7.7a) |
 | `campaigns` | `brandId`, `briefId`, `title`, `platforms[]` (`instagram`, `facebook`), `slots`, `defaultPayModel` (`fixed_bonus`, `pay_per_view`), `defaultTerms` (`campaignTerms`, below), `applyBy`, `status` (`open`, `closed`, `cancelled`), `createdAt` | `by_brand`, `by_status_and_applyBy` | planned (10.1) |
 | `applications` | `campaignId`, `creatorId` (users), `pitch`, `sampleId?`, `status` (`applied`, `accepted`, `rejected`, `withdrawn`), `rejectNote?`, `orderId?`, `createdAt` | `by_campaign`, `by_creator`, `by_campaign_and_creator` | planned (10.4) |
-| `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`), `createdAt`, `payoutMethod?`, `payoutNumber?` (a copy at withdrawal time, BP.6; missing on older rows) | `by_creator` | planned (10.10). Simulated: a row means "sent", no real money moves |
+| `withdrawals` | `creatorId` (users), `amount` (whole taka), `status` (`paid`; planned W.1: `requested`, `paid`, `rejected`, existing rows stay `paid`), `createdAt`, `payoutMethod?`, `payoutNumber?` (a copy at withdrawal time, BP.6; missing on older rows); planned W.1: `paidAt?`, `paidBy?` (admin user), `reference?` (bKash, Nagad or Rocket transaction ID, 4 to 40 letters and digits), `rejectedAt?`, `rejectNote?` (up to `PAYOUT_NOTE_MAX` characters) | `by_creator`; planned W.1: `by_status` | planned (10.10). From W.1 a row is a request an admin pays by hand, then marks `paid` or `rejected`; the app moves no money |
 | `socialAuthSessions` | `userId`, `platform` (`instagram`, `facebook`), `stateHash`, `expiresAt`, `usedAt?`, `status` (`started`, `awaiting_page`, `done`), `pages?` (array of `{ pageId, name, canAnalyze }`), `userTokenCipher?`, `userTokenIv?`, `keyVersion?`, `metaUserId?` | `by_stateHash`, `by_expiresAt`, `by_user` | planned (9.2) |
 | `socialConnections` | `creatorId`, `platform`, `externalId`, `metaUserId?` (Facebook), `handle` (Instagram username or Page name), `profileUrl`, `pictureUrl?`, `accountType?` (`business`, `creator`, `page`), `status` (`active`, `needs_reauth`), `reauthReason?` (`token_invalid`, `token_expired`, `missing_permission`, `account_unavailable`, `ineligible`), `showOnProfile` (boolean), `stats?` (object, below), `connectedAt`, `lastSyncAttemptAt?`, `lastSyncedAt?`, `syncStatus` (`pending`, `ok`, `failed`, `rate_limited`), `syncErrorClass?`, `failureCount`, `nextSyncAt`, `lastManualRefreshAt?` | `by_creator`, `by_platform_and_externalId`, `by_status_and_nextSyncAt`, `by_metaUserId` | planned (9.2). `stats` fields, all optional except `fetchedAt`: `followers`, `following`, `mediaCount` (Instagram); `followers`, `mediaViews28d`, `uniqueViewers28d`, `postEngagements28d`, `videoViews28d` (Facebook); `fetchedAt` |
-| `socialTokens` | `connectionId`, `kind` (`ig_user`, `fb_page`), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` | planned (9.2). Read only by internal functions |
+| `socialTokens` | `connectionId`, `kind` (`fb_page`, `fb_user`), `cipher`, `iv`, `keyVersion`, `issuedAt`, `expiresAt?`, `refreshedAt?`, `scopes[]` | `by_connection` | planned (9.2). Read only by internal functions |
 | `socialMedia` | `connectionId`, `externalId`, `kind` (`reel`, `video`, `image`, `carousel`, `post`), `permalink`, `thumbnailUrl?`, `publishedAt`, `views?`, `reach?`, `likes?`, `comments?`, `shares?`, `saves?`, `metricsFetchedAt?` | `by_connection_and_publishedAt`, `by_connection_and_externalId` | planned (9.2). At most `SOCIAL_MEDIA_FETCH_LIMIT` rows per connection. No captions or comment text |
 | `socialDeletionRequests` | `confirmationCode`, `platform`, `status` (`received`, `completed`), `deletedConnections` (number), `createdAt`, `completedAt?` | `by_code` | planned (9.2) |
 
@@ -277,7 +281,8 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 | --- | --- | --- | --- |
 | `draft` | `awaiting_payment` | brand | Brief and creator chosen |
 | `draft`, `awaiting_payment` | `cancelled` | brand | No money held |
-| `awaiting_payment` | `paid_in_escrow` | brand | Simulated checkout. Ledger `hold` = `price`. Sets `acceptDeadline` |
+| `awaiting_payment` | `paid_in_escrow` | brand | Simulated checkout, only when SSLCommerz env vars are unset. Ledger `hold` = `price`. Sets `acceptDeadline` |
+| `awaiting_payment` | `paid_in_escrow` | system | **planned (P.2)** SSLCommerz payment validated (P.2): `VALID` or `VALIDATED`, our `tran_id`, `BDT`, `amount` = `price`, `risk_level` not `1`. Ledger `hold` = `price`. Sets `acceptDeadline` and schedules `expireAcceptWindow`, as the simulated checkout does |
 | `paid_in_escrow` | `in_progress` | creator | Accepts, product type `none` or `reimbursed`. Sets `deliveryDeadline` |
 | `paid_in_escrow` | `awaiting_shipment` | creator | Accepts, product type `keep` or `return_required` |
 | `paid_in_escrow` | `declined` | creator | Ledger `refund` of the full hold |
@@ -351,11 +356,12 @@ Worked examples (fee 20%):
 - `fixed_bonus` ৳7,000 over 14 days, bonus ৳3,000 at 50,000 views. Hold ৳10,000, fee ৳2,000. Day 9: views pass 50,000, so 4,500 + 3,000 earned. Media gone on day 12, last seen at day 11: earned 5,500 + 3,000 = ৳8,500 (release 6,800, fee 1,700), refund ৳1,500.
 - `pay_per_view` max ৳5,000, target 100,000 views, so ৳50 per 1,000. 60,000 views when the 14 pay days end: earned ৳3,000 (release 2,400, fee 600), refund ৳2,000.
 
-**Wallet (planned, 10.10).** A creator's wallet balance is the sum of `release` entries on their orders minus their `withdrawals`. Withdrawing takes the whole balance and needs at least `WITHDRAW_MIN_TAKA`. It applies to direct-hire earnings too.
+**Wallet (planned, 10.10; payouts planned, W.1).** A creator's wallet balance is the sum of `release` entries on their orders minus their `withdrawals` that are `requested` or `paid`; a `rejected` withdrawal returns its amount to the balance. Withdrawing takes the whole balance and needs at least `WITHDRAW_MIN_TAKA`. It applies to direct-hire earnings too. A withdrawal is a `requested` row, and a creator has at most one open (`requested`) withdrawal at a time. An admin sends the money by hand from JORA's own bKash, Nagad or Rocket account, then marks the row `paid` with the transaction ID as `reference`, or `rejected` with a `rejectNote`. Requests older than `PAYOUT_DUE_DAYS` are flagged in the admin list (`docs/v2/tasks/payouts-01.md`).
 
 ## 8. Payments
 
-- **Stage A (this build): simulated escrow.** A ledger in Convex records every movement. No real money, no real keys, no payment SDKs.
+- **Stage A (this build): sandbox checkout, simulated escrow.** The brand's checkout (the hold, `awaiting_payment` to `paid_in_escrow`) goes through the SSLCommerz sandbox hosted payment page (`docs/v2/tasks/payments-sslcommerz.md`). Sandbox host only, so no real money moves. Everything after the hold (releases, fees, refunds) is a simulated ledger entry in Convex. No live payment host, no real keys in the repo, no payment SDKs.
+- **Stage A payouts (planned, W.1 to W.3): manual.** An admin sends each creator payout by hand in the bKash, Nagad or Rocket business app or portal, from JORA's own account, and records it in the app (`withdrawals` marked `paid` with the transaction ID, or `rejected` with a note). The app moves no money and calls no payout API. Automated payout APIs (such as bKash B2C disbursement) wait for Stage B.
 - **Stage B (only if it goes real):** a local gateway such as bKash or Nagad, or an aggregator, after a legal check of the Digital Commerce Operation Guidelines 2021 with a lawyer or accountant.
 
 ## 9. Brand and creator protections

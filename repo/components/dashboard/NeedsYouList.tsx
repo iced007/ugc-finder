@@ -25,7 +25,7 @@ type NeedsYouListProps = {
  */
 export function NeedsYouList({ items, orderPath, now }: NeedsYouListProps) {
   return (
-    <ul className="border-line bg-card divide-line divide-y rounded-(--radius-card) border">
+    <ul className="rise-list border-line bg-card divide-line divide-y rounded-(--radius-card) border">
       {items.map((item, index) => {
         const due = dueText(item.deadline, now);
 

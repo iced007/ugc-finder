@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -78,6 +78,29 @@ const proofKind = v.union(
 );
 
 type ProofKind = typeof proofKind.type;
+
+/** Throws unless the caller is this order's `role` and its post is live. */
+async function requireLivePost(
+  ctx: QueryCtx,
+  orderId: Id<"orders">,
+  role: "creator" | "brand",
+) {
+  const user = await requireRole(ctx, [role]);
+  const order = await ctx.db.get("orders", orderId);
+  const ownerId = role === "creator" ? order?.creatorId : order?.brandId;
+
+  if (order === null || ownerId !== user._id) {
+    throw new ConvexError("Order not found.");
+  }
+
+  const post = await postOf(ctx, orderId);
+
+  if (order.status !== "live_period" || post?.liveUntil === undefined) {
+    throw new ConvexError("This post is not in its live period.");
+  }
+
+  return { order, post, liveUntil: post.liveUntil };
+}
 
 /** When a brand decision that starts now is made for the brand. */
 function autoApproveTime() {
@@ -347,7 +370,7 @@ export const rejectRemoval = mutation({
 export const listRemovalReports = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
 
     if (user?.role !== "admin") {
@@ -469,6 +492,26 @@ export async function confirmPost(
   );
 }
 
+export const confirm = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const user = await requireRole(ctx, ["brand"]);
+    const order = await ctx.db.get("orders", orderId);
+
+    if (order === null || order.brandId !== user._id) {
+      throw new ConvexError("Order not found.");
+    }
+    if (order.status !== "posted") {
+      throw new ConvexError("This post is not waiting for your confirmation.");
+    }
+    if ((await postOf(ctx, orderId))?.removalStatus === "pending") {
+      throw new ConvexError("A report is waiting for an admin.");
+    }
+
+    await confirmPost(ctx, order, "brand");
+  },
+});
+
 /**
  * Completes a live post's order, which releases the rest of the money. Callers
  * check who may complete it and that the insights arrived.
@@ -490,6 +533,22 @@ export async function completePost(
   });
 }
 
+export const complete = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const { order, post } = await requireLivePost(ctx, orderId, "brand");
+
+    if (post.removalStatus === "pending") {
+      throw new ConvexError("A removal report is waiting for an admin.");
+    }
+    if (post.insightsAt === undefined) {
+      throw new ConvexError("The creator hasn't sent the insights yet.");
+    }
+
+    await completePost(ctx, order, "brand");
+  },
+});
+
 /**
  * The order's post for its brand or creator, and for the creator the platforms
  * they can post on. Null for anyone else. Screenshot keys stay on the server.
@@ -497,7 +556,7 @@ export async function completePost(
 export const getForOrder = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {
@@ -617,7 +676,7 @@ export const getForProof = internalQuery({
       return null;
     }
 
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const user = userId === null ? null : await ctx.db.get("users", userId);
 
     return {

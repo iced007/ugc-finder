@@ -8,6 +8,7 @@ const TONES: Record<Tone, string> = {
   done: "bg-success-soft text-success",
   attention: "bg-pending-soft text-pending",
   stopped: "bg-danger-soft text-danger",
+  live: "bg-live-soft text-live gap-1.5",
 };
 
 type StatusChipProps = {
@@ -23,6 +24,12 @@ export function StatusChip({ tone, className, children }: StatusChipProps) {
         .filter(Boolean)
         .join(" ")}
     >
+      {tone === "live" && (
+        <span
+          aria-hidden="true"
+          className="bg-live size-2 shrink-0 rounded-full motion-safe:animate-[live-pulse_2s_ease-out_infinite]"
+        />
+      )}
       {children}
     </span>
   );

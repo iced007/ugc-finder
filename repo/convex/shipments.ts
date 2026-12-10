@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -254,7 +254,7 @@ export const reportNotReceived = mutation({
 export const getForOrder = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {

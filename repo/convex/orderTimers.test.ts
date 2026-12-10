@@ -3,15 +3,10 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
-import { ACCEPT_WINDOW_HOURS, AUTO_APPROVE_DAYS } from "./lib/config";
+import { AUTO_APPROVE_DAYS } from "./lib/config";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -51,8 +46,8 @@ async function setup(productType: "none" | "keep" = "none", price = 1000) {
       shippingAddress: "Mirpur, Dhaka",
     }),
   }));
-  const brand = t.withIdentity({ subject: brandId });
-  const creator = t.withIdentity({ subject: creatorId });
+  const brand = await asUser(t, brandId);
+  const creator = await asUser(t, creatorId);
   const orderId = await brand.mutation(api.orders.create, {
     briefId,
     profileId,
@@ -110,10 +105,10 @@ describe("order timers", () => {
     vi.useRealTimers();
   });
 
-  test("an unanswered paid order expires when the accept window ends", async () => {
+  test("an unanswered paid order expires after 48 hours", async () => {
     const { pass, read } = await setup();
 
-    await pass(ACCEPT_WINDOW_HOURS * HOUR - 1000);
+    await pass(48 * HOUR - 1000);
     expect((await read()).order.status).toBe("paid_in_escrow");
     await pass(2000);
 

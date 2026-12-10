@@ -6,13 +6,8 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { RECEIPT_GRACE_HOURS } from "./lib/config";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -58,8 +53,8 @@ async function setup(productType: "keep" | "none" = "keep") {
       shippingAddress: "House 1, Road 2, Dhanmondi, Dhaka",
     }),
   }));
-  const brand = t.withIdentity({ subject: brandId });
-  const creator = t.withIdentity({ subject: creatorId });
+  const brand = await asUser(t, brandId);
+  const creator = await asUser(t, creatorId);
   const orderId: Id<"orders"> = await brand.mutation(api.orders.create, {
     briefId,
     profileId,
@@ -144,7 +139,7 @@ describe("shipments", () => {
     await expect(
       creator.mutation(api.shipments.markShipped, { orderId, ...pathao }),
     ).rejects.toThrow("You do not have permission to do that.");
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     await expect(
       other.mutation(api.shipments.markShipped, { orderId, ...pathao }),
     ).rejects.toThrow("Order not found.");
@@ -286,7 +281,7 @@ describe("shipments", () => {
 
   test("getForOrder shows the shipment to the order's two sides only", async () => {
     const { t, addUser, brand, creator, orderId } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
 
     expect(
       await brand.query(api.shipments.getForOrder, { orderId }),
@@ -312,7 +307,7 @@ describe("shipments", () => {
 
   test("getForOrder gives shipTo to the order's brand only, until receipt", async () => {
     const { t, addUser, brand, creator, orderId } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const shipTo = {
       name: "Rima",
       phone: "01812345678",
@@ -343,8 +338,8 @@ describe("shipments", () => {
     const { t, addUser } = await setup("none");
     const brandId = await addUser("brand");
     const creatorId = await addUser("creator");
-    const brand = t.withIdentity({ subject: brandId });
-    const creator = t.withIdentity({ subject: creatorId });
+    const brand = await asUser(t, brandId);
+    const creator = await asUser(t, creatorId);
     const { keepBrief, noneBrief, profileId } = await t.run(async (ctx) => {
       const brief = {
         brandId,

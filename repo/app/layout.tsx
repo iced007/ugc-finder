@@ -1,9 +1,11 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Hind_Siliguri, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
+import { ConvexClerkProvider } from "@/components/providers/ConvexClerkProvider";
 import { Logo } from "@/components/ui/Logo";
 import { APP_NAME } from "@/lib/config";
-import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -24,6 +26,15 @@ const hind = Hind_Siliguri({
   weight: ["400", "500", "600"],
 });
 
+// Landing hero headline only. Octopia Neue by Death of Typography,
+// SIL Open Font License. One weight, no Bengali glyphs.
+const octopia = localFont({
+  src: "./fonts/DTOctopiaNeue-Regular.otf",
+  variable: "--font-octopia",
+  weight: "400",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   // Netlify sets URL at build; the share image needs an absolute address.
   metadataBase: process.env.URL ? new URL(process.env.URL) : undefined,
@@ -39,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${inter.variable} ${hind.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${inter.variable} ${hind.variable} ${octopia.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <Suspense
@@ -53,9 +64,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           }
         >
-          <ConvexAuthNextjsServerProvider>
-            {children}
-          </ConvexAuthNextjsServerProvider>
+          <ClerkProvider>
+            <ConvexClerkProvider>{children}</ConvexClerkProvider>
+          </ClerkProvider>
         </Suspense>
       </body>
     </html>

@@ -1,20 +1,32 @@
 "use client";
 
-import { useStartChangeEmail } from "@convex-dev/auth/methods/email-password/react";
+import { useClerk, useUser } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { useState } from "react";
+import type { ReactNode } from "react";
 
-import { errorMessage, Field, FormShell } from "@/components/auth/AuthForm";
+import { Icon } from "@/components/auth/AuthCardFields";
+import { clerkAppearance } from "@/components/auth/clerkAppearance";
+import { Button } from "@/components/ui/Button";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
-import { signInSchema } from "@/lib/validation/auth";
+
+// Clerk's account window, without the sign-in card's 25rem width limit.
+const { border, borderRadius, boxShadow } = clerkAppearance.elements.cardBox;
+const accountAppearance = {
+  ...clerkAppearance,
+  elements: {
+    ...clerkAppearance.elements,
+    rootBox: {},
+    cardBox: { border, borderRadius, boxShadow },
+  },
+};
 
 /** Shown only once we know the signed-in account has no email. */
 export function EmailWarning({ href }: { href: string }) {
   const account = useQuery(api.users.myEmail);
 
-  // A Google account cannot set an email here, so there is nothing to ask.
-  if (account?.email !== null || account.managedByGoogle) {
+  if (account?.email !== null) {
     return null;
   }
 
@@ -34,112 +46,114 @@ export function EmailWarning({ href }: { href: string }) {
   );
 }
 
-/** Adds or changes the account's email. It applies once the link is opened. */
+type SignInMethod = {
+  key: string;
+  mark: ReactNode;
+  name: string;
+  detail: string | null;
+  connected: boolean;
+};
+
+/** One sign-in method: icon, name, linked email and a connected chip. */
+function MethodRow({ method }: { method: SignInMethod }) {
+  return (
+    <li className="border-line flex min-h-11 items-center gap-3 border-t py-2.5 last:border-b">
+      <span
+        aria-hidden="true"
+        className="bg-canvas text-ink flex size-9 flex-none items-center justify-center rounded-(--radius-control) text-base font-bold"
+      >
+        {method.mark}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="text-ink block text-[0.9375rem]">{method.name}</span>
+        {method.detail ? (
+          <span className="text-ink-soft hidden truncate text-[0.8125rem] sm:block">
+            {method.detail}
+          </span>
+        ) : null}
+      </span>
+      <StatusChip className="flex-none" tone={method.connected ? "done" : "neutral"}>
+        {method.connected ? "Connected" : "Not connected"}
+      </StatusChip>
+    </li>
+  );
+}
+
+/** The account's email and sign-in methods. Clerk's own window changes them. */
 export function EmailSettings() {
   const account = useQuery(api.users.myEmail);
-  const { startChangeEmail, pending } = useStartChangeEmail(api.auth);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
-
-  async function submit() {
-    setError(null);
-    setSentTo(null);
-    // The same two rules as sign-in: a valid address and a non-empty password.
-    const form = signInSchema.safeParse({ email, password });
-
-    if (!form.success) {
-      setError(form.error.issues[0].message);
-      return;
-    }
-
-    const result = await startChangeEmail({
-      newEmail: form.data.email,
-      currentPassword: form.data.password,
-    });
-
-    if (result.success) {
-      setSentTo(form.data.email);
-      setPassword("");
-      return;
-    }
-
-    setError(
-      result.userError.error === "EMAIL_TAKEN"
-        ? "That email is already used by an account."
-        : errorMessage(result.userError, "Wrong password."),
-    );
-  }
+  const { openUserProfile } = useClerk();
+  const { user } = useUser();
 
   if (!account) {
     return null;
   }
 
-  // Signed up with Google: no password to confirm with, so the email is locked.
-  if (account.managedByGoogle) {
-    return (
-      <section
-        className="border-line bg-card mt-6 rounded-(--radius-card) border p-6 break-words sm:p-8"
-        id="account-email"
-      >
-        <h2 className="text-ink text-2xl font-bold tracking-tight">Email</h2>
-        <p className="text-ink-soft mt-2 text-sm leading-6">
-          {account.email ? (
-            <>
-              Your email is <strong className="text-ink">{account.email}</strong>.{" "}
-            </>
-          ) : null}
-          Your email is managed by your Google account.
-        </p>
-      </section>
+  const linked = (provider: string) =>
+    user?.externalAccounts.find(
+      (external) =>
+        external.provider === provider &&
+        external.verification?.status === "verified",
     );
-  }
+  const google = linked("google");
+  const facebook = linked("facebook");
+  const methods: SignInMethod[] = [
+    {
+      key: "password",
+      mark: <Icon className="size-5" name="at" />,
+      name: "Email and password",
+      detail: account.email,
+      connected: user?.passwordEnabled ?? false,
+    },
+    {
+      key: "google",
+      mark: "G",
+      name: "Google",
+      detail: google?.emailAddress ?? null,
+      connected: Boolean(google),
+    },
+    {
+      key: "facebook",
+      mark: "f",
+      name: "Facebook",
+      detail: facebook?.emailAddress ?? null,
+      connected: Boolean(facebook),
+    },
+  ];
 
   return (
     <section
       className="border-line bg-card mt-6 space-y-4 rounded-(--radius-card) border p-6 break-words sm:p-8"
       id="account-email"
     >
-      <FormShell
-        description={
-          account.email
-            ? `Your email is ${account.email}. We use it to reset your password.`
-            : "Add an email so you can reset your password."
-        }
-        error={error}
-        heading="h2"
-        onSubmit={submit}
-        pending={pending}
-        pendingLabel="Sending…"
-        submitLabel="Send confirmation link"
-        title={account.email ? "Change email" : "Add email"}
-      >
-        <Field
-          autoComplete="email"
-          disabled={pending}
-          id="new-email"
-          label="New email"
-          onChange={(event) => setEmail(event.target.value)}
-          type="email"
-          value={email}
-        />
-        <Field
-          autoComplete="current-password"
-          disabled={pending}
-          id="current-password"
-          label="Current password"
-          onChange={(event) => setPassword(event.target.value)}
-          type="password"
-          value={password}
-        />
-      </FormShell>
-      {sentTo !== null ? (
-        <p className="text-ink text-sm leading-6" role="status">
-          We sent a link to <strong>{sentTo}</strong>. Open it in this browser
-          to confirm.
-        </p>
+      <h2 className="text-ink text-2xl font-bold tracking-tight">Email and sign-in</h2>
+      <p className="text-ink-soft text-sm leading-6">
+        {account.email ? (
+          <>
+            Your email is <strong className="text-ink">{account.email}</strong>.
+          </>
+        ) : (
+          "No email is set on this account."
+        )}
+      </p>
+      {user ? (
+        <ul aria-label="Ways you can sign in">
+          {methods.map((method) => (
+            <MethodRow key={method.key} method={method} />
+          ))}
+        </ul>
       ) : null}
+      <p className="text-ink-soft text-[0.8125rem] leading-5">
+        This is only for signing in. Connecting Instagram for your stats is separate.
+      </p>
+      <Button
+        className="w-full sm:w-auto"
+        onClick={() => openUserProfile({ appearance: accountAppearance })}
+        type="button"
+      >
+        <span className="sm:hidden">Manage sign-in</span>
+        <span className="hidden sm:inline">Manage email, password and sign-in</span>
+      </Button>
     </section>
   );
 }

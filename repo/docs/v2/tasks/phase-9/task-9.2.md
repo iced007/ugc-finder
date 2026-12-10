@@ -7,12 +7,12 @@
 **Reads:** task-9.0.md (phase decisions); social-integration.md sections 10 ("State and CSRF", "Token storage") and 11; tech-stack.md sections 4 and 5 (Phase 9 rows); convex/schema.ts (`sampleVideos`, `deliveries` as models for `v.union` fields and indexes); convex/lib/config.ts; convex/samples.test.ts (model for tests)
 
 **Build:**
-- `convex/schema.ts`: `socialAuthSessions`, `socialConnections`, `socialTokens`, `socialMedia`, `socialDeletionRequests` exactly as in section 11. Fixed sets are `v.union` of literals. `stats` is a `v.object` of optional numbers plus `fetchedAt`. `pages` is an array of `{ pageId, name, canAnalyze }`.
+- `convex/schema.ts`: `socialAuthSessions`, `socialConnections`, `socialTokens`, `socialMedia`, `socialDeletionRequests` exactly as in section 11. Fixed sets are `v.union` of literals. `stats` is a `v.object` of optional numbers plus `fetchedAt`. `pages` is an array of `{ pageId, name, canAnalyze }`. `socialTokens.kind` is `fb_page` or `fb_user` (9.1 row V9 says which are used).
 - `convex/lib/config.ts`, with a "Phase 9" comment:
   - `CONNECTABLE_PLATFORMS` = `["instagram", "facebook"] as const`, `META_GRAPH_VERSION` = `"v27.0"`.
   - `SOCIAL_CONNECT_ERROR_CODES` = `denied`, `expired`, `ineligible`, `missing_permissions`, `already_connected`, `different_account`, `no_pages`, `not_available`, `failed`.
   - `SOCIAL_AUTH_SESSION_TTL_MINUTES` 10, `MAX_CONNECTIONS_PER_PLATFORM` 1.
-  - `SOCIAL_SYNC_CRON_MINUTES` 30, `SOCIAL_SYNC_BATCH_SIZE` 10, `SOCIAL_SYNC_LEASE_MINUTES` 30, `SOCIAL_SYNC_INTERVAL_HOURS` 24, `SOCIAL_RETRY_BACKOFF_MINUTES` `[60, 240, 720, 1440]`, `SOCIAL_MAX_FAILURES` 7, `SOCIAL_MANUAL_REFRESH_COOLDOWN_MINUTES` 60, `IG_TOKEN_REFRESH_AFTER_DAYS` 30.
+  - `SOCIAL_SYNC_CRON_MINUTES` 30, `SOCIAL_SYNC_BATCH_SIZE` 10, `SOCIAL_SYNC_LEASE_MINUTES` 30, `SOCIAL_SYNC_INTERVAL_HOURS` 24, `SOCIAL_RETRY_BACKOFF_MINUTES` `[60, 240, 720, 1440]`, `SOCIAL_MAX_FAILURES` 7, `SOCIAL_MANUAL_REFRESH_COOLDOWN_MINUTES` 60.
   - `SOCIAL_MEDIA_FETCH_LIMIT` 25, `SOCIAL_METRIC_WINDOW_DAYS` 90, `SOCIAL_METRIC_SAMPLE_SIZE` 12, `SOCIAL_MIN_MEDIA_AGE_HOURS` 48, `SOCIAL_MIN_SAMPLE_ITEMS` 3, `SOCIAL_PUBLIC_MEDIA_COUNT` 6.
   - `SOCIAL_STALE_AFTER_HOURS` 72, `SOCIAL_HIDE_AFTER_DAYS` 30, `SOCIAL_PURGE_AFTER_DAYS` 90.
 - `convex/lib/socialCrypto.ts` (plain TypeScript, Web Crypto only, no Convex imports):

@@ -1,18 +1,13 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { MAX_NOTES_PER_ORDER } from "./lib/config";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -55,8 +50,8 @@ async function setup() {
     addOrder,
     orderId: await addOrder(),
     brandId,
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
   };
 }
 
@@ -89,7 +84,7 @@ describe("order notes", () => {
 
   test("send rejects outsiders, bad bodies and closed orders", async () => {
     const { t, addUser, addOrder, brand, orderId } = await setup();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const { send } = api.messages;
     const args = { orderId, body: "Hello" };
 
@@ -146,8 +141,8 @@ describe("order notes", () => {
         notes: [],
       });
     }
-    const otherBrand = t.withIdentity({ subject: await addUser("brand") });
-    const otherCreator = t.withIdentity({ subject: await addUser("creator") });
+    const otherBrand = await asUser(t, await addUser("brand"));
+    const otherCreator = await asUser(t, await addUser("creator"));
     for (const caller of [t, otherBrand, otherCreator]) {
       expect(await caller.query(listForOrder, { orderId })).toBeNull();
     }

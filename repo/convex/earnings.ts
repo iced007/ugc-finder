@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 
 import { query } from "./_generated/server";
 import { missingName } from "./lib/accounts";
@@ -13,7 +13,7 @@ import { isOpenStatus } from "./orderMachine";
 export const getMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;

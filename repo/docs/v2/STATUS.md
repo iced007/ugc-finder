@@ -4,7 +4,9 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** F.5 (remove the old confirmations) typecheck and lint passed; `npm test` not run (same sandbox limit: the macOS node_modules has no Linux rolldown binding), so not yet confirmed: `npm test` passes, a brand cannot move `posted` to `live_period` or `live_period` to `completed` while the system can, and ledger totals match the old split. Next: 7.2c Mobile and states: creator pages (`docs/v2/tasks/phase-7/task-7.2.md`). Last done: B.14 (typecheck, lint); not yet confirmed for B.14: `npm test` passes and a paid order's accept deadline is 24 hours after payment. Before that: O.1 (order page tabs) typecheck and lint passed; not yet confirmed (needs the owner's brand and creator sign-ins): at 360px the page opens on Next step with the action under the summary, Messages opens the chat and a typed message survives a tab switch; at 1440px the chat sits on the right and stays in view with no Messages tab; no horizontal scroll at 360px and 44px tabs. Last done before O.1: BP.9 (typecheck, lint, `npm test` 423 of 423); Profiles BP.1 to BP.9 all done. Not yet confirmed for BP.9 (needs the owner's sign-ins and an uploaded photo): the photo on the directory card, public page, applicant card, brand order page and admin review; initials for a creator without one; signed out, an unapproved creator's photo never loading; 360px with no horizontal scroll. A.9 backfill `users:markGoogleSignups` run on prod 2026-12-04 (3 accounts marked). Unverified items from earlier tasks: see this line in git history (commit d9859b2).
+**Current focus:** Next: V.4 Brand home (`docs/v2/tasks/design-v2.md`); B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`) is still open.\
+Last done: LV.0 to LV.5 (2026-12-10). Not verified: reduced motion (LV.2 to LV.4); a touch swipe skipping the intro (LV.2).\
+Older unverified checks are in this file's git history, up to commit 34c9fe8.
 **Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
 **Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -46,7 +48,7 @@ Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0
 - [x] B.11 One-time upload URLs — PUT signed with If-None-Match, 412 treated as already uploaded
 - [x] B.12 Creator page metadata — `instant = false` on the creator page; nothing cached
 - [x] B.13 Landing header works on every page — header links point at landing sections and are `min-h-11` tap targets
-- [x] B.14 Shorter accept window — creators accept within 24 hours
+- [ ] B.14 Shorter accept window (spec in `docs/v2/tasks/bugfix-01.md`)
 
 ## Phase 2: Creator directory and samples
 
@@ -91,6 +93,47 @@ Specs: `docs/v2/tasks/auth-email-google.md`. Run in order; most tasks share file
 - [x] A.7 Profile pre-fill and completeness badge — profileStatus query, site-wide ProfileBadge, username pre-fills profile name
 - [x] A.8 Profile email — forgot-password link on username sign-in, add or change email on the profile page, /confirm-email-change, warning for accounts without an email
 - [x] A.9 Lock the email for Google-only accounts — users.signedUpWith set on Google sign-up and backfilled; email shown read-only with a Google note
+
+## Auth: Clerk
+
+Specs: `docs/v2/tasks/auth-clerk.md`. One task per session, in order; C.2a to C.2c can run in any order after C.1. Deploy nothing until C.3, C.4 and C.5 are all done.
+
+- [x] C.0 Docs for Clerk auth — stack lines, tech-stack 1/3/5, this phase listed
+- [x] C.1 Clerk in Convex — Clerk JWT provider, users.clerkId, svix webhook, shared getAuthUserId
+- [x] C.2a Shared getAuthUserId, batch a — import swap only
+- [x] C.2b Shared getAuthUserId, batch b — import swap only
+- [x] C.2c Shared getAuthUserId, batch c — import swap only
+- [x] C.3 Clerk in Next.js — ClerkProvider, ConvexProviderWithClerk, clerkMiddleware proxy, token shim
+- [x] C.4 Sign-in and sign-up screens — Clerk SignIn/SignUp with brand appearance, Clerk sign-out
+- [x] C.4b Card sign-up face — Clerk email + password with code, in the card style
+- [x] C.4c Card sign-in face — Clerk password sign-in, second step and reset, in the card style
+- [x] C.4d Flip card on Clerk — card swapped in, three providers and callback route
+- [x] C.5 Email settings and account deletion — Clerk UserProfile, Clerk user deleted with the profile
+- [x] C.6 Clear the old test accounts — dev data cleared, owner-confirmed
+- [x] C.7a Remove Convex Auth: backend — Convex trusts only Clerk
+- [x] C.7b Remove Convex Auth: pages and components — old pages, forms and routes deleted
+- [x] C.7c Tests use Clerk identities — asUser helper in convex/test/identity.ts
+- [x] C.8 Production cutover
+- [x] C.9 Sign-in methods on the Profile page — Email and sign-in section lists email, Google and Facebook from Clerk
+
+## Payments: SSLCommerz sandbox
+
+Specs: `docs/v2/tasks/payments-sslcommerz.md`. One task per session, in order.
+
+- [x] P.0 Docs for the SSLCommerz sandbox — rules, tech-stack 1/5/7/8, .env.example
+- [x] P.1 Payments table and checkout start — payments table, sandbox session helper, startCheckout action
+- [x] P.2 Confirm a validated payment — system checkout move, holdOrder helper, idempotent applyValidation with tests
+- [x] P.3 SSLCommerz callback routes — ipn, success, fail and cancel HTTP routes with validation and redirects
+- [x] P.4 Brand checkout button and return banner — pay through the SSLCommerz sandbox page, result banner
+
+## Payouts: getting money to creators
+
+Specs: `docs/v2/tasks/payouts-01.md`. One task per session, in order.
+
+- [x] W.0 Docs for manual payouts — withdrawals as admin-paid requests, PAYOUT_DUE_DAYS, payout notification
+- [x] W.1 Payout requests backend — requested/paid/rejected withdrawals, admin markPaid and reject, payout notifications, tests
+- [x] W.2 Admin payout queue — open withdrawals with full number, mark paid with reference, reject with note
+- [x] W.3 Creator payout status — requested, paid and rejected rows, payout notifications
 
 ## Profiles: required fields, private details and the brief gate
 
@@ -176,6 +219,18 @@ Specs: `docs/v2/tasks/brand-jora.md`; the brand decisions are at the top of that
 - [x] J.11 Order panels: posting and shipment — Card/StatusChip/Button, refund wording
 - [x] J.12a Admin: tabs and lists — segmented tabs, StatusChip/Money/Button on admin lists
 - [x] J.12b Admin: reviews, disputes and reports — StatusChip/Money/Button, danger confirmations
+- [x] J.13 Hero headline in Octopia Neue — next/font/local font-hero, accent-ink second line, eyebrow removed, brand.md Display row
+
+## Motion: buttons and interface
+
+Specs: `docs/v2/tasks/motion-01.md`; the decisions are at the top of that file. Run M.0, then M.1. M.2 to M.5 (cards, menus and panels, lists, success feedback) get specs after M.1.
+
+- [x] M.0 Motion rules in the brand guide — playful buttons, 200ms soft easing, hover-only media query, reduced motion, button variants
+- [x] M.1 Button motion, focus ring, loading and danger — lift and press, arrow swap on hero and header, growing focus ring, loading and danger variants
+- [x] M.2 Linked cards rise on hover — creator directory cards lift 2px with a deeper shadow; plain cards stay still
+- [x] M.3 Panels, the More menu and dialogs fade in — bell panel drops in, More rises from the bar, dialogs rise with a fading backdrop and fade out
+- [x] M.4 Dashboard lists fade in — home "Needs you" and "Waiting" lists and creator orders rise in once, 40ms apart
+- [x] M.5 Success feedback — profile saves confirm on the button and with a drawn tick; sent offers show the tick and the applicant card glows
 
 ## Landing page: chats and how it works
 
@@ -193,7 +248,7 @@ Specs: `docs/v2/tasks/flow-01.md`. Run in order.
 - [x] F.2 Shorter draft review — 48 hours, reminders at 24 and 40 hours, one free revision
 - [x] F.3 Automatic finish and post reports — live orders complete at liveUntil, reports on posted orders stop payment
 - [x] F.4 Order pages and wording — payment dates and Report a problem replace the confirm buttons
-- [x] F.5 Remove the old confirmations — payment moves after the draft are system only
+- [ ] F.5 Remove the old confirmations
 
 ## Dashboards: brand and creator home
 
@@ -221,7 +276,7 @@ Specs: `docs/v2/tasks/phase-7/task-7.N.md`; the phase decisions are at the top o
 - [ ] 7.2c Mobile and states: creator pages
 - [ ] 7.2d Mobile and states: brand pages
 - [ ] 7.2e Mobile and states: admin lists
-- [ ] 7.2f Mobile and states: order panels and activity log
+- [x] 7.2f Mobile and states: order panels and activity log — order panels, video player and activity log checked at 360px with shared states
 - [x] 7.3a Notifications backend — notifications table, order status and note notifications from transition and messages.send, listMine and mark read
 - [x] 7.3b Approval notifications and decision reminders — sample and profile review notifications, hourly day 3 and day 6 brand reminders
 - [x] 7.3c Notification bell — live unread count, notification panel and links in the dashboard shell
@@ -253,8 +308,8 @@ Specs: `docs/v2/tasks/phase-9/task-9.N.md`; the phase decisions are at the top o
 - [ ] 9.1 Meta app setup and API checks (manual)
 - [ ] 9.2 Social tables, config and token encryption
 - [ ] 9.3 Connection core: auth sessions, connections, Meta client
-- [ ] 9.4 Instagram connect and the creator's Social accounts page
-- [ ] 9.5 Facebook Page connect with Page picker
+- [ ] 9.4 Meta connect backend (Page and Instagram)
+- [ ] 9.5 Social accounts page and Page picker
 - [ ] 9.6 Sync engine and Instagram sync
 - [ ] 9.7 Facebook Page sync
 - [ ] 9.8 Metric calculations and the creator's analytics query
@@ -284,38 +339,35 @@ Specs: `docs/v2/tasks/phase-10/task-10.N.md`; the phase decisions are at the top
 - [x] 10.13 Rank badges — RankBadge on directory, profile and applicant cards; rank card on the creator dashboard
 - [x] 10.14 Suggested creators to invite — listForCampaign by category, rank and engagement with reasons; Top matches with Best match badge and one-tap Invite above applicants
 
-## Creativity 01: creativity first, no followers needed
+## Design v2: app pages
 
-Specs: `docs/v2/tasks/creativity-01.md`; the owner decisions and numbers (2026-12-05) are at the top of that file. Only C.0 has a full spec; C.1 to C.15 are outlines, written as full specs after C.0. Part 1 (C.1 to C.11) needs no Meta work; Part 2 (C.12 to C.15) follows.
+Specs: `docs/v2/tasks/design-v2.md`; the decisions are at the top of that file. Run V.0, then V.1 to V.3 in order. V.4 to V.15 can run in any order after V.3, except V.5 after V.4 and V.7, V.8a, V.8b in that order. One task per session. Afterwards `brand.md` needs a full rewrite to match the adopted brand v2 (needs its own spec).
 
-- [ ] C.0 Docs and rules
-- [ ] C.1 Config and schema
-- [ ] C.2 Social links optional, no follower counts
-- [ ] C.3 Practice brief
-- [ ] C.4 Hook and editing ratings
-- [ ] ~~C.5 Price tiers~~ (replaced by S.2 to S.5 in Services 01; do not build)
-- [ ] C.6 Video first hiring
-- [ ] C.7 Style tags and filters
-- [ ] C.8 "New" boost
-- [ ] C.9 Feed backend
-- [ ] C.10 Feed tab
-- [ ] C.11 Wording
-- [ ] C.12 Campaign deliverable
-- [ ] C.13 Apply with links and an idea
-- [ ] C.14 Slots paid up front, pick deadline
-- [ ] C.15 Report stolen work
+- [x] V.0 Docs for design v2 — brand.md v2 tokens, Live and row rules, held wording; D.2/D.4 marked replaced
+- [x] V.1 Colour tokens and the logo dot — v2 values for the existing tokens, live/field/thread tokens, pink record dot
+- [x] V.2 Live pill, dates and link rows — live tone, formatDate, RowLink, field borders
+- [x] V.3 App shell — sidebar from 768px, five-tab phone bar without More, navy bell badge, Sign out on Profile
+- [ ] V.4 Brand home
+- [ ] V.5 Creator home
+- [ ] V.6 Briefs list
+- [ ] V.7 Campaigns list
+- [ ] V.8a New campaign page
+- [ ] V.8b New campaign form controls
+- [ ] V.9 Find creators
+- [ ] V.10 Brand profile
+- [ ] V.11 Creator orders
+- [ ] V.12 Creator campaigns
+- [ ] V.13 Creator earnings
+- [ ] V.14 Creator samples
+- [ ] V.15 Order tracker
 
-## Services 01: any service, offers from ৳200, contacts hidden until paid
+## Landing v2: the landing page in brand v2
 
-Specs: `docs/v2/tasks/services-01.md`. The owner decisions (2026-12-05) are at the top of that file: price signs instead of prices, offers from ৳200, a 10% fee and a contact lock. Only S.0 has a full spec; S.1 to S.9 are outlines. S.0 runs right after C.0 and before C.1.
+Specs: `docs/v2/tasks/landing-v2.md`; the decisions are at the top of that file. Run after design-v2 V.2. LV.0, then LV.1, then LV.2; LV.3 to LV.5 can run in any order after LV.1. One task per session.
 
-- [ ] S.0 Docs and rules
-- [ ] S.1 Config and validation
-- [ ] S.2 Creator services form
-- [ ] S.3 Hire form with offers
-- [ ] S.4 Decline with counter and re-offer
-- [ ] S.5 Small-order money rules
-- [ ] S.6 Contact lock backend
-- [ ] S.7 Contact lock UI and message filter
-- [ ] S.8 Photo and creative deliveries
-- [ ] S.9 Directory and landing
+- [x] LV.0 Docs for landing v2 — rickshaw tokens, Display row, intro and match rules, tracker scroll exception
+- [x] LV.1 Rickshaw tokens, intro recolour and hero copy — night/pink-light/marigold, marigold and night-outline buttons, pink map, night header
+- [x] LV.2 The intro ends on the match — dhaka and replyB joined by marigold threads, header from the start, scroll skips
+- [x] LV.3 How it works in kantha — navy numbers, pink record dot, one heading size, two-part step 4
+- [x] LV.4 Your money waits for the post — example tracker with scroll-filled dots, no amounts, replaces creator cards
+- [x] LV.5 Dark ending — night sign-up section with marigold and outline buttons, night footer

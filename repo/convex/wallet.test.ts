@@ -1,17 +1,12 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -69,12 +64,12 @@ async function setup() {
         });
       }
     });
-  const as = (userId: Id<"users">) => t.withIdentity({ subject: userId });
+  const as = (userId: Id<"users">) => asUser(t, userId);
 
   return {
     addOrder,
-    creator: as(creatorId),
-    brand: as(brandId),
+    creator: await as(creatorId),
+    brand: await as(brandId),
     withdrawals: () => t.run((ctx) => ctx.db.query("withdrawals").collect()),
   };
 }
@@ -121,7 +116,7 @@ describe("wallet", () => {
     expect(await withdrawals()).toMatchObject([
       {
         amount: 1050,
-        status: "paid",
+        status: "requested",
         payoutMethod: "bkash",
         payoutNumber: "01712345678",
       },
@@ -130,7 +125,7 @@ describe("wallet", () => {
       balance: 0,
       canWithdraw: false,
       toGo: 1000,
-      withdrawals: [{ amount: 1050, status: "paid" }],
+      withdrawals: [{ amount: 1050, status: "requested" }],
     });
   });
 

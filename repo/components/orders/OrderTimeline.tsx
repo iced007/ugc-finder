@@ -6,6 +6,7 @@ import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { Money } from "@/components/ui/Money";
 import { StatusChip } from "@/components/ui/StatusChip";
+import { LoadingState } from "@/components/ui/States";
 import {
   actorLabel,
   SIMULATED_PAYMENT_NOTE,
@@ -32,7 +33,7 @@ export function OrderTimeline({ orderId, status }: Props) {
   const timeline = useQuery(api.orders.getTimeline, { orderId });
 
   if (timeline === undefined) {
-    return <p className="text-ink-soft text-sm">Loading timeline…</p>;
+    return <LoadingState label="Loading timeline…" />;
   }
 
   if (timeline === null) {

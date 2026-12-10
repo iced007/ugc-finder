@@ -15,6 +15,7 @@ import {
   SIMULATED_PAYMENT_NOTE,
   STATUS_LABELS,
   STATUS_TONES,
+  type Tone,
 } from "@/lib/orderStatus";
 
 function TotalCard({
@@ -53,6 +54,17 @@ const NO_PAYOUT_MESSAGE =
   "Add a bKash, Nagad or Rocket number before withdrawing.";
 
 type Payout = { method: PayoutMethod; maskedNumber: string } | null;
+
+type WithdrawalStatus = "requested" | "paid" | "rejected";
+
+const WITHDRAWAL_STATUS: Record<
+  WithdrawalStatus,
+  { label: string; tone: Tone }
+> = {
+  requested: { label: "Requested", tone: "progress" },
+  paid: { label: "Paid", tone: "done" },
+  rejected: { label: "Rejected", tone: "stopped" },
+};
 
 function PayoutCard({
   hasProfile,
@@ -186,9 +198,11 @@ function WalletCard() {
     return null;
   }
 
+  const hasOpen = wallet.withdrawals.some((row) => row.status === "requested");
+
   async function onWithdraw(balance: number) {
     const ok = window.confirm(
-      `Send ৳${balance.toLocaleString("en-US")} to you? This is a test payout; no real money moves.`,
+      `Ask JORA to send ৳${balance.toLocaleString("en-US")} to your payout number?`,
     );
 
     if (!ok) {
@@ -214,13 +228,22 @@ function WalletCard() {
         </h2>
         <Button
           className="mt-3 w-full sm:w-auto"
-          disabled={!wallet.canWithdraw || wallet.payout === null || busy}
+          disabled={
+            hasOpen || !wallet.canWithdraw || wallet.payout === null || busy
+          }
           onClick={() => void onWithdraw(wallet.balance)}
           type="button"
         >
           {busy ? "Withdrawing…" : "Withdraw"}
         </Button>
-        {!wallet.canWithdraw && (
+        {hasOpen && (
+          <p className="text-ink-soft mt-2 text-sm leading-6" role="status">
+            You have a payout on the way. Requested. We send it to your{" "}
+            {wallet.payout ? PAYOUT_LABELS[wallet.payout.method] : "number"}{" "}
+            within {wallet.payoutDueDays} days.
+          </p>
+        )}
+        {!hasOpen && !wallet.canWithdraw && (
           <p className="text-ink-soft mt-2 text-sm leading-6">
             You can withdraw from <Money amount={wallet.minimum} />.{" "}
             <Money amount={wallet.toGo} /> to go.
@@ -239,18 +262,33 @@ function WalletCard() {
         {wallet.withdrawals.length > 0 && (
           <div className="mt-4">
             <h3 className="text-ink text-sm font-semibold">Withdrawals</h3>
-            <ul className="mt-2 space-y-1 text-sm">
+            <ul className="mt-2 space-y-2 text-sm">
               {wallet.withdrawals.map((row) => (
-                <li
-                  className="flex flex-wrap justify-between gap-x-4"
-                  key={row._id}
-                >
-                  <span className="text-ink-soft">
-                    {dateFormat.format(row.createdAt)}
-                  </span>
-                  <span className="text-ink font-semibold">
-                    <Money amount={row.amount} /> sent
-                  </span>
+                <li className="[overflow-wrap:anywhere]" key={row._id}>
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <span className="text-ink-soft">
+                      {dateFormat.format(row.createdAt)}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span className="text-ink font-semibold">
+                        <Money amount={row.amount} />
+                      </span>
+                      <StatusChip tone={WITHDRAWAL_STATUS[row.status].tone}>
+                        {WITHDRAWAL_STATUS[row.status].label}
+                      </StatusChip>
+                    </span>
+                  </div>
+                  {row.reference && (
+                    <p className="text-ink-soft mt-0.5">
+                      Transaction ID{" "}
+                      <span className="text-ink font-semibold">
+                        {row.reference}
+                      </span>
+                    </p>
+                  )}
+                  {row.rejectNote && (
+                    <p className="text-ink-soft mt-0.5">{row.rejectNote}</p>
+                  )}
                 </li>
               ))}
             </ul>

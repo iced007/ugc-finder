@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "convex/react";
 import { useState } from "react";
 
 import { ActivityLog } from "@/components/admin/ActivityLog";
@@ -10,11 +11,13 @@ import {
 import { DisputeList } from "@/components/admin/DisputeList";
 import { LedgerView } from "@/components/admin/LedgerView";
 import { OrderList } from "@/components/admin/OrderList";
+import { PayoutQueue } from "@/components/admin/PayoutQueue";
 import { type Person, PersonSearch } from "@/components/admin/PersonSearch";
 import { RemovalReportList } from "@/components/admin/RemovalReportList";
 import { UserList } from "@/components/admin/UserList";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { Logo } from "@/components/ui/Logo";
+import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
 const ICON_PATHS = {
@@ -29,6 +32,7 @@ const ICON_PATHS = {
   users:
     "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10c0-4 3-6 7-6s7 2 7 6m1-10a3 3 0 0 0 0-6m2 16c0-3-1-4.500-3-5.500",
   ledger: "M3 6h18v12H3zm9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  payouts: "M3 7h15v12H3zM18 11h3v4h-3M7 7V4h11v3",
   disputes: "M5 21V4m0 1h13l-3 4 3 4H5",
   activity: "M3 12h4l3-8 4 16 3-8h4",
 };
@@ -62,6 +66,7 @@ type View =
   | "disputes"
   | "ledger"
   | "orders"
+  | "payouts"
   | "removals"
   | "users";
 
@@ -101,7 +106,10 @@ const SECTIONS: {
   {
     title: "Money",
     menu: "Money",
-    items: [{ id: "ledger", label: "Ledger" }],
+    items: [
+      { id: "ledger", label: "Ledger" },
+      { id: "payouts", label: "Payouts" },
+    ],
   },
 ];
 
@@ -116,6 +124,18 @@ export function AdminDashboard() {
   const [activityOrderId, setActivityOrderId] = useState<Id<"orders">>();
   // The searched brand or creator, kept while one of their orders is open.
   const [person, setPerson] = useState<Person>();
+  // Open withdrawal requests; shown as a count next to "Payouts".
+  const payouts = useQuery(api.payouts.listRequested);
+  const openPayouts = payouts?.length ?? 0;
+
+  function countFor(id: View) {
+    return id === "payouts" && openPayouts > 0 ? (
+      <span className="bg-pending-soft text-pending ml-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums">
+        {openPayouts}
+        <span className="sr-only"> open</span>
+      </span>
+    ) : null;
+  }
 
   const viewLabel =
     SECTIONS.flatMap((section) => section.items).find(
@@ -173,6 +193,7 @@ export function AdminDashboard() {
                   type="button"
                 >
                   {item.label}
+                  {countFor(item.id)}
                 </button>
               ))}
             </details>
@@ -237,7 +258,10 @@ export function AdminDashboard() {
                       type="button"
                     >
                       <Icon className="size-16" name={item.id} />
-                      {item.label}
+                      <span className="flex items-center gap-2">
+                        {item.label}
+                        {countFor(item.id)}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -268,6 +292,8 @@ export function AdminDashboard() {
               <DisputeList />
             ) : view === "ledger" ? (
               <LedgerView />
+            ) : view === "payouts" ? (
+              <PayoutQueue />
             ) : view === "orders" ? (
               <OrderList
                 onShowActivity={(orderId) => show("activity", orderId)}

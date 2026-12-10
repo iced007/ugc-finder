@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
@@ -25,7 +25,7 @@ async function isApprovedCreator(ctx: QueryCtx, userId: Id<"users">) {
 
 /** The signed-in approved creator's ID, or null. */
 async function getApprovedCreatorId(ctx: QueryCtx) {
-  const userId = await getAuthUserId<"users">(ctx);
+  const userId = await getAuthUserId(ctx);
 
   if (userId === null) {
     return null;
@@ -222,7 +222,7 @@ export const withdraw = mutation({
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;

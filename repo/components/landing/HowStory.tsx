@@ -46,8 +46,8 @@ export function HowStory({ heading, steps, closing }: { heading: string; steps: 
     <div className="h-[340vh]" ref={wrapper}>
       <div className="sticky top-0 mx-auto grid h-screen w-full max-w-6xl grid-cols-2 items-center gap-12 px-8 pb-8 xl:gap-20">
         <div>
-          <h2 className="text-5xl font-extrabold">{heading}</h2>
-          <p className="mt-4 text-xl leading-8 font-semibold text-accent-ink">{closing}</p>
+          <h2 className="text-[30px] font-extrabold sm:text-[40px]">{heading}</h2>
+          <p className="mt-4 text-xl leading-8 font-semibold text-ink">{closing}</p>
           <div className="mt-8 flex gap-4">
             <div aria-hidden="true" className="flex w-8 shrink-0 flex-col items-center justify-end py-4">
               <span
@@ -71,13 +71,13 @@ export function HowStory({ heading, steps, closing }: { heading: string; steps: 
                 <li key={step.title}>
                   <button
                     aria-current={index === active ? "step" : undefined}
-                    className={`flex w-full cursor-pointer gap-5 rounded-(--radius-card) px-5 py-4 text-left transition-colors hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-accent-ink ${index === active ? "bg-card hover:bg-card" : ""}`}
+                    className={`flex w-full cursor-pointer gap-5 rounded-(--radius-card) px-5 py-4 text-left transition-colors hover:bg-canvas/60 focus-visible:outline-2 focus-visible:outline-accent-ink ${index === active ? "bg-canvas hover:bg-canvas" : ""}`}
                     onClick={() => goTo(index)}
                     type="button"
                   >
                     <span
                       aria-hidden="true"
-                      className={`w-6 shrink-0 font-display text-3xl leading-none font-extrabold ${index === active ? "text-accent-ink" : "text-ink-soft"}`}
+                      className={`w-6 shrink-0 font-display text-3xl leading-none font-extrabold ${index === active ? "text-primary" : "text-ink-soft"}`}
                     >
                       {index + 1}
                     </span>

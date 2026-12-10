@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { buttonClass } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
+import { LoadingState } from "@/components/ui/States";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
@@ -444,7 +445,7 @@ function DisputeReminder({
   return (
     <dialog
       aria-labelledby="dispute-reminder"
-      className="border-line bg-card text-ink m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius-card) border backdrop:bg-black/50"
+      className="border-line bg-card text-ink dialog-motion m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius-card) border"
       // A tap on the backdrop closes it, like the Escape key.
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
@@ -842,6 +843,10 @@ export function DeliveryPanel({
   const canUpload = isCreator && (status === "in_progress" || isRevision);
   const isReview = status === "draft_submitted" || status === "delivered";
   const latest = versions.at(0);
+
+  if (deliveries === undefined) {
+    return <LoadingState label="Loading video…" />;
+  }
 
   // Only an order in progress has something to show before the first version.
   if (versions.length === 0 && status !== "in_progress") {

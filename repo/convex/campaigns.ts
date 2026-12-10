@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
@@ -22,7 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const platform = v.union(v.literal("instagram"), v.literal("facebook"));
 
 async function getBrandId(ctx: QueryCtx) {
-  const userId = await getAuthUserId<"users">(ctx);
+  const userId = await getAuthUserId(ctx);
 
   if (userId === null) {
     return null;

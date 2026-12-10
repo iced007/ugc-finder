@@ -3,25 +3,35 @@
 @theme inline {
   --font-display: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
   --font-sans: var(--font-inter), var(--font-hind), system-ui, sans-serif;
+  --font-hero: var(--font-octopia), var(--font-hind), Georgia, serif;
 }
 
 /* JORA tokens: values and roles in docs/v2/brand.md. `static` keeps every
    token available as a CSS variable, used in a class or not. */
 @theme static {
-  --color-canvas: #f5f1e9;
-  --color-sand: #ede6d9;
+  --color-canvas: #faf8f5;
+  --color-sand: #f3efea;
   --color-paper: #ffffff;
   --color-card: #ffffff;
-  --color-ink: #252925;
-  --color-ink-soft: #5e625a;
-  --color-muted: #777b73;
-  --color-line: #e3ddd1;
-  --color-primary: #263c32;
-  --color-primary-soft: #e3eae5;
-  --color-accent: #d47752;
-  --color-accent-ink: #a4502f;
-  --color-accent-soft: #f8e3d9;
+  --color-ink: #1b1a33;
+  --color-ink-soft: #5b5870;
+  --color-muted: #7a778c;
+  --color-line: #e7e2dc;
+  --color-primary: #24366b;
+  --color-primary-soft: #e6eaf4;
+  --color-accent: #24366b;
+  --color-accent-ink: #24366b;
+  --color-accent-soft: #e6eaf4;
   --color-highlight: #f0c879;
+  --color-live: #c2185b;
+  --color-live-soft: #f8e1ea;
+  --color-field: #7a778c;
+  --color-thread: #b3261e;
+
+  /* Rickshaw: landing hero, final sign-up section and footer only. */
+  --color-night: #1b1a33;
+  --color-pink-light: #f48fb1;
+  --color-marigold: #f2b705;
 
   /* Status tones: neutral, progress, done, attention, stopped. */
   --color-neutral-soft: #ece7dd;
@@ -37,7 +47,17 @@
   --radius-control: 10px;
   --radius-card: 16px;
   --shadow-card:
-    0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12);
+    0 1px 2px rgb(27 26 51 / 0.05), 0 8px 24px -12px rgb(27 26 51 / 0.12);
+  --shadow-lift: 0 6px 16px -8px rgb(27 26 51 / 0.35);
+  --shadow-raise:
+    0 1px 2px rgb(27 26 51 / 0.05), 0 14px 28px -14px rgb(27 26 51 / 0.28);
+
+  /* Motion: rules in docs/v2/brand.md (Shape, spacing and depth). */
+  --ease-soft: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-quick: cubic-bezier(0.33, 1, 0.68, 1);
+  --duration-quick: 130ms;
+  --duration-base: 200ms;
+  --duration-glide: 380ms;
 }
 
 @layer base {
@@ -68,8 +88,194 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent-ink);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+    animation: focus-grow 120ms var(--ease-soft);
+  }
+}
+
+/* Panels and dialogs fade in from the control that opened them (motion-01.md
+   M.3). The reduced-motion rule below cuts these to an instant change. */
+@utility pop-down {
+  transform-origin: top right;
+  transition-property: opacity, translate, scale;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-soft);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.98;
+  }
+}
+
+@utility pop-up {
+  transform-origin: bottom right;
+  transition-property: opacity, translate, scale;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-soft);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+  }
+}
+
+/* Native <dialog>: opens slow and soft, closes with a quick fade. */
+@utility dialog-motion {
+  opacity: 0;
+  translate: 0 6px;
+  scale: 0.98;
+  transition-property: opacity, translate, scale, display, overlay;
+  transition-behavior: allow-discrete;
+  transition-duration: var(--duration-quick);
+  transition-timing-function: var(--ease-quick);
+
+  &[open] {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-soft);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.96;
+    }
+  }
+
+  &::backdrop {
+    background-color: rgb(0 0 0 / 0);
+    transition-property: background-color, display, overlay;
+    transition-behavior: allow-discrete;
+    transition-duration: var(--duration-quick);
+    transition-timing-function: var(--ease-quick);
+  }
+
+  &[open]::backdrop {
+    background-color: rgb(0 0 0 / 0.5);
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-soft);
+
+    @starting-style {
+      background-color: rgb(0 0 0 / 0);
+    }
+  }
+}
+
+/* Dashboard lists: items fade in and rise 4px once, 40ms apart, from the sixth
+   on together (motion-01.md M.4). Items already showing never replay it. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@utility rise-list {
+  & > * {
+    animation: rise-in 240ms var(--ease-soft) both;
+  }
+
+  & > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  & > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  & > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+
+  & > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+
+  & > :nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+}
+
+/* Success feedback (motion-01.md M.5): a message with a tick that draws
+   itself, a short "Saved" layer on the button, and a glow on a row that just
+   changed. Under reduced motion each ends at once: no layer, no glow, the tick
+   already drawn. */
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    translate: 0 2px;
+  }
+}
+
+@keyframes tick-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes tick-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes saved-flash {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes success-glow {
+  0%,
+  25% {
+    background-color: var(--color-success-soft);
+    border-color: color-mix(
+      in srgb,
+      var(--color-success) 30%,
+      var(--color-line)
+    );
+  }
+  100% {
+    background-color: var(--color-card);
+    border-color: var(--color-line);
+  }
+}
+
+@utility flash-success {
+  animation: success-glow 1200ms ease-out;
+}
+
+/* The Live pill's record dot sends out a ring (brand.md, Colour). */
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-live) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* The keyboard focus ring grows out from the element. A keyframe rather than a
+   transition, so it never replaces an element's own transition list. */
+@keyframes focus-grow {
+  from {
+    outline-color: transparent;
+    outline-offset: 0;
   }
 }
 

@@ -1,9 +1,9 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { WITHDRAW_MIN_TAKA } from "./lib/config";
+import { PAYOUT_DUE_DAYS, WITHDRAW_MIN_TAKA } from "./lib/config";
 import { normalizeBdPhone } from "./lib/couriers";
 import { ledgerTotals } from "./lib/ledger";
 import { requireRole } from "./lib/roles";
@@ -24,7 +24,8 @@ function profileOf(ctx: QueryCtx, userId: Id<"users">) {
 }
 
 // Everything released to the creator, over all their orders, minus what they
-// have withdrawn. Fees and refunds never count. See tech-stack.md section 7,
+// have withdrawn or asked to withdraw. A rejected request gives its amount
+// back. Fees and refunds never count. See tech-stack.md section 7,
 // "Wallet".
 async function walletBalance(ctx: QueryCtx, creatorId: Id<"users">) {
   const orders = await ctx.db
@@ -39,7 +40,10 @@ async function walletBalance(ctx: QueryCtx, creatorId: Id<"users">) {
     .query("withdrawals")
     .withIndex("by_creator", (q) => q.eq("creatorId", creatorId))
     .collect();
-  const withdrawn = withdrawals.reduce((sum, row) => sum + row.amount, 0);
+  const withdrawn = withdrawals.reduce(
+    (sum, row) => (row.status === "rejected" ? sum : sum + row.amount),
+    0,
+  );
 
   return released - withdrawn;
 }
@@ -52,7 +56,7 @@ async function walletBalance(ctx: QueryCtx, creatorId: Id<"users">) {
 export const getMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;
@@ -75,6 +79,7 @@ export const getMine = query({
     return {
       balance,
       minimum: WITHDRAW_MIN_TAKA,
+      payoutDueDays: PAYOUT_DUE_DAYS,
       canWithdraw: balance >= WITHDRAW_MIN_TAKA,
       toGo: Math.max(0, WITHDRAW_MIN_TAKA - balance),
       hasProfile: profile !== null,
@@ -85,12 +90,16 @@ export const getMine = query({
               maskedNumber: maskNumber(profile.payoutNumber),
             }
           : null,
-      withdrawals: withdrawals.map(({ _id, amount, status, createdAt }) => ({
-        _id,
-        amount,
-        status,
-        createdAt,
-      })),
+      withdrawals: withdrawals.map(
+        ({ _id, amount, status, createdAt, reference, rejectNote }) => ({
+          _id,
+          amount,
+          status,
+          createdAt,
+          reference: status === "paid" ? reference : undefined,
+          rejectNote: status === "rejected" ? rejectNote : undefined,
+        }),
+      ),
     };
   },
 });
@@ -122,12 +131,27 @@ export const setPayout = mutation({
   },
 });
 
-/** Withdraws the creator's whole balance (simulated; no real money moves). */
+/**
+ * Asks to withdraw the creator's whole balance. An admin pays it by hand and
+ * marks it paid or rejected (W.1); only one request may be open at a time.
+ */
 export const withdraw = mutation({
   args: {},
   returns: v.number(),
   handler: async (ctx) => {
     const user = await requireRole(ctx, ["creator"]);
+    const open = await ctx.db
+      .query("withdrawals")
+      .withIndex("by_creator", (q) => q.eq("creatorId", user._id))
+      .filter((q) => q.eq(q.field("status"), "requested"))
+      .first();
+
+    if (open !== null) {
+      throw new ConvexError(
+        "You already have a withdrawal waiting to be paid.",
+      );
+    }
+
     const balance = await walletBalance(ctx, user._id);
 
     if (balance < WITHDRAW_MIN_TAKA) {
@@ -147,7 +171,7 @@ export const withdraw = mutation({
     await ctx.db.insert("withdrawals", {
       creatorId: user._id,
       amount: balance,
-      status: "paid",
+      status: "requested",
       createdAt: Date.now(),
       payoutMethod: profile.payoutMethod,
       payoutNumber: profile.payoutNumber,

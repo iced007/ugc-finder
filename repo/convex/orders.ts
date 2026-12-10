@@ -1,4 +1,4 @@
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getAuthUserId } from "./lib/auth";
 import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -10,6 +10,7 @@ import { ACCEPT_WINDOW_HOURS } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
 import { deliveryDeadlineFrom, platformFeeFor } from "./lib/orderRules";
 import { requireRole } from "./lib/roles";
+import { sslcommerzConfigured } from "./lib/sslcommerz";
 import { isOpenStatus, transition } from "./orderMachine";
 import schema from "./schema";
 
@@ -68,7 +69,7 @@ export const create = mutation({
 export const listForBrief = query({
   args: { briefId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const briefId = ctx.db.normalizeId("briefs", args.briefId);
 
     if (userId === null || briefId === null) {
@@ -122,7 +123,7 @@ export const listForBrief = query({
 export const listForCreator = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
 
     if (userId === null) {
       return null;
@@ -187,7 +188,7 @@ export const listForCreator = query({
 export const getMine = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {
@@ -258,7 +259,7 @@ export const getMine = query({
 export const getTimeline = query({
   args: { orderId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId<"users">(ctx);
+    const userId = await getAuthUserId(ctx);
     const orderId = ctx.db.normalizeId("orders", args.orderId);
 
     if (userId === null || orderId === null) {
@@ -303,22 +304,41 @@ async function requireBrandOrder(ctx: MutationCtx, orderId: Id<"orders">) {
   return order;
 }
 
-/** Simulated checkout: holds the full price and starts the accept window. */
+/**
+ * Simulated checkout: holds the full price and starts the accept window.
+ * Refused when SSLCommerz is set up, so a deployment with keys cannot skip it.
+ */
 export const pay = mutation({
   args: { orderId: v.id("orders") },
   handler: async (ctx, { orderId }) => {
     await requireBrandOrder(ctx, orderId);
-    const acceptDeadline = Date.now() + ACCEPT_WINDOW_HOURS * 60 * 60 * 1000;
-    await transition(ctx, orderId, "paid_in_escrow", "brand", {
-      acceptDeadline,
-    });
-    await ctx.scheduler.runAt(
-      acceptDeadline,
-      internal.orderTimers.expireAcceptWindow,
-      { orderId },
-    );
+    if (sslcommerzConfigured()) {
+      throw new ConvexError("Use checkout");
+    }
+    await holdOrder(ctx, orderId, "brand");
   },
 });
+
+/**
+ * Moves an `awaiting_payment` order to `paid_in_escrow` (the machine writes the
+ * `hold`), sets `acceptDeadline` and schedules the accept-window timer. Callers
+ * check who may pay: the brand (simulated `pay`) or `system` (SSLCommerz, P.2).
+ */
+export async function holdOrder(
+  ctx: MutationCtx,
+  orderId: Id<"orders">,
+  actor: "brand" | "system",
+) {
+  const acceptDeadline = Date.now() + ACCEPT_WINDOW_HOURS * 60 * 60 * 1000;
+  await transition(ctx, orderId, "paid_in_escrow", actor, {
+    acceptDeadline,
+  });
+  await ctx.scheduler.runAt(
+    acceptDeadline,
+    internal.orderTimers.expireAcceptWindow,
+    { orderId },
+  );
+}
 
 /** Cancels an order before payment. */
 export const cancel = mutation({

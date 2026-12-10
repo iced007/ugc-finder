@@ -42,6 +42,8 @@ Decisions (2026-12-03):
 
 ## D.2 Dashboard shell: side menu and phone bar
 
+> Replaced: design-v2 V.3 (`docs/v2/tasks/design-v2.md`) replaces this shell.
+
 **Goal:** dashboards have a side menu from 1024px and a bottom bar on phones, with Campaigns in both roles' menus.
 
 **Reads:** brand.md "Colour", "Typography" and "Shape, spacing and depth"; components/dashboard/DashboardShell.tsx, components/dashboard/NotificationBell.tsx; boards `Home-Desktop` and `Home-Phone`
@@ -104,6 +106,8 @@ Decisions (2026-12-03):
 **Out of scope:** campaign applicants, a brand orders list page, charts.
 
 ## D.4 Creator home with campaigns
+
+> Replaced: design-v2 V.5 (`docs/v2/tasks/design-v2.md`) replaces this page.
 
 **Goal:** the creator home shows orders and campaign offers that need the creator, earnings and a few open campaigns.
 

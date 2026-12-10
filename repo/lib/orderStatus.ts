@@ -15,7 +15,7 @@ export const STATUS_LABELS: Record<Doc<"orders">["status"], string> = {
   revision_requested: "Changes requested",
   draft_approved: "Draft approved",
   posted: "Posted, payment scheduled",
-  live_period: "Post is live",
+  live_period: "Live",
   completed: "Completed",
   delivered: "Video delivered",
   approved: "Video approved",
@@ -29,7 +29,7 @@ export const STATUS_LABELS: Record<Doc<"orders">["status"], string> = {
 };
 
 /** Status chip tones from docs/v2/tasks/brand-jora.md, "Status tones". */
-export type Tone = "neutral" | "progress" | "done" | "attention" | "stopped";
+export type Tone = "neutral" | "progress" | "done" | "attention" | "stopped" | "live";
 
 export const STATUS_TONES: Record<Doc<"orders">["status"], Tone> = {
   draft: "neutral",
@@ -43,7 +43,7 @@ export const STATUS_TONES: Record<Doc<"orders">["status"], Tone> = {
   revision_requested: "attention",
   draft_approved: "progress",
   posted: "progress",
-  live_period: "done",
+  live_period: "live",
   completed: "done",
   delivered: "progress",
   approved: "done",

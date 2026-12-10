@@ -1,19 +1,14 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { engagementReason } from "./campaignSuggestions";
 import { rankFor } from "./lib/ranks";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -85,7 +80,7 @@ async function setup() {
       });
       return userId;
     });
-  const brand = t.withIdentity({ subject: brandId });
+  const brand = await asUser(t, brandId);
   const list = () =>
     brand.query(api.campaignSuggestions.listForCampaign, { campaignId });
   const names = async () =>
@@ -153,8 +148,8 @@ describe("listForCampaign", () => {
 
   test("another brand and a creator get null", async () => {
     const { t, addUser, addCreator, campaignId } = await setup();
-    const otherBrand = t.withIdentity({ subject: await addUser("brand") });
-    const creator = t.withIdentity({ subject: await addCreator("Rima") });
+    const otherBrand = await asUser(t, await addUser("brand"));
+    const creator = await asUser(t, await addCreator("Rima"));
 
     for (const caller of [otherBrand, creator, t]) {
       expect(

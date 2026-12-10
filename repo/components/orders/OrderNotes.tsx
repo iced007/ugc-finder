@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { buttonClass } from "@/components/ui/Button";
+import { LoadingState } from "@/components/ui/States";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ORDER_TEXT_MAX_CHARS } from "@/convex/lib/config";
@@ -209,7 +210,10 @@ export function OrderNotes({
   const data = useQuery(api.messages.listForOrder, { orderId });
   const timeline = useQuery(api.orders.getTimeline, { orderId });
 
-  if (!data) {
+  if (data === undefined) {
+    return <LoadingState label="Loading chat…" />;
+  }
+  if (data === null) {
     return null;
   }
 

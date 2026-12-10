@@ -1,9 +1,7 @@
 "use client";
 
-import { useSignInWithGoogle } from "@convex-dev/auth/methods/google/react";
+import { useSignIn } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
-
-import { api } from "@/convex/_generated/api";
 
 function GoogleMark() {
   return (
@@ -28,45 +26,69 @@ function GoogleMark() {
   );
 }
 
-export function GoogleButton() {
-  const { signIn } = useSignInWithGoogle(api.auth);
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+function FacebookMark() {
+  return (
+    <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24">
+      <path
+        d="M24 12a12 12 0 1 0-13.9 11.85v-8.38H7.08V12h3.02V9.36c0-2.98 1.78-4.63 4.5-4.63 1.3 0 2.67.23 2.67.23v2.93h-1.5c-1.49 0-1.95.92-1.95 1.87V12h3.32l-.53 3.47h-2.79v8.38A12 12 0 0 0 24 12Z"
+        fill="#1877F2"
+      />
+    </svg>
+  );
+}
 
-  // Going back from Google can restore this page with the button still disabled.
+const PROVIDERS = [
+  { name: "Google", strategy: "oauth_google", Mark: GoogleMark },
+  { name: "Facebook", strategy: "oauth_facebook", Mark: FacebookMark },
+] as const;
+
+/** The Google and Facebook buttons. Clerk signs in or signs up. */
+export function GoogleButton() {
+  const { signIn } = useSignIn();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  // Going back from the provider can restore this page with buttons disabled.
   useEffect(() => {
     const reset = () => setPending(false);
     window.addEventListener("pageshow", reset);
     return () => window.removeEventListener("pageshow", reset);
   }, []);
 
-  async function start() {
-    setFailed(false);
+  async function start(provider: (typeof PROVIDERS)[number]) {
+    setFailed(null);
     setPending(true);
-    const result = await signIn({
-      redirectTo: `${window.location.origin}/signin`,
+    const { error } = await signIn.sso({
+      strategy: provider.strategy,
+      redirectCallbackUrl: "/sso-callback",
+      redirectUrl: "/dashboard",
     });
 
-    if (result.status !== "redirect") {
-      setFailed(true);
+    if (error) {
+      setFailed(provider.name);
       setPending(false);
     }
   }
 
   return (
     <div>
-      <button
-        className="flex min-h-11 w-full items-center justify-center gap-3 rounded-full border border-line bg-paper px-5 py-3 text-sm font-semibold text-ink transition-colors hover:border-accent disabled:cursor-not-allowed disabled:bg-line/40"
-        disabled={pending}
-        onClick={() => void start()}
-        type="button"
-      >
-        <GoogleMark />
-        Continue with Google
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        {PROVIDERS.map((provider) => (
+          <button
+            aria-label={`Continue with ${provider.name}`}
+            className="border-line bg-paper text-ink hover:border-accent disabled:bg-line/40 flex min-h-11 items-center justify-center rounded-full border transition-colors disabled:cursor-not-allowed"
+            disabled={pending}
+            key={provider.strategy}
+            onClick={() => void start(provider)}
+            type="button"
+          >
+            <provider.Mark />
+          </button>
+        ))}
+      </div>
       {failed ? (
-        <p className="mt-2 text-sm font-medium text-danger" role="alert">
-          Google sign-in didn&apos;t work. Try again.
+        <p className="text-danger mt-2 text-sm font-medium" role="alert">
+          {failed} sign-in didn&apos;t work. Try again.
         </p>
       ) : null}
     </div>

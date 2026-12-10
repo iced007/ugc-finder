@@ -40,3 +40,6 @@ export const pendingSignUpSchema = z.object({
 });
 
 export type PendingSignUp = z.infer<typeof pendingSignUpSchema>;
+
+/** An emailed or authenticator code. Clerk checks the value itself. */
+export const codeSchema = z.string().trim().min(1, "Enter the code.");

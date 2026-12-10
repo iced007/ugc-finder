@@ -8,6 +8,7 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { ADMIN_PAGE_SIZE } from "@/convex/lib/config";
 import { StatusChip } from "@/components/ui/StatusChip";
+import { EmptyState, LoadingState } from "@/components/ui/States";
 import { actorLabel, STATUS_LABELS, STATUS_TONES } from "@/lib/orderStatus";
 
 type Actor = Doc<"orderEvents">["actor"];
@@ -109,11 +110,9 @@ export function ActivityLog({
       </div>
 
       {loading ? (
-        <p className="text-ink-soft text-sm">Loading activity…</p>
+        <LoadingState label="Loading activity…" />
       ) : entries.length === 0 ? (
-        <p className="bg-card text-ink-soft rounded-(--radius-card) p-4 text-sm">
-          No activity
-        </p>
+<EmptyState title="No activity" />
       ) : (
         <ul className="space-y-2">
           {entries.map((entry) =>

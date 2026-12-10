@@ -1,17 +1,11 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api } from "./_generated/api";
 import schema from "./schema";
+import { asUser as signedInAs } from "./test/identity";
 
-// Convex Auth runs as a component that convex-test does not load, so the user
-// lookup is mocked: the identity's subject (set by withIdentity) is the user ID.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -20,7 +14,7 @@ async function setup(role: "brand" | "creator" = "brand") {
   const userId = await t.run((ctx) =>
     ctx.db.insert("users", { role, email: "owner@example.com" }),
   );
-  const asUser = t.withIdentity({ subject: userId });
+  const asUser = await signedInAs(t, userId);
   const getProfile = () =>
     t.run((ctx) =>
       ctx.db

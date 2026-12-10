@@ -1,19 +1,14 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { transition } from "./orderMachine";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 import { publicTrackRecord } from "./lib/trackRecord";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -111,8 +106,8 @@ async function setup() {
     record,
     backfill,
     move,
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
   };
 }
 
@@ -231,7 +226,7 @@ describe("ratings", () => {
     const { t, addUser, addOrder, brand, creator } = await setup();
     const done = await addOrder("completed", DELIVERED);
     const open = await addOrder("live_period", DELIVERED);
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
 
     for (const stars of [0, 6, 4.5]) {
       await expect(
@@ -281,7 +276,7 @@ describe("ratings", () => {
     const { t, addUser, addOrder, brand, creator } = await setup();
     const done = await addOrder("completed", DELIVERED);
     const open = await addOrder("live_period", DELIVERED);
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
 
     expect(
       await brand.query(api.ratings.getForOrder, { orderId: done }),

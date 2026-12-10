@@ -1,17 +1,12 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -59,7 +54,7 @@ async function setup() {
         createdAt: Date.now(),
       }),
     );
-    return { as: t.withIdentity({ subject: brandId }), campaignId };
+    return { as: await asUser(t, brandId), campaignId };
   };
 
   const addCreator = async () => {
@@ -78,7 +73,7 @@ async function setup() {
         preferredPayModel: "fixed_bonus",
       }),
     );
-    return { userId, profileId, as: t.withIdentity({ subject: userId }) };
+    return { userId, profileId, as: await asUser(t, userId) };
   };
 
   return { t, addBrand, addCreator };

@@ -8,13 +8,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { addEntry, type LedgerType } from "./lib/ledger";
 import { type OrderActor, type OrderStatus, transition } from "./orderMachine";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -99,9 +94,9 @@ async function setup() {
     move,
     brandId,
     creatorId,
-    admin: t.withIdentity({ subject: adminId }),
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    admin: await asUser(t, adminId),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
   };
 }
 

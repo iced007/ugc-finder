@@ -5,13 +5,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 // R2 is never called in tests: HEAD reports whatever size the test sets.
 const r2 = vi.hoisted(() => ({
@@ -45,9 +40,9 @@ async function setup(approved = false) {
       approvedByAdmin: approved,
     }),
   );
-  const as = (userId: Id<"users">) => t.withIdentity({ subject: userId });
+  const as = (userId: Id<"users">) => asUser(t, userId);
 
-  return { t, addUser, as, profileId, creator: as(creatorId) };
+  return { t, addUser, as, profileId, creator: await as(creatorId) };
 }
 
 beforeEach(() => {
@@ -88,7 +83,7 @@ describe("creatorPhoto", () => {
 
   test("a brand cannot upload a photo", async () => {
     const { addUser, as } = await setup();
-    const brand = as(await addUser("brand"));
+    const brand = await as(await addUser("brand"));
 
     await expect(
       brand.action(api.creatorPhoto.createUpload, image),
@@ -103,13 +98,13 @@ describe("creatorPhoto", () => {
 
     expect(await t.action(api.creatorPhoto.getUrls, args)).toEqual([]);
     expect(
-      await as(await addUser("brand")).action(api.creatorPhoto.getUrls, args),
+      await (await as(await addUser("brand"))).action(api.creatorPhoto.getUrls, args),
     ).toEqual([]);
     expect(await creator.action(api.creatorPhoto.getUrls, args)).toEqual([
       { profileId, url: expect.stringContaining(key) },
     ]);
     expect(
-      await as(await addUser("admin")).action(api.creatorPhoto.getUrls, args),
+      await (await as(await addUser("admin"))).action(api.creatorPhoto.getUrls, args),
     ).toHaveLength(1);
 
     await t.run((ctx) => ctx.db.patch(profileId, { approvedByAdmin: true }));

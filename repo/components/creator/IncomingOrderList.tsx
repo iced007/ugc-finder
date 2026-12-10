@@ -175,7 +175,7 @@ export function IncomingOrderList() {
   }
 
   return (
-    <ul className="mt-6 grid items-start gap-4 sm:grid-cols-2">
+    <ul className="rise-list mt-6 grid items-start gap-4 sm:grid-cols-2">
       {orders.map((order) => (
         <OrderCard key={order._id} order={order} />
       ))}

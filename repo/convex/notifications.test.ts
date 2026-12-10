@@ -7,13 +7,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { AUTO_APPROVE_DAYS, AUTO_APPROVE_REMINDER_DAYS } from "./lib/config";
 import { transition } from "./orderMachine";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -64,8 +59,8 @@ async function setup(status: Doc<"orders">["status"]) {
     brandId,
     creatorId,
     rowsFor,
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
   };
 }
 
@@ -273,7 +268,7 @@ describe("review notifications", () => {
     const adminId = await base.t.run((ctx) =>
       ctx.db.insert("users", { role: "admin" }),
     );
-    return { ...base, admin: base.t.withIdentity({ subject: adminId }) };
+    return { ...base, admin: await asUser(base.t, adminId) };
   }
 
   test("approving a creator twice notifies once", async () => {

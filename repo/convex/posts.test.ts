@@ -8,13 +8,8 @@ import { PROOF_MAX_BYTES } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
 import { confirmPost } from "./posts";
 import schema from "./schema";
+import { asUser } from "./test/identity";
 
-// Convex Auth is a component convex-test does not load; see creatorProfiles.test.ts.
-vi.mock("@convex-dev/auth/server", () => ({
-  getAuthUserId: async (ctx: {
-    auth: { getUserIdentity: () => Promise<{ subject: string } | null> };
-  }) => (await ctx.auth.getUserIdentity())?.subject ?? null,
-}));
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -81,8 +76,8 @@ async function setup() {
     addUser,
     addOrder,
     orderId,
-    brand: t.withIdentity({ subject: brandId }),
-    creator: t.withIdentity({ subject: creatorId }),
+    brand: await asUser(t, brandId),
+    creator: await asUser(t, creatorId),
     post: {
       orderId,
       platform: "facebook",
@@ -131,7 +126,7 @@ describe("insertPost", () => {
 
   test("rejects other callers, platforms, links, keys and statuses", async () => {
     const { t, addUser, addOrder, brand, creator, post, posts } = await setup();
-    const other = t.withIdentity({ subject: await addUser("creator") });
+    const other = await asUser(t, await addUser("creator"));
     const unapproved = await addOrder("draft_submitted");
     const insert = internal.posts.insertPost;
     const [key] = post.proofKeys;
@@ -210,16 +205,18 @@ describe("insertPost", () => {
 });
 
 describe("confirm", () => {
-  test("the system's confirmation releases the upfront share", async () => {
-    const { t, creator, post, posts, order } = await setup();
+  test("the brand's confirmation releases the upfront share", async () => {
+    const { t, brand, creator, orderId, post, posts, order } = await setup();
     await creator.mutation(internal.posts.insertPost, post);
 
-    const posted = (await order())!;
-    await t.run((ctx) => confirmPost(ctx, posted, "system"));
+    await expect(
+      creator.mutation(api.posts.confirm, { orderId }),
+    ).rejects.toThrow("You do not have permission to do that.");
+    await brand.mutation(api.posts.confirm, { orderId });
 
     const [saved] = await posts();
     expect(saved.liveUntil).toBe(saved.postedAt + 14 * DAY);
-    expect(saved.brandConfirmedAt).toBeUndefined();
+    expect(saved.brandConfirmedAt).toEqual(expect.any(Number));
     expect((await order())?.status).toBe("live_period");
     const entries = await t.run((ctx) =>
       ctx.db.query("ledgerEntries").collect(),
@@ -229,17 +226,32 @@ describe("confirm", () => {
       ["release", 399],
       ["fee", 100],
     ]);
+    await expect(
+      brand.mutation(api.posts.confirm, { orderId }),
+    ).rejects.toThrow("This post is not waiting for your confirmation.");
   });
 
-  test("a brand cannot confirm a post", async () => {
-    const { t, creator, post, order } = await setup();
+  test("another brand cannot confirm", async () => {
+    const { t, addUser, creator, orderId, post, order } = await setup();
+    const other = await asUser(t, await addUser("brand"));
+    await creator.mutation(internal.posts.insertPost, post);
+
+    await expect(
+      other.mutation(api.posts.confirm, { orderId }),
+    ).rejects.toThrow("Order not found.");
+    expect((await order())?.status).toBe("posted");
+  });
+
+  test("an automatic confirmation records no brand confirmation", async () => {
+    const { t, creator, post, posts, order } = await setup();
     await creator.mutation(internal.posts.insertPost, post);
 
     const posted = (await order())!;
-    await expect(
-      t.run((ctx) => confirmPost(ctx, posted, "brand")),
-    ).rejects.toThrow();
-    expect((await order())?.status).toBe("posted");
+    await t.run((ctx) => confirmPost(ctx, posted, "system"));
+
+    const [saved] = await posts();
+    expect(saved.liveUntil).toBe(saved.postedAt + 14 * DAY);
+    expect(saved.brandConfirmedAt).toBeUndefined();
   });
 });
 
@@ -280,8 +292,8 @@ describe("getForOrder", () => {
     });
     expect(JSON.stringify(forBrand)).not.toContain("proof/");
 
-    const otherBrand = t.withIdentity({ subject: await addUser("brand") });
-    const otherCreator = t.withIdentity({ subject: await addUser("creator") });
+    const otherBrand = await asUser(t, await addUser("brand"));
+    const otherCreator = await asUser(t, await addUser("creator"));
     for (const caller of [t, otherBrand, otherCreator]) {
       expect(await caller.query(query, { orderId })).toBeNull();
     }
@@ -293,10 +305,9 @@ describe("live period", () => {
   // A confirmed post, with the clock still inside its live period.
   async function setupLive() {
     const base = await setup();
-    const { t, creator, orderId, post, posts, order } = base;
+    const { t, brand, creator, orderId, post, posts } = base;
     await creator.mutation(internal.posts.insertPost, post);
-    const posted = (await order())!;
-    await t.run((ctx) => confirmPost(ctx, posted, "system"));
+    await brand.mutation(api.posts.confirm, { orderId });
     const liveUntil = (await posts())[0].liveUntil!;
 
     return {
@@ -348,15 +359,20 @@ describe("live period", () => {
     );
   });
 
-  test("completion at liveUntil releases the rest without insights", async () => {
+  test("completion needs insights and releases the rest", async () => {
     const live = await setupLive();
-    const { t, orderId, posts, order } = live;
-
-    await t.mutation(internal.orderTimers.autoComplete, { orderId });
-    expect((await order())?.status).toBe("live_period");
-
+    const { brand, creator, orderId, insights, posts, order } = live;
+    const complete = () => brand.mutation(api.posts.complete, { orderId });
     live.endLivePeriod();
-    await t.mutation(internal.orderTimers.autoComplete, { orderId });
+
+    await expect(complete()).rejects.toThrow(
+      "The creator hasn't sent the insights yet.",
+    );
+    await creator.mutation(internal.posts.saveInsights, insights);
+    await expect(
+      creator.mutation(api.posts.complete, { orderId }),
+    ).rejects.toThrow("You do not have permission to do that.");
+    await complete();
 
     expect(await live.lastEntries()).toEqual([
       ["release", 400],
@@ -410,6 +426,9 @@ describe("live period", () => {
 
     expect((await live.posts())[0].insightsKeys).toEqual(insights.keys);
     expect((await order())?.autoApproveAt).toBeUndefined();
+    await expect(
+      brand.mutation(api.posts.complete, { orderId }),
+    ).rejects.toThrow("A removal report is waiting for an admin.");
     // Even with a due time, the timer leaves it alone.
     await t.run((ctx) =>
       ctx.db.patch("orders", orderId, { autoApproveAt: Date.now() }),
@@ -435,7 +454,7 @@ describe("live period", () => {
     const live = await setupLive();
     const { t, addUser, brand, creator, orderId, insights, removal } = live;
     const { saveInsights, saveRemoval, allowProofUpload } = internal.posts;
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const image = { orderId, contentType: "image/png", sizeBytes: 10 };
     const denied = "You do not have permission to do that.";
 
@@ -468,7 +487,7 @@ describe("live period", () => {
   // Only refusals: signing a URL needs R2 credentials.
   test("getProofUrl refuses outsiders and missing screenshots", async () => {
     const { t, addUser, brand, orderId } = await setupLive();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
     const refused = "This screenshot is not available.";
     const get = api.posts.getProofUrl;
     const first = { orderId, kind: "proof" as const, index: 0 };
@@ -496,10 +515,9 @@ describe("removal decisions", () => {
   // A confirmed post at price 999 with a removal report waiting.
   async function setupReported() {
     const base = await setup();
-    const { t, brand, creator, orderId, post, posts, order } = base;
+    const { t, brand, creator, orderId, post, posts } = base;
     await creator.mutation(internal.posts.insertPost, post);
-    const posted = (await order())!;
-    await t.run((ctx) => confirmPost(ctx, posted, "system"));
+    await brand.mutation(api.posts.confirm, { orderId });
     await brand.mutation(internal.posts.saveRemoval, {
       orderId,
       keys: [`orders/${orderId}/removal/a.png`],
@@ -510,7 +528,7 @@ describe("removal decisions", () => {
 
     return {
       ...base,
-      admin: t.withIdentity({ subject: adminId }),
+      admin: await asUser(t, adminId),
       liveUntil: (await posts())[0].liveUntil!,
       money: () => t.run((ctx) => ledgerTotals(ctx, orderId)),
     };
@@ -655,7 +673,7 @@ describe("reports on posted orders", () => {
 
     return {
       ...base,
-      admin: t.withIdentity({ subject: adminId }),
+      admin: await asUser(t, adminId),
       removal: {
         orderId: base.orderId,
         keys: [`orders/${base.orderId}/removal/a.png`],
@@ -670,6 +688,9 @@ describe("reports on posted orders", () => {
 
     await brand.mutation(internal.posts.saveRemoval, removal);
     expect((await order())?.autoApproveAt).toBeUndefined();
+    await expect(
+      brand.mutation(api.posts.confirm, { orderId }),
+    ).rejects.toThrow("A report is waiting for an admin.");
 
     // Even a due timer pays nothing while the report waits.
     await t.run((ctx) =>
@@ -734,7 +755,7 @@ describe("reports on posted orders", () => {
 
   test("creators and other brands cannot report", async () => {
     const { t, addUser, creator, removal, posts } = await setupPostedReport();
-    const other = t.withIdentity({ subject: await addUser("brand") });
+    const other = await asUser(t, await addUser("brand"));
 
     await expect(
       creator.mutation(internal.posts.saveRemoval, removal),

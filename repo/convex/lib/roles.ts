@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { getAuthUserId } from "./auth";
 
 export const ROLES = ["creator", "brand", "admin"] as const;
 
@@ -9,7 +9,7 @@ export type Role = (typeof ROLES)[number];
 type AuthContext = QueryCtx | MutationCtx;
 
 export async function requireUser(ctx: AuthContext) {
-  const userId = await getAuthUserId<"users">(ctx);
+  const userId = await getAuthUserId(ctx);
 
   if (userId === null) {
     throw new ConvexError("You must be signed in to do that.");

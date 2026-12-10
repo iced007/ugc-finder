@@ -283,8 +283,8 @@ const ACTOR: Partial<Record<OrderStatus, "brand" | "creator" | "system">> = {
   delivered: "creator",
   draft_approved: "brand",
   posted: "creator",
-  live_period: "system",
-  completed: "system",
+  live_period: "brand",
+  completed: "brand",
   approved: "brand",
   paid_out: "system",
 };
@@ -491,6 +491,7 @@ async function insertPost(
     ...(confirmed
       ? {
           liveUntil: postedAt + STAY_UP_DAYS * DAY_MS,
+          brandConfirmedAt: postedAt + HOUR_MS,
         }
       : {}),
     ...(target === "completed" ? { insightsKeys: [], insightsAt: now } : {}),

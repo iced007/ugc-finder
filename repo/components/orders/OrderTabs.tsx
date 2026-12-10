@@ -49,7 +49,9 @@ export function OrderTabs({
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const wide = window.matchMedia(WIDE).matches;
-    const order = tabs.filter((tab) => !(wide && tab.id === "messages")).map((tab) => tab.id);
+    const order = tabs
+      .filter((tab) => !(wide && tab.id === "messages"))
+      .map((tab) => tab.id);
     const current = order.indexOf(stepOnWide && wide ? "step" : active);
     const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     let next: TabId | undefined;
@@ -69,7 +71,11 @@ export function OrderTabs({
   }
 
   const panelClass = (id: TabId) =>
-    isShown(id) ? "" : id === "step" && stepOnWide ? "hidden lg:block" : "hidden";
+    isShown(id)
+      ? ""
+      : id === "step" && stepOnWide
+        ? "hidden lg:block"
+        : "hidden";
 
   return (
     <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
@@ -82,7 +88,8 @@ export function OrderTabs({
           role="tablist"
         >
           {tabs.map((tab) => {
-            const selected = isShown(tab.id) || (tab.id === "step" && stepOnWide);
+            const selected =
+              isShown(tab.id) || (tab.id === "step" && stepOnWide);
             const wideSelected = tab.id === "step" && stepOnWide;
 
             return (

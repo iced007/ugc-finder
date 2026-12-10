@@ -81,10 +81,11 @@ export default defineSchema({
     // Verified address, copied from the auth email component.
     email: v.optional(v.string()),
     name: v.optional(v.string()),
-    // Set on Google sign-up. Such accounts have no password, so the email is locked.
-    signedUpWith: v.optional(v.literal("google")),
+    // The linked Clerk user ID, set by the Clerk webhook (convex/clerk.ts).
+    clerkId: v.optional(v.string()),
   })
     .index("by_username", ["username"])
+    .index("by_clerkId", ["clerkId"])
     .index("by_role", ["role"]),
   creatorProfiles: defineTable({
     userId: v.id("users"),
@@ -299,17 +300,31 @@ export default defineSchema({
     problemReportedAt: v.optional(v.number()),
     receivedAt: v.optional(v.number()),
   }).index("by_order", ["orderId"]),
-  // Simulated wallet payouts (10.10): a row means "sent", no real money moves.
+  // Wallet payouts (10.10, W.1): a row is a request an admin pays by hand,
+  // then marks paid or rejected. The app moves no money. Rows from before W.1
+  // are paid.
   withdrawals: defineTable({
     creatorId: v.id("users"),
     // Whole taka.
     amount: v.number(),
-    status: v.literal("paid"),
+    status: v.union(
+      v.literal("requested"),
+      v.literal("paid"),
+      v.literal("rejected"),
+    ),
     createdAt: v.number(),
     // A copy at the time of the withdrawal (BP.6); missing on older rows.
     payoutMethod: v.optional(payoutMethod),
     payoutNumber: v.optional(v.string()),
-  }).index("by_creator", ["creatorId"]),
+    paidAt: v.optional(v.number()),
+    paidBy: v.optional(v.id("users")),
+    // The bKash, Nagad or Rocket transaction ID.
+    reference: v.optional(v.string()),
+    rejectedAt: v.optional(v.number()),
+    rejectNote: v.optional(v.string()),
+  })
+    .index("by_creator", ["creatorId"])
+    .index("by_status", ["status"]),
   ledgerEntries: defineTable({
     orderId: v.id("orders"),
     type: v.union(
@@ -324,6 +339,30 @@ export default defineSchema({
   })
     .index("by_order", ["orderId"])
     .index("by_type", ["type"]),
+  // One SSLCommerz sandbox checkout session (P.1). Only a validation API
+  // result can make it `paid`.
+  payments: defineTable({
+    orderId: v.id("orders"),
+    brandId: v.id("users"),
+    tranId: v.string(),
+    // Whole taka.
+    amount: v.number(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("paid"),
+      v.literal("failed"),
+      v.literal("cancelled"),
+      v.literal("review"),
+      v.literal("needs_refund"),
+    ),
+    valId: v.optional(v.string()),
+    bankTranId: v.optional(v.string()),
+    riskLevel: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_tranId", ["tranId"])
+    .index("by_order", ["orderId"]),
   deliveries: defineTable({
     orderId: v.id("orders"),
     originalKey: v.string(),
@@ -428,13 +467,21 @@ export default defineSchema({
       v.literal("step_overdue"),
       v.literal("extension_requested"),
       v.literal("extension_answered"),
+      v.literal("payout"),
     ),
     orderId: v.optional(v.id("orders")),
     status: v.optional(orderStatus),
     actor: v.optional(orderActor),
     day: v.optional(v.number()),
     autoApproveAt: v.optional(v.number()),
-    outcome: v.optional(v.union(v.literal("approved"), v.literal("declined"))),
+    outcome: v.optional(
+      v.union(
+        v.literal("approved"),
+        v.literal("declined"),
+        v.literal("paid"),
+        v.literal("rejected"),
+      ),
+    ),
     readAt: v.optional(v.number()),
     createdAt: v.number(),
   })

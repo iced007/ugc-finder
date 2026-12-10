@@ -9,30 +9,18 @@
   overflow: hidden;
   height: 100svh;
   min-height: 600px;
-  background: var(--color-canvas);
-  --intro-pt: 0px;
-  --intro-pb: 0px;
+  background: var(--color-night);
 }
 
-/* Phones: fill the whole screen, including the area under Safari's floating
-   toolbar, but keep the stage clear of the header and of that toolbar. */
-@media (max-width: 767.98px) {
-  .intro-root {
-    --intro-pt: 1.5rem;
-    --intro-pb: calc(100lvh - 100svh);
-    box-sizing: border-box;
-    height: 100lvh;
-    padding-top: var(--intro-pt);
-    padding-bottom: var(--intro-pb);
-  }
+/* The navy focus ring does not show on night. */
+.intro-root :focus-visible {
+  outline-color: var(--color-marigold);
 }
 
 .intro-stage {
   position: absolute;
   left: 50%;
-  top: calc(
-    var(--intro-pt) + (100% - var(--intro-pt) - var(--intro-pb)) / 2
-  );
+  top: 50%;
   transform: translate(-50%, -50%) scale(var(--s, 1));
 }
 
@@ -42,7 +30,7 @@
   inset: 0;
   transform-origin: 0 0;
   transform: var(--group-end, none);
-  animation: intro-settle 1.4s cubic-bezier(0.65, 0, 0.35, 1) 11.2s both;
+  animation: intro-settle 1.2s cubic-bezier(0.65, 0, 0.35, 1) 10.9s both;
 }
 
 .intro-mapbox {
@@ -60,7 +48,7 @@
 .intro-disc {
   position: absolute;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-live);
   opacity: 0;
   animation: intro-disc 1.6s cubic-bezier(0.3, 0, 0.2, 1) 3.4s forwards;
 }
@@ -81,12 +69,12 @@
 
 .intro-pin {
   position: absolute;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
   border-radius: 50%;
-  background: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-canvas);
+  background: var(--color-marigold);
+  box-shadow: 0 0 0 3px var(--color-night);
   animation: intro-pin 0.4s ease-out var(--in) both;
 }
 
@@ -102,8 +90,89 @@
   position: absolute;
   inset: -3px;
   border-radius: 50%;
-  border: 2px solid var(--color-canvas);
-  animation: intro-ring 2.2s ease-out infinite;
+  border: 2px solid var(--color-marigold);
+  animation: intro-ring 2.2s ease-out var(--in) 4;
+}
+
+.intro-pinCreator .intro-ring {
+  border-color: var(--color-canvas);
+}
+
+/* The match: the creator's pin glides into the brand's, they merge into one
+   dot, two threads draw in and the label rises. */
+.intro-matchBrand {
+  opacity: 0;
+  animation:
+    intro-pop 0.4s ease-out var(--in) both,
+    intro-out 0.2s ease-in 10.5s forwards;
+}
+
+.intro-matchCreator {
+  opacity: 0;
+  animation:
+    intro-pop 0.4s ease-out var(--in) both,
+    intro-glide 0.7s cubic-bezier(0.25, 1, 0.5, 1) 9.8s forwards;
+}
+
+.intro-one,
+.intro-halo {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-marigold);
+}
+
+.intro-one {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  box-shadow: 0 0 0 3px var(--color-night);
+  animation: intro-merge 0.45s cubic-bezier(0.25, 1, 0.5, 1) 10.5s both;
+}
+
+.intro-halo {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  opacity: 0.3;
+  animation: intro-halo 1.2s ease-out 10.55s both;
+}
+
+/* pathLength is 1, so a dash of 1 is the whole solid thread. */
+.intro-thread {
+  fill: none;
+  stroke: var(--color-marigold);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  animation: intro-draw 0.7s cubic-bezier(0.45, 0, 0.2, 1) 9.9s both;
+}
+
+.intro-match {
+  position: absolute;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  animation: intro-label 0.4s ease-out 10.55s both;
+}
+
+.intro-matchBn {
+  font-family: var(--font-hind), system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.intro-matchEn {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
 }
 
 /* Speech bubbles */
@@ -130,8 +199,7 @@
   gap: 10px;
   border-radius: var(--radius-card);
   background: var(--color-card);
-  filter: drop-shadow(0 1px 1px rgb(37 41 37 / 0.06))
-    drop-shadow(0 10px 18px rgb(37 41 37 / 0.14));
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.35));
 }
 
 .intro-creator {
@@ -139,9 +207,8 @@
   padding: 10px 12px 12px;
   gap: 6px;
   border-radius: var(--radius-card);
-  background: var(--color-accent-soft);
-  filter: drop-shadow(0 1px 1px rgb(37 41 37 / 0.06))
-    drop-shadow(0 8px 14px rgb(37 41 37 / 0.12));
+  background: var(--color-pink-light);
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.3));
 }
 
 .intro-phone.intro-brand {
@@ -244,6 +311,10 @@
   color: var(--color-ink-soft);
 }
 
+.intro-creator .intro-meta {
+  color: var(--color-ink);
+}
+
 .intro-tag {
   flex: none;
   padding: 5px 7px;
@@ -260,7 +331,7 @@
 
 .intro-creator .intro-tag {
   background: var(--color-card);
-  color: var(--color-accent-ink);
+  color: var(--color-live);
 }
 
 .intro-text {
@@ -283,7 +354,7 @@
   align-self: flex-start;
   padding: 6px 8px;
   border-radius: 6px;
-  background: var(--color-sand);
+  background: var(--color-canvas);
   color: var(--color-ink-soft);
   font-size: 12px;
   font-weight: 500;
@@ -299,8 +370,8 @@
   width: 60px;
   height: 34px;
   border-radius: 17px;
-  background: var(--color-accent-soft);
-  filter: drop-shadow(0 6px 10px rgb(37 41 37 / 0.12));
+  background: var(--color-pink-light);
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
   animation: intro-pop 0.3s ease-out var(--in) both;
 }
 
@@ -314,7 +385,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-accent-ink);
+  background: var(--color-ink);
   animation: intro-dots 1.2s ease-in-out infinite;
 }
 
@@ -332,14 +403,13 @@
 }
 
 .intro-cueArrow {
-  animation: intro-bob 1.6s ease-in-out infinite;
+  animation: intro-bob 1.6s ease-in-out 12.6s 3;
 }
 
 .intro-header {
   position: absolute;
   inset: 0 0 auto;
   z-index: 20;
-  animation: intro-show 0.6s ease-out 11.8s both;
 }
 
 .intro-skip {
@@ -347,7 +417,7 @@
   visibility: hidden;
   animation:
     intro-show 0.3s ease-out 0.3s both,
-    intro-vanish 0.3s ease-in 10.9s forwards;
+    intro-vanish 0.3s ease-in 11.8s forwards;
 }
 
 .intro-skipped .intro-seq {
@@ -365,6 +435,60 @@
 @keyframes intro-settle {
   from {
     transform: none;
+  }
+}
+
+@keyframes intro-glide {
+  to {
+    opacity: 0;
+    transform: translate(var(--glide-x), var(--glide-y));
+  }
+}
+
+@keyframes intro-merge {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-halo {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  40% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+}
+
+/* Hidden until it starts, or the round cap shows as a dot. */
+@keyframes intro-draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  5% {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-label {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
   }
 }
 

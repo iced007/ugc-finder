@@ -88,6 +88,14 @@ export function notificationText(
             : "One of your samples was approved",
         href: "/creator/samples",
       };
+    case "payout":
+      return {
+        text:
+          item.outcome === "rejected"
+            ? "Your payout was not sent. The amount is back in your wallet. Open Earnings for the reason."
+            : "Your payout was sent. Open Earnings for the transaction ID.",
+        href: "/creator/earnings",
+      };
   }
 }
 
