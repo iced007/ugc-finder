@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useId, type ReactElement } from "react";
 
 export const inputClass =
-  "block min-h-11 w-full rounded-(--radius-control) border border-line bg-card px-3 py-2 text-base text-ink placeholder:text-muted focus:border-accent-ink disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-muted";
+  "block min-h-11 w-full rounded-(--radius-control) border border-field bg-card px-3 py-2 text-base text-ink placeholder:text-muted focus:border-accent-ink disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-muted";
 
 type ControlProps = {
   id?: string;

@@ -252,6 +252,19 @@
   animation: success-glow 1200ms ease-out;
 }
 
+/* The Live pill's record dot sends out a ring (brand.md, Colour). */
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-live) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
 /* The keyboard focus ring grows out from the element. A keyframe rather than a
    transition, so it never replaces an element's own transition list. */
 @keyframes focus-grow {

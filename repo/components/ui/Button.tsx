@@ -17,7 +17,7 @@ const LIFT =
 
 const VARIANTS: Record<Variant, string> = {
   primary: `bg-primary text-white hover:bg-primary/90 ${LIFT}`,
-  secondary: `border border-line bg-card text-ink hover:border-ink ${LIFT}`,
+  secondary: `border border-ink-soft bg-card text-ink hover:border-ink ${LIFT}`,
   ghost: "text-ink hover:bg-primary-soft",
   danger: `bg-danger text-white hover:bg-danger/90 ${LIFT}`,
 };

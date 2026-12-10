@@ -22,14 +22,14 @@ type DashboardShellProps = {
 
 const ROLE_LABELS = { creator: "Creator", brand: "Brand" } as const;
 
-function Brand({ role }: { role: DashboardShellProps["role"] }) {
+function Brand({ role, icon }: { role: DashboardShellProps["role"]; icon?: boolean }) {
   return (
     <div className="min-w-0">
       <Link className="inline-flex min-h-11 items-center gap-2" href={`/${role}`}>
-        <Logo className="size-8" decorative variant="icon" />
+        {icon ? <Logo className="size-8" decorative variant="icon" /> : null}
         <Logo className="h-7 w-auto" />
       </Link>
-      <p className="text-accent-ink text-xs font-medium">
+      <p className="text-ink-soft text-xs font-medium">
         {ROLE_LABELS[role]} account
       </p>
     </div>
@@ -46,8 +46,8 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
   const name = role === "brand" ? brand?.businessName : creator?.displayName;
 
   return (
-    <div className="bg-canvas text-ink min-h-screen lg:flex">
-      <aside className="border-line bg-paper sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-8 border-r px-4 pt-8 pb-6 lg:flex">
+    <div className="bg-canvas text-ink min-h-dvh md:flex">
+      <aside className="border-line bg-paper sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col gap-7 overflow-y-auto border-r px-3.5 pt-7 pb-5 md:flex">
         <div className="px-3">
           <Brand role={role} />
         </div>
@@ -60,24 +60,23 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
-        <header className="border-line bg-paper border-b lg:border-0 lg:bg-transparent">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:justify-end lg:pt-6">
-            <div className="lg:hidden">
-              <Brand role={role} />
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        <header className="border-line bg-paper border-b md:border-0 md:bg-transparent">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-2 sm:px-6 md:justify-end md:pt-5">
+            <div className="md:hidden">
+              <Brand icon role={role} />
             </div>
             <NotificationBell role={role} />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:px-6 sm:pt-10 lg:pt-4 lg:pb-10">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 md:pt-4">
           {pathname === `/${role}` || pathname === `/${role}/profile` ? (
             <EmailWarning href={`/${role}/profile#account-email`} />
           ) : null}
           {children}
         </main>
+        <DashboardBottomNav role={role} />
       </div>
-
-      <DashboardBottomNav role={role} />
     </div>
   );
 }
