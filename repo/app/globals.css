@@ -9,20 +9,24 @@
 /* JORA tokens: values and roles in docs/v2/brand.md. `static` keeps every
    token available as a CSS variable, used in a class or not. */
 @theme static {
-  --color-canvas: #f5f1e9;
-  --color-sand: #ede6d9;
+  --color-canvas: #faf8f5;
+  --color-sand: #f3efea;
   --color-paper: #ffffff;
   --color-card: #ffffff;
-  --color-ink: #252925;
-  --color-ink-soft: #5e625a;
-  --color-muted: #777b73;
-  --color-line: #e3ddd1;
-  --color-primary: #263c32;
-  --color-primary-soft: #e3eae5;
-  --color-accent: #d47752;
-  --color-accent-ink: #a4502f;
-  --color-accent-soft: #f8e3d9;
+  --color-ink: #1b1a33;
+  --color-ink-soft: #5b5870;
+  --color-muted: #7a778c;
+  --color-line: #e7e2dc;
+  --color-primary: #24366b;
+  --color-primary-soft: #e6eaf4;
+  --color-accent: #24366b;
+  --color-accent-ink: #24366b;
+  --color-accent-soft: #e6eaf4;
   --color-highlight: #f0c879;
+  --color-live: #c2185b;
+  --color-live-soft: #f8e1ea;
+  --color-field: #7a778c;
+  --color-thread: #b3261e;
 
   /* Status tones: neutral, progress, done, attention, stopped. */
   --color-neutral-soft: #ece7dd;
@@ -38,10 +42,10 @@
   --radius-control: 10px;
   --radius-card: 16px;
   --shadow-card:
-    0 1px 2px rgb(37 41 37 / 0.05), 0 8px 24px -12px rgb(37 41 37 / 0.12);
-  --shadow-lift: 0 6px 16px -8px rgb(37 41 37 / 0.35);
+    0 1px 2px rgb(27 26 51 / 0.05), 0 8px 24px -12px rgb(27 26 51 / 0.12);
+  --shadow-lift: 0 6px 16px -8px rgb(27 26 51 / 0.35);
   --shadow-raise:
-    0 1px 2px rgb(37 41 37 / 0.05), 0 14px 28px -14px rgb(37 41 37 / 0.28);
+    0 1px 2px rgb(27 26 51 / 0.05), 0 14px 28px -14px rgb(27 26 51 / 0.28);
 
   /* Motion: rules in docs/v2/brand.md (Shape, spacing and depth). */
   --ease-soft: cubic-bezier(0.25, 1, 0.5, 1);
@@ -79,7 +83,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent-ink);
+    outline: 2px solid var(--color-primary);
     outline-offset: 3px;
     animation: focus-grow 120ms var(--ease-soft);
   }

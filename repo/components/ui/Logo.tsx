@@ -15,13 +15,14 @@ type LogoProps = {
 
 const INK = "#252925";
 const CREAM = "#F5F1E9";
-const TERRACOTTA = "#D47752";
-const FOREST = "#263C32";
+const CANVAS = "#FAF8F5";
+const LIVE = "#C2185B";
+const NIGHT = "#1B1A33";
 
 // Letters: J and r from Urbanist 900 (slanted J top, tapered hook, rounded r
 // shoulder) and a from Bricolage Grotesque 800 (no foot, opened bowl), both
 // under the SIL Open Font License. The o is a 9:16 phone screen with a
-// terracotta record dot, with the same space on each side. Units: x-height
+// pink record dot, with the same space on each side. Units: x-height
 // 1000, baseline at y = 0.
 const WORD_VIEWBOX = "-40 -1470 3504 1520";
 const J = "M342 26Q260 26 181.5 -2Q90 -50 20 -170L232 -314Q249 -301 276 -287.5Q303 -274 342 -274Q389 -274 428 -297.5Q467 -321 490.5 -360Q514 -399 514 -446V-1330L814 -1440V-446Q814 -316 750 -209Q686 -102 579 -38Q472 26 342 26Z";
@@ -63,9 +64,9 @@ export function Logo({ variant = "wordmark", tone = "light", className, decorati
     }
     return (
       <svg viewBox="0 0 1000 1000" className={className} {...a11y}>
-        <rect width="1000" height="1000" rx="220" fill={FOREST} />
+        <rect width="1000" height="1000" rx="220" fill={NIGHT} />
         <g transform={ICON_TRANSFORM}>
-          <Phone frame={CREAM} dot={TERRACOTTA} />
+          <Phone frame={CANVAS} dot={LIVE} />
         </g>
       </svg>
     );
@@ -80,7 +81,7 @@ export function Logo({ variant = "wordmark", tone = "light", className, decorati
         <path transform={`translate(${R_X} 0)`} d={R} />
         <path transform={`translate(${A_X} 0)`} d={A} />
       </g>
-      <Phone frame={letters} dot={tone === "mono" ? letters : TERRACOTTA} dotClassName={dotClassName} />
+      <Phone frame={letters} dot={tone === "mono" ? letters : LIVE} dotClassName={dotClassName} />
     </svg>
   );
 }
