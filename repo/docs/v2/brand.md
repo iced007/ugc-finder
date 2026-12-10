@@ -25,32 +25,39 @@ It speaks to young Bangladeshi creators and small-to-medium businesses, and shou
 
 ## Colour
 
-Warm minimalism: cream grounds, white working surfaces, charcoal text, forest green for action and trust, terracotta as the recognisable mark. Do not use the colours equally. Contrast is against `canvas` unless stated.
+Calm and light: an off-white ground, white working surfaces, indigo-black text, navy for actions and the user's place, and pink only for Live. Do not use the colours equally. Contrast is against `canvas` unless stated.
 
 | Token | Hex | Role | Contrast |
 | --- | --- | --- | --- |
-| `canvas` | `#F5F1E9` | Warm cream page ground, marketing and app | — |
-| `sand` | `#EDE6D9` | Alternate cream band on marketing pages | — |
-| `paper`, `card` | `#FFFFFF` | Cards, fields, dashboard surfaces | — |
-| `ink` | `#252925` | Charcoal, primary text | 13.1:1 |
-| `ink-soft` | `#5E625A` | Secondary text, labels, helper text | 5.5:1 (6.2:1 on white) |
-| `muted` | `#777B73` | Placeholders, disabled text, text 18px and up only | 3.8:1 |
-| `line` | `#E3DDD1` | Hairline borders | — |
-| `primary` | `#263C32` | Forest green: primary buttons, active nav, trust moments | White on it 11.8:1 |
-| `primary-soft` | `#E3EAE5` | Selected rows, active nav ground | `primary` text on it 9.7:1 |
-| `accent` | `#D47752` | Terracotta: logo, numerals 24px and up, icons, decorative marks | 2.8:1: never text under 24px, never white text on it (3.2:1), never the only sign of a state |
-| `accent-ink` | `#A4502F` | Terracotta text under 24px, links, the focus ring | 4.95:1 (5.6:1 on white) |
-| `accent-soft` | `#F8E3D9` | Terracotta tint, text selection | `ink` text on it |
-| `highlight` | `#F0C879` | Soft yellow, sparingly: "New" markers, at most one underline per page | `ink` on it 9.3:1 |
+| `canvas` | `#FAF8F5` | Page ground, marketing and app | — |
+| `sand` | `#F3EFEA` | Alternate band on marketing pages | — |
+| `paper`, `card` | `#FFFFFF` | Cards, fields, dashboard surfaces, sidebar | — |
+| `ink` | `#1B1A33` | Indigo-black, primary text | 15.9:1 (16.9:1 on white) |
+| `ink-soft` | `#5B5870` | Secondary text, labels, helper text, secondary button borders | 6.4:1 (6.8:1 on white) |
+| `muted` | `#7A778C` | Placeholders, disabled text, text 18px and up only; the ring of a step still to come | 4.1:1 (4.3:1 on white) |
+| `line` | `#E7E2DC` | Card borders and dividers only, never the edge of a control | — |
+| `primary` | `#24366B` | Navy: the main button, active nav, links, focus rings, notification badges | 10.9:1; white on it 11.6:1 |
+| `primary-soft` | `#E6EAF4` | Selected rows and choice cards, active nav ground, brand avatars | `primary` text on it 9.6:1 |
+| `accent` | `#24366B` | Navy-family value for existing `accent` uses: logo, large numerals, icons, decorative marks | 10.9:1 |
+| `accent-ink` | `#24366B` | Navy-family value for existing `accent-ink` uses: small accent text, links | 10.9:1 (11.6:1 on white) |
+| `accent-soft` | `#E6EAF4` | Navy tint, text selection | `ink` text on it 14.0:1 |
+| `highlight` | `#F0C879` | Soft yellow, sparingly: "New" markers, at most one underline per page | `ink` on it 10.7:1 |
+| `live` | `#C2185B` | Pink: Live and the logo's record dot, nothing else | 5.5:1; white on it 5.9:1 |
+| `live-soft` | `#F8E1EA` | The Live pill's ground | `live` text on it 4.7:1 |
+| `field` | `#7A778C` | Field and radio-card borders | 4.1:1 (4.3:1 on white) |
+| `thread` | `#B3261E` | The done order steps in the order tracker, nothing else | 6.2:1 (6.5:1 on white) |
 
 Rules:
 
-- Cream (`canvas`, `sand`) carries the marketing site. White (`card`) carries dashboards and anything you fill in or act on.
-- One primary (forest) button per view area. Secondary actions are white with a `line` border.
-- Button variants: `primary` (forest, the one main action), `secondary` (white with a `line` border), `ghost` (text only, `primary-soft` on hover, for low-priority actions such as Back or Show more) and `danger` (`danger` fill, white text, for cancel, delete, decline and dispute).
+- The off-white grounds (`canvas`, `sand`) carry the marketing site. White (`card`) carries dashboards and anything you fill in or act on.
+- One navy (`primary`) button per view, for the most urgent action. Other actions in that view are `secondary` (white with an `ink-soft` border).
+- Pink means Live. Live is a `live` on `live-soft` pill with a dot that pulses (`live_period` reads "Live"), and the pulse stops under `prefers-reduced-motion`. Nothing else is pink, except the record dot in the logo. Never a badge, an error or a button.
+- Every order and waiting item is a link: either the whole row with a chevron on the right, or the title as a link next to its action button. Both show a hover ground (`canvas`, only under `@media (hover: hover)`) and the navy focus ring.
+- Dates read "11 Dec 2026", never `11/12/2026`.
+- Button variants: `primary` (navy, the one main action), `secondary` (white with an `ink-soft` border), `ghost` (text only, `primary-soft` on hover, for low-priority actions such as Back or Show more) and `danger` (`danger` fill, white text, for cancel, delete, decline and dispute).
 - A button that saves or sends shows `loading` while it works: the label hides but keeps its width, a spinner in the text colour takes its place, and the button is busy and cannot be pressed again.
 - An arrow is only for a primary call to action that takes the user somewhere new (landing page, header), never for a form submit.
-- Focus: a 2px `accent-ink` outline on every focusable element, for keyboard focus only (`:focus-visible`). It grows from a 0 to a 3px offset in 120ms.
+- Focus: a 2px navy (`primary`) outline on every focusable element, for keyboard focus only (`:focus-visible`). It grows from a 0 to a 3px offset in 120ms. Custom radio cards show it with `label:has(input:focus-visible)`.
 - No gradients, glassmorphism or extra colours without a written reason in this file.
 
 ### Status tones
@@ -102,8 +109,8 @@ Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` 
 
 ## Logo
 
-- **Wordmark:** `Jora`, drawn as SVG paths, never typed in a font. The **J** and **r** are outlined from Urbanist 900: the J has a slanted top and a tapered hook, and the r rises from one rounded shoulder. The **a** is outlined from Bricolage Grotesque 800, with its foot removed and its lower bowl opened up. Both fonts are under the SIL Open Font License, which allows their outlines in a logo. The **o** is a vertical 9:16 phone screen, outlined in the wordmark colour, with a terracotta (`accent`) record dot: creators make content on their phones, and JORA is where that starts.
-- **Versions** (task J.1, in `public/logo/`): `jora-wordmark.svg` (`ink` on light grounds), `jora-wordmark-dark.svg` (`canvas` letters on `primary` or `ink`), `jora-mono.svg` (everything in `currentColor`, record dot included), `jora-icon.svg` (the phone alone, cream outline and terracotta dot on a `primary` square with 22% corner radius), and `app/icon.svg` as the favicon (the same icon without the speaker slot, drawn larger so it reads at 16px). In code, use `components/ui/Logo.tsx`.
+- **Wordmark:** `Jora`, drawn as SVG paths, never typed in a font. The **J** and **r** are outlined from Urbanist 900: the J has a slanted top and a tapered hook, and the r rises from one rounded shoulder. The **a** is outlined from Bricolage Grotesque 800, with its foot removed and its lower bowl opened up. Both fonts are under the SIL Open Font License, which allows their outlines in a logo. The **o** is a vertical 9:16 phone screen, outlined in the wordmark colour, with a pink (`live`) record dot on every ground: creators make content on their phones, and JORA is where that starts.
+- **Versions** (task J.1, in `public/logo/`): `jora-wordmark.svg` (`ink` on light grounds), `jora-wordmark-dark.svg` (`canvas` letters on `primary` or `ink`), `jora-mono.svg` (everything in `currentColor`, record dot included), `jora-icon.svg` (the phone alone, `canvas` outline and `live` dot on a dark `ink` square (`night` in `brand_v2.md`) with 22% corner radius), and `app/icon.svg` as the favicon (the same icon without the speaker slot, drawn larger so it reads at 16px). In code, use `components/ui/Logo.tsx`.
 - **Clear space:** at least the height of the phone on every side.
 - **Minimum size:** wordmark 72px wide, icon 16px.
 
@@ -112,7 +119,7 @@ Headings use `letter-spacing: -0.02em` and `text-wrap: balance`. Money is `৳` 
 | Use the supplied SVGs or the `Logo` component | Retype "jora" or "JORA" in a font as the logo |
 | Use the dark version on `primary` or `ink` | Put the light version on dark grounds or photos |
 | Use the icon in tight spaces (favicon, avatar, nav rail) | Stretch, rotate, outline or add shadows or gradients |
-| Keep the record dot terracotta in colour versions | Recolour the dot, or fill or redraw the phone |
+| Keep the record dot `live` pink in colour versions | Recolour the dot, or fill or redraw the phone |
 | Use the mono version for one-colour print | Add interlocking rings, chain links, speech bubbles or handshakes |
 
 In running text the name is written **JORA**.
@@ -136,6 +143,7 @@ The landing intro's speech bubbles are the one place JORA is not the speaker: th
 Payments in this project are simulated with a ledger table. No screen, email or post may say that money is held in escrow, safe, safeguarded, protected, guaranteed or transferred.
 
 - Money waiting in an order reads **"On hold for this order"** ("On hold now" in admin totals).
+- **"Held by JORA"** and **"JORA holds it"** are also allowed. Still never "escrow", "safe", "protected" or "guaranteed".
 - Every screen that shows a payment amount to a brand or creator also shows `SIMULATED_PAYMENT_NOTE` from `lib/orderStatus.ts`: "Test mode: payments are simulated and no real money moves."
 - Internal status keys such as `paid_in_escrow` stay as they are; only visible copy follows this rule.
 - Change this section only when real payment processing exists and has been reviewed.
