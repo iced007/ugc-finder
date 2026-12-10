@@ -1,6 +1,5 @@
 import { HOW_PICTURES } from "@/components/landing/HowPictures";
 import { HowStory, type HowStep } from "@/components/landing/HowStory";
-import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
 const HEADING = "Good collaborations start here.";
 
@@ -12,8 +11,7 @@ const STEPS: HowStep[] = [
   { title: "Make and approve", line: "The creator sends a draft. The brand reviews it." },
   {
     title: "Post and get paid",
-    line: "The creator posts, and JORA pays them in two parts.",
-    note: SIMULATED_PAYMENT_NOTE,
+    line: "The creator posts it and gets paid through JORA.",
   },
 ];
 

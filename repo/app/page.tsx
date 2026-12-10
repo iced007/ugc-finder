@@ -3,7 +3,6 @@ import { Footer } from "@/components/landing/Footer";
 import { Header } from "@/components/landing/Header";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { IntroHero } from "@/components/landing/IntroHero";
-import { MoneyTracker } from "@/components/landing/MoneyTracker";
 
 export default function Home() {
   return (
@@ -11,7 +10,6 @@ export default function Home() {
       <IntroHero header={<Header tone="night" />} />
       <main className="flex flex-1 flex-col">
         <HowItWorks />
-        <MoneyTracker />
         <CtaBand />
       </main>
       <Footer />

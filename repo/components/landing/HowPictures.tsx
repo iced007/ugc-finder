@@ -117,11 +117,6 @@ function MakePicture() {
   );
 }
 
-const PAYMENTS = [
-  ["First part", "Post is up, no problem reported"],
-  ["The rest", "Live period ended"],
-];
-
 function PaidPicture() {
   return (
     <Frame>
@@ -129,17 +124,9 @@ function PaidPicture() {
         <Bubble from="@tasnimeats" side="creator">
           it&apos;s up on my page, go look
         </Bubble>
-        <div className="flex flex-col gap-4 rounded-(--radius-card) border border-line bg-card p-5">
+        <div className="flex items-center justify-between gap-3 rounded-(--radius-card) border border-line bg-card p-5">
           <span className="text-[15px] font-semibold">Creator payment</span>
-          {PAYMENTS.map(([label, reason]) => (
-            <div className="flex items-center justify-between gap-3 border-t border-line pt-4" key={label}>
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">{label}</span>
-                <span className="text-xs text-ink-soft">{reason}</span>
-              </div>
-              <DonePill>Paid</DonePill>
-            </div>
-          ))}
+          <DonePill>Paid</DonePill>
         </div>
       </div>
     </Frame>

@@ -1,6 +1,5 @@
 import { Logo } from "@/components/ui/Logo";
 import { APP_NAME } from "@/lib/config";
-import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
 export function Footer() {
   return (
@@ -10,7 +9,6 @@ export function Footer() {
           <Logo className="h-10 w-auto self-start sm:self-auto" tone="dark" />
           <p>Made in Bangladesh.</p>
         </div>
-        <p>{SIMULATED_PAYMENT_NOTE}</p>
         <p>© 2026 {APP_NAME}. All rights reserved.</p>
       </div>
     </footer>
