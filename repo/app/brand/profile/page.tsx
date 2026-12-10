@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { DeleteProfile } from "@/components/account/DeleteProfile";
 import { EmailSettings } from "@/components/account/EmailSettings";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { BrandProfileForm } from "@/components/brand/BrandProfileForm";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { api } from "@/convex/_generated/api";
@@ -23,6 +24,10 @@ export default async function BrandProfilePage() {
       <div className="mx-auto w-full max-w-3xl">
         <BrandProfileForm />
         <EmailSettings />
+        {/* The phone bar has no Sign out, so it is here below 768px. */}
+        <div className="mt-8 flex justify-start md:hidden">
+          <SignOutButton />
+        </div>
         <DeleteProfile />
       </div>
     </DashboardShell>
