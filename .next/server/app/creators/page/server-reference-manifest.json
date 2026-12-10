@@ -1,6 +1,6 @@
 {
   "node": {
-    "007ce1e465084b95df01ceb68c43909327273d2ca8": {
+    "006505b92b08741e7e8985738b01ea83751ef3a23e": {
       "workers": {
         "app/creators/page": {
           "moduleId": 38896,
@@ -10,7 +10,7 @@
       "exportedName": "invalidateCacheAction",
       "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js"
     },
-    "009a3559dc40bd026e1a8a27ebe000a047a762bb7e": {
+    "002c38930887e8e409872e211da3de31898012d31b": {
       "workers": {
         "app/creators/page": {
           "moduleId": 38896,
