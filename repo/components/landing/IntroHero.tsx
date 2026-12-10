@@ -566,7 +566,8 @@ function Stage({
             className={cx(styles.map, styles.seq)}
             height={map.height}
             priority
-            src="/map/bangladesh.svg"
+            // Bump the number when the file changes: browsers cache it for a week.
+            src="/map/bangladesh.svg?v=2"
             style={vars({
               "--clip-from": `${dot.r}px`,
               "--clip-to": `${spec.clipTo}px`,
