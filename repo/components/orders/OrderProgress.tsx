@@ -6,7 +6,7 @@ import type { FunctionReturnType } from "convex/server";
 import { Money } from "@/components/ui/Money";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
-import { AUTO_APPROVE_DAYS, UPFRONT_PERCENT } from "@/convex/lib/config";
+import { UPFRONT_PERCENT } from "@/convex/lib/config";
 import { formatDate } from "@/lib/formatDate";
 import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
@@ -23,7 +23,6 @@ type Step = {
   live?: boolean;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const PLATFORMS = {
   facebook: "Facebook",
   instagram: "Instagram",
@@ -58,12 +57,17 @@ function stepsFor(order: Timeline): Step[] {
     status === "draft_approved";
   const firstPaid = money.released > 0;
   const restPaid = status === "completed";
+  // A waiting report or a dispute stops both payments until an admin decides.
+  const paused = status === "disputed" || post?.reportWaiting === true;
+  // The server's report-window timer, set once the post is added.
   const firstDate = firstPaid
     ? at("live_period")
-    : post === null
+    : post === null || order.autoApproveAt === null
       ? undefined
-      : post.postedAt + AUTO_APPROVE_DAYS * DAY_MS;
+      : order.autoApproveAt;
   const restDate = restPaid ? at("completed") : (post?.liveUntil ?? undefined);
+  const upcoming = (time: number | undefined) =>
+    paused ? "Paused" : dated(time);
 
   return [
     {
@@ -95,7 +99,10 @@ function stepsFor(order: Timeline): Step[] {
     {
       label: "First part paid",
       tone: firstPaid ? "paid" : "todo",
-      note: [dated(firstDate), `${UPFRONT_PERCENT}%`]
+      note: [
+        firstPaid ? dated(firstDate) : upcoming(firstDate),
+        `${UPFRONT_PERCENT}%`,
+      ]
         .filter(Boolean)
         .join(" · "),
       amount: split.upfrontRelease,
@@ -103,7 +110,10 @@ function stepsFor(order: Timeline): Step[] {
     {
       label: "The rest",
       tone: restPaid ? "paid" : "todo",
-      note: [dated(restDate), `${100 - UPFRONT_PERCENT}%`]
+      note: [
+        restPaid ? dated(restDate) : upcoming(restDate),
+        `${100 - UPFRONT_PERCENT}%`,
+      ]
         .filter(Boolean)
         .join(" · "),
       amount: split.finalRelease,

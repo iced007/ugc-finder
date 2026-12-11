@@ -188,7 +188,9 @@ function CampaignCard({
               </>
             ) : (
               <>
-                up to <Money amount={campaign.maxEarning} /> per view
+                {/* maxEarning is the most in total, not a rate. */}
+                up to <Money amount={campaign.maxEarning} />
+                {campaign.defaultPayModel === "pay_per_view" && ", paid by views"}
               </>
             )}{" "}
             · Apply by {formatDate(campaign.applyBy)}

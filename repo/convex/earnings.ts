@@ -16,25 +16,31 @@ async function nextPayment(ctx: QueryCtx, order: Doc<"orders">) {
     return null;
   }
 
-  const split = splitPayout(order.price, order.platformFee);
-
-  if (order.status === "posted" && order.autoApproveAt !== undefined) {
-    return {
-      amount: split.upfrontRelease,
-      at: order.autoApproveAt,
-      part: "upfront" as const,
-    };
-  }
-  if (order.status !== "live_period") {
+  if (order.status !== "posted" && order.status !== "live_period") {
     return null;
   }
 
+  const split = splitPayout(order.price, order.platformFee);
   const post = await ctx.db
     .query("posts")
     .withIndex("by_order", (q) => q.eq("orderId", order._id))
     .first();
 
-  return post?.liveUntil === undefined || post.removalStatus === "pending"
+  // A waiting brand report stops both payments until an admin decides.
+  if (post?.removalStatus === "pending") {
+    return null;
+  }
+  if (order.status === "posted") {
+    return order.autoApproveAt === undefined
+      ? null
+      : {
+          amount: split.upfrontRelease,
+          at: order.autoApproveAt,
+          part: "upfront" as const,
+        };
+  }
+
+  return post?.liveUntil === undefined
     ? null
     : {
         amount: split.finalRelease,

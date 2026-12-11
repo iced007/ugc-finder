@@ -335,6 +335,8 @@ export const getTimeline = query({
       isCampaign: order.payModel !== undefined,
       price: order.price,
       split: splitPayout(order.price, order.platformFee),
+      // While posted: when the report window ends and the first part is paid.
+      autoApproveAt: order.autoApproveAt ?? null,
       creatorName:
         creator?.displayName ?? (await missingName(ctx, order.creatorId)),
       post:

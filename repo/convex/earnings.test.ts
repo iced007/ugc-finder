@@ -118,6 +118,35 @@ describe("earnings", () => {
     });
   });
 
+  test("a waiting report pauses the next payment", async () => {
+    const { t, addOrder, creator } = await setup();
+    const autoApproveAt = Date.now() + 2 * 24 * 60 * 60 * 1000;
+    const orderId = await addOrder("posted", [hold]);
+    const postId = await t.run(async (ctx) => {
+      await ctx.db.patch("orders", orderId, { autoApproveAt });
+      return await ctx.db.insert("posts", {
+        orderId,
+        platform: "facebook",
+        postUrl: "https://facebook.com/glowbd/posts/1",
+        postedAt: Date.now(),
+        proofKeys: [],
+        status: "live",
+      });
+    });
+    const next = async () =>
+      (await creator.query(api.earnings.getMine, {}))?.orders[0]?.next;
+
+    expect(await next()).toStrictEqual({
+      amount: 399,
+      at: autoApproveAt,
+      part: "upfront",
+    });
+    await t.run((ctx) =>
+      ctx.db.patch("posts", postId, { removalStatus: "pending" }),
+    );
+    expect(await next()).toBeNull();
+  });
+
   test("an early removal keeps what was paid, with nothing pending", async () => {
     const { addOrder, creator } = await setup();
     await addOrder("removed_early", [hold, ...upfront, ["refund", 500]]);
