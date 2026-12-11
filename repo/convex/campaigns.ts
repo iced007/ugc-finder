@@ -137,7 +137,10 @@ export const cancel = mutation({
   },
 });
 
-/** The signed-in brand's campaigns, newest first, or null if not a brand. */
+/**
+ * The signed-in brand's campaigns, newest first, each with how many creators
+ * have applied (withdrawn ones not counted), or null if not a brand.
+ */
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
@@ -147,11 +150,26 @@ export const listMine = query({
       return null;
     }
 
-    return await ctx.db
+    const campaigns = await ctx.db
       .query("campaigns")
       .withIndex("by_brand", (q) => q.eq("brandId", brandId))
       .order("desc")
       .collect();
+
+    return await Promise.all(
+      campaigns.map(async (campaign) => {
+        const applications = await ctx.db
+          .query("applications")
+          .withIndex("by_campaign", (q) => q.eq("campaignId", campaign._id))
+          .collect();
+
+        return {
+          ...campaign,
+          applied: applications.filter((row) => row.status !== "withdrawn")
+            .length,
+        };
+      }),
+    );
   },
 });
 

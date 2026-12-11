@@ -110,10 +110,15 @@ export const listPublic = query({
     const end = start + DIRECTORY_PAGE_SIZE;
 
     return {
-      creators: matches.slice(start, end).map((profile) => ({
-        profileId: profile._id,
-        ...publicFields(profile),
-      })),
+      creators: await Promise.all(
+        matches.slice(start, end).map(async (profile) => ({
+          profileId: profile._id,
+          ...publicFields(profile),
+          // The public app handle; never the user ID.
+          handle:
+            (await ctx.db.get("users", profile.userId))?.username ?? null,
+        })),
+      ),
       hasMore: matches.length > end,
     };
   },

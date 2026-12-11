@@ -1,5 +1,7 @@
 import type { FunctionReturnType } from "convex/server";
 
+import Link from "next/link";
+
 import { Button } from "@/components/ui/Button";
 import { Money } from "@/components/ui/Money";
 import { StatusChip } from "@/components/ui/StatusChip";
@@ -19,28 +21,34 @@ type NeedsYouListProps = {
   now: number;
 };
 
-/**
- * Orders that need the viewer, least time first. Below 1024px the first one
- * is shown by NextStepCard instead, so it is hidden here.
- */
+/** The other side of an order: the creator's handle, or the name when there is none. */
+export function otherParty(item: HomeItem) {
+  return item.handle ? `@${item.handle}` : item.otherName;
+}
+
+/** Orders that need the viewer, least time first. Only the first action is primary. */
 export function NeedsYouList({ items, orderPath, now }: NeedsYouListProps) {
   return (
-    <ul className="rise-list border-line bg-card divide-line divide-y rounded-(--radius-card) border">
+    <ul
+      aria-label="Orders that need you"
+      className="rise-list border-line bg-card divide-line divide-y rounded-(--radius-card) border"
+    >
       {items.map((item, index) => {
         const due = dueText(item.deadline, now);
+        const href = `${orderPath}/${item.orderId}`;
 
         return (
-          <li
-            className={`flex-wrap items-center gap-x-6 gap-y-4 p-4 sm:p-6 ${index === 0 ? "hidden lg:flex" : "flex"}`}
-            key={item.orderId}
-          >
+          <li className="flex flex-wrap items-center gap-x-5 gap-y-4 p-4 sm:px-6 sm:py-5" key={item.orderId}>
             <div className="min-w-0 flex-[1_1_240px]">
               {due ? <p className="text-pending text-sm font-semibold">{due}</p> : null}
-              <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5">
-                <span className="font-display text-lg font-bold break-words">{item.title}</span>
-                <span className="text-ink-soft text-sm">
-                  {item.otherName}, <Money amount={item.price} />
-                </span>
+              <Link
+                className="font-display text-ink hover:bg-canvas rounded-(--radius-control) -mx-2 flex min-h-11 w-fit max-w-full items-center px-2 text-lg leading-snug font-bold break-words"
+                href={href}
+              >
+                <span className="min-w-0 [overflow-wrap:anywhere]">{item.title}</span>
+              </Link>
+              <p className="text-ink-soft text-[15px] break-words">
+                {otherParty(item)} · <Money amount={item.price} />
               </p>
               <span className="mt-2 flex flex-wrap gap-2">
                 {item.isCampaign ? <StatusChip tone="neutral">Campaign</StatusChip> : null}
@@ -51,7 +59,7 @@ export function NeedsYouList({ items, orderPath, now }: NeedsYouListProps) {
             </div>
             <Button
               className="w-full sm:w-44"
-              href={`${orderPath}/${item.orderId}`}
+              href={href}
               size="lg"
               variant={index === 0 ? "primary" : "secondary"}
             >

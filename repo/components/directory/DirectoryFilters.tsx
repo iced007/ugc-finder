@@ -3,30 +3,21 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
-import { PRICE_MAX_TAKA, PRICE_MIN_TAKA } from "@/convex/lib/config";
+import {
+  FOLLOWER_FILTER_OPTIONS,
+  PRICE_FILTER_BANDS,
+} from "@/convex/lib/config";
 import { CATEGORIES, PLATFORMS } from "@/convex/lib/validation";
 
 const DEBOUNCE_MS = 300;
-const FIELD_CLASS = `mt-1 ${inputClass}`;
+const LABEL_CLASS = "block text-[15px] font-semibold";
+const FIELD_CLASS = `mt-2 min-h-12 font-normal ${inputClass}`;
 const SELECTS = [
   { name: "category", label: "Category", options: CATEGORIES },
   { name: "platform", label: "Platform", options: PLATFORMS },
 ] as const;
-const NUMBERS = [
-  {
-    name: "minPrice",
-    label: "Minimum price (taka)",
-    hint: String(PRICE_MIN_TAKA),
-  },
-  {
-    name: "maxPrice",
-    label: "Maximum price (taka)",
-    hint: String(PRICE_MAX_TAKA),
-  },
-  { name: "minFollowers", label: "Minimum followers", hint: "Any" },
-] as const;
+const PRICE_CHIPS = [{ label: "Any" }, ...PRICE_FILTER_BANDS];
 
 /** Reads the filters from a URL query string, dropping values that are not valid. */
 export function readFilters(params: URLSearchParams) {
@@ -48,7 +39,6 @@ export function DirectoryFilters() {
   const urlQuery = searchParams.toString();
   const [draft, setDraft] = useState(() => readFilters(searchParams));
   const [seenQuery, setSeenQuery] = useState(urlQuery);
-  const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   // The URL can change from outside the form (reset link, back button).
@@ -60,9 +50,9 @@ export function DirectoryFilters() {
   // Drops a pending write when the URL changes or the page is left.
   useEffect(() => () => window.clearTimeout(timer.current), [urlQuery]);
 
-  function update(name: keyof typeof draft, value: string) {
+  function update(changes: Partial<typeof draft>) {
     const params = new URLSearchParams(
-      Object.entries({ ...draft, [name]: value }).filter(
+      Object.entries({ ...draft, ...changes }).filter(
         ([, entry]) => entry !== "",
       ),
     );
@@ -78,47 +68,35 @@ export function DirectoryFilters() {
     }, DEBOUNCE_MS);
   }
 
-  const activeCount = [...SELECTS, ...NUMBERS].filter(
-    ({ name }) => draft[name] !== "",
-  ).length;
+  // A follower count typed into an old link stays visible as its own choice.
+  const followers: number[] = [...FOLLOWER_FILTER_OPTIONS];
+  if (draft.minFollowers && !followers.includes(Number(draft.minFollowers))) {
+    followers.push(Number(draft.minFollowers));
+  }
 
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(event) => event.preventDefault()}
       role="search"
     >
-      <label className="block text-sm font-medium">
+      <label className={LABEL_CLASS}>
         Search by name
         <input
           className={FIELD_CLASS}
           maxLength={100}
-          onChange={(event) => update("search", event.target.value)}
+          onChange={(event) => update({ search: event.target.value })}
           type="search"
           value={draft.search}
         />
       </label>
-      <Button
-        aria-controls="directory-filters"
-        aria-expanded={open}
-        className="w-full sm:hidden"
-        onClick={() => setOpen(!open)}
-        type="button"
-        variant="secondary"
-      >
-        {open ? "Hide filters" : "Show filters"}
-        {activeCount > 0 ? ` (${activeCount})` : ""}
-      </Button>
-      <div
-        className={`${open ? "grid" : "hidden"} gap-3 sm:grid sm:grid-cols-3 lg:grid-cols-5`}
-        id="directory-filters"
-      >
+      <div className="grid gap-3.5 sm:grid-cols-3">
         {SELECTS.map(({ name, label, options }) => (
-          <label className="block text-sm font-medium" key={name}>
+          <label className={LABEL_CLASS} key={name}>
             {label}
             <select
               className={`${FIELD_CLASS} capitalize`}
-              onChange={(event) => update(name, event.target.value)}
+              onChange={(event) => update({ [name]: event.target.value })}
               value={draft[name]}
             >
               <option value="">Any</option>
@@ -130,19 +108,46 @@ export function DirectoryFilters() {
             </select>
           </label>
         ))}
-        {NUMBERS.map(({ name, label, hint }) => (
-          <label className="block text-sm font-medium" key={name}>
-            {label}
-            <input
-              className={FIELD_CLASS}
-              inputMode="numeric"
-              maxLength={10}
-              onChange={(event) => update(name, event.target.value)}
-              placeholder={hint}
-              value={draft[name]}
-            />
-          </label>
-        ))}
+        <label className={LABEL_CLASS}>
+          Followers
+          <select
+            className={FIELD_CLASS}
+            onChange={(event) => update({ minFollowers: event.target.value })}
+            value={draft.minFollowers}
+          >
+            <option value="">Any</option>
+            {followers.map((count) => (
+              <option key={count} value={count}>
+                {count.toLocaleString("en-US")}+
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div aria-labelledby="price-filter-label" role="group">
+        <span className={LABEL_CLASS} id="price-filter-label">
+          Price per video
+        </span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {PRICE_CHIPS.map((band) => {
+            const minPrice = "min" in band ? String(band.min ?? "") : "";
+            const maxPrice = "max" in band ? String(band.max ?? "") : "";
+            const pressed =
+              draft.minPrice === minPrice && draft.maxPrice === maxPrice;
+
+            return (
+              <button
+                aria-pressed={pressed}
+                className={`min-h-11 rounded-full border px-4 text-[15px] font-medium ${pressed ? "border-primary bg-primary text-white" : "border-field bg-card text-ink hover:border-ink"}`}
+                key={band.label}
+                onClick={() => update({ minPrice, maxPrice })}
+                type="button"
+              >
+                {band.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </form>
   );

@@ -2,15 +2,13 @@ import { fetchQuery } from "convex/nextjs";
 import { redirect } from "next/navigation";
 
 import { HomeEarnings } from "@/components/creator/HomeEarnings";
-import { OpenCampaigns } from "@/components/creator/OpenCampaigns";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { NeedsYouList } from "@/components/dashboard/NeedsYouList";
-import { NextStepCard } from "@/components/dashboard/NextStepCard";
 import { SetupSteps } from "@/components/dashboard/SetupSteps";
 import { WaitingList } from "@/components/dashboard/WaitingList";
-import { rankFor } from "@/convex/lib/ranks";
 import { api } from "@/convex/_generated/api";
 import { convexAuthNextjsAccessToken } from "@/lib/convexAuth";
+import { dueText } from "@/lib/dueText";
 import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
 export const instant = false;
@@ -26,11 +24,7 @@ export default async function CreatorPage() {
     redirect("/dashboard");
   }
 
-  const [profile, earnings, open] = await Promise.all([
-    fetchQuery(api.creatorProfiles.getMine, {}, { token }),
-    fetchQuery(api.earnings.getMine, {}, { token }),
-    fetchQuery(api.applications.listOpen, { page: 0 }, { token }),
-  ]);
+  const earnings = await fetchQuery(api.earnings.getMine, {}, { token });
 
   // Read once per request so every row counts from the same moment.
   // eslint-disable-next-line react-hooks/purity
@@ -38,19 +32,15 @@ export default async function CreatorPage() {
   const { needsYou, waiting, setup } = home;
   const hasOrders = needsYou.length + waiting.length + home.finished > 0;
   const count = needsYou.length;
-  const campaigns = open?.campaigns ?? [];
-  const completed = profile?.completedOrders ?? 0;
-  const rank = rankFor(completed);
-  const toNext = rank.nextAt === undefined ? 0 : rank.nextAt - completed;
-  const rankText =
-    rank.nextAt === undefined
-      ? `${rank.label}.`
-      : `${rank.label}. ${toNext} more completed ${toNext === 1 ? "order" : "orders"} to Rank ${rank.rank + 1}.`;
+  // The most urgent order is first: "18 hours left" reads "Due in 18 hours."
+  const due = dueText(needsYou[0]?.deadline ?? null, now);
+  const dueLine = due?.endsWith(" left")
+    ? `Due in ${due.replace(" left", "")}.`
+    : due && `${due}.`;
 
   if (!hasOrders) {
     return (
       <DashboardShell role="creator">
-        <div className="flex flex-col gap-6">
           <SetupSteps
             steps={[
               {
@@ -76,64 +66,42 @@ export default async function CreatorPage() {
               },
             ]}
           />
-          <div className="max-w-3xl">
-            <OpenCampaigns campaigns={campaigns} />
-          </div>
-        </div>
       </DashboardShell>
     );
   }
 
   return (
     <DashboardShell role="creator">
-      <div className="flex flex-col gap-6 lg:gap-8">
+      <div className="flex flex-col gap-6 md:gap-8">
         <div>
           <h1 className="text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.5rem]">
             {count === 0
               ? "Nothing needs you right now"
               : `${count} ${count === 1 ? "order needs" : "orders need"} you`}
           </h1>
-          <p className="text-ink-soft mt-2">
-            {count === 0
-              ? "We will show orders here when it is your turn."
-              : "The ones with the least time come first."}
-          </p>
+          {count === 0 ? (
+            <p className="text-ink-soft mt-2">We will show orders here when it is your turn.</p>
+          ) : dueLine ? (
+            <p className="text-ink-soft mt-2">{dueLine}</p>
+          ) : null}
         </div>
 
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] md:items-start xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-4">
             {count > 0 ? (
-              <>
-                <NextStepCard item={needsYou[0]} now={now} orderPath={ORDER_PATH} />
-                <div className={count === 1 ? "hidden lg:block" : undefined}>
-                  {count > 1 ? (
-                    <h2 className="mb-3 text-2xl font-bold lg:hidden">
-                      {count - 1} more {count === 2 ? "needs" : "need"} you
-                    </h2>
-                  ) : null}
-                  <NeedsYouList items={needsYou} now={now} orderPath={ORDER_PATH} />
-                </div>
-              </>
+              <NeedsYouList items={needsYou} now={now} orderPath={ORDER_PATH} />
             ) : null}
             <p className="text-ink-soft text-xs">{SIMULATED_PAYMENT_NOTE}</p>
           </div>
 
-          {/* Phone: waiting, earnings, campaigns. Desktop: earnings, campaigns, waiting. */}
-          <div className="flex flex-col gap-6">
-            <div className="lg:order-last">
-              <WaitingList
-                items={waiting}
-                now={now}
-                orderPath={ORDER_PATH}
-                title="Waiting on brands"
-              />
-            </div>
-            <HomeEarnings
-              paid={earnings?.paid ?? 0}
-              pending={earnings?.pending ?? 0}
-              rankText={rankText}
+          <div className="flex min-w-0 flex-col gap-5">
+            {earnings ? <HomeEarnings {...earnings} /> : null}
+            <WaitingList
+              items={waiting}
+              now={now}
+              orderPath={ORDER_PATH}
+              title="Waiting on brands"
             />
-            <OpenCampaigns campaigns={campaigns} />
           </div>
         </div>
       </div>

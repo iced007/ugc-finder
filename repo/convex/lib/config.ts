@@ -26,6 +26,20 @@ export const SAMPLE_CLEANUP_BATCH_SIZE = 50;
 
 export const DIRECTORY_PAGE_SIZE = 12;
 export const DIRECTORY_SCAN_LIMIT = 500;
+// Directory filter choices (V.9): price chips in taka (limits included) and
+// the minimum follower counts.
+export const PRICE_FILTER_BANDS: readonly {
+  label: string;
+  min?: number;
+  max?: number;
+}[] = [
+  { label: "Up to ৳2,000", max: 2000 },
+  { label: "৳2,000–5,000", min: 2000, max: 5000 },
+  { label: "৳5,000+", min: 5000 },
+];
+export const FOLLOWER_FILTER_OPTIONS = [
+  1000, 5000, 10000, 20000, 40000, 80000, 100000,
+] as const;
 
 export const BRIEF_TITLE_MAX_CHARS = 80;
 export const BRIEF_TEXT_MAX_CHARS = 2000;

@@ -18,7 +18,6 @@ import { EmptyState, LoadingState } from "@/components/ui/States";
 import { DirectoryFrame } from "@/components/directory/DirectoryFrame";
 import { api } from "@/convex/_generated/api";
 import { DIRECTORY_PAGE_SIZE } from "@/convex/lib/config";
-import { preferredPayModelLabel } from "@/lib/validation/creatorProfile";
 
 type Filters = ReturnType<typeof readFilters>;
 
@@ -114,7 +113,7 @@ function ResultsPage({
 
         return (
           <Card
-            className="min-w-0 p-4"
+            className="min-w-0 p-5"
             href={`/creators/${creator.profileId}`}
             key={creator.profileId}
           >
@@ -123,29 +122,30 @@ function ResultsPage({
                 name={creator.displayName}
                 url={photos[creator.profileId]}
               />
-              <h2 className="min-w-0 text-lg font-semibold break-words">
-                {creator.displayName}
-              </h2>
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold [overflow-wrap:anywhere]">
+                  {creator.handle ? `@${creator.handle}` : creator.displayName}
+                </h2>
+                <p className="text-ink-soft text-sm break-words capitalize">
+                  {creator.categories.join(", ")}
+                </p>
+              </div>
             </div>
-            <p className="text-ink-soft text-sm capitalize">
-              {creator.categories.join(", ")}
-            </p>
-            <div className="mt-2">
+            <div className="mt-3">
               <RankBadge completedOrders={creator.completedOrders} />
             </div>
-            <p className="mt-3 font-medium">
-              <Money amount={creator.pricePerVideo} /> per video
-            </p>
-            {top ? (
-              <p className="text-ink-soft text-sm">
-                <span className="capitalize">{top.platform}</span>:{" "}
-                {top.followerCount.toLocaleString("en-US")} followers
+            <div className="border-line mt-3 border-t pt-3">
+              <p className="text-[17px] font-semibold">
+                <Money amount={creator.pricePerVideo} /> per video
               </p>
-            ) : null}
+              {top ? (
+                <p className="text-ink-soft text-sm">
+                  <span className="capitalize">{top.platform}</span> ·{" "}
+                  {top.followerCount.toLocaleString("en-US")} followers
+                </p>
+              ) : null}
+            </div>
             <TrackRecord compact record={creator.trackRecord} />
-            <p className="text-primary mt-2 text-sm font-medium">
-              {preferredPayModelLabel(creator.preferredPayModel)}
-            </p>
           </Card>
         );
       })}
@@ -199,9 +199,10 @@ function Directory() {
 export default function CreatorsPage() {
   return (
     <DirectoryFrame mainClassName="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="mb-4 text-2xl font-bold tracking-tight">
-        Find the right creators for your next campaign.
+      <h1 className="text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.5rem]">
+        Find creators
       </h1>
+      <p className="text-ink-soft mt-2 mb-7">For your next brief or campaign.</p>
       <Suspense fallback={<LoadingState label="Loading creators…" />}>
         <Directory />
       </Suspense>

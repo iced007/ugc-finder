@@ -94,6 +94,16 @@
   }
 }
 
+/* Radio and checkbox cards ring the whole card, not the control inside. */
+.choice-card:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.choice-card input:focus-visible {
+  outline: none;
+}
+
 /* Panels and dialogs fade in from the control that opened them (motion-01.md
    M.3). The reduced-motion rule below cuts these to an instant change. */
 @utility pop-down {

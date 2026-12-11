@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { NeedsYouList } from "@/components/dashboard/NeedsYouList";
-import { NextStepCard } from "@/components/dashboard/NextStepCard";
 import { SetupSteps } from "@/components/dashboard/SetupSteps";
 import { WaitingList } from "@/components/dashboard/WaitingList";
 import { Button } from "@/components/ui/Button";
@@ -28,7 +27,7 @@ export default async function BrandPage() {
   // Read once per request so every row counts from the same moment.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const { needsYou, waiting, toRate, setup } = home;
+  const { needsYou, waiting, toRate, setup, money } = home;
   const hasOrders = needsYou.length + waiting.length + home.finished > 0;
   const count = needsYou.length;
 
@@ -61,7 +60,7 @@ export default async function BrandPage() {
           ]}
         />
       ) : (
-        <div className="flex flex-col gap-6 lg:gap-8">
+        <div className="flex flex-col gap-6 md:gap-8">
           <div>
             <h1 className="text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.5rem]">
               {count === 0
@@ -75,25 +74,33 @@ export default async function BrandPage() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+          <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] md:items-start xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex min-w-0 flex-col gap-4">
               {count > 0 ? (
-                <>
-                  <NextStepCard item={needsYou[0]} now={now} orderPath={ORDER_PATH} />
-                  <div className={count === 1 ? "hidden lg:block" : undefined}>
-                    {count > 1 ? (
-                      <h2 className="mb-3 text-2xl font-bold lg:hidden">
-                        {count - 1} more {count === 2 ? "needs" : "need"} you
-                      </h2>
-                    ) : null}
-                    <NeedsYouList items={needsYou} now={now} orderPath={ORDER_PATH} />
-                  </div>
-                </>
+                <NeedsYouList items={needsYou} now={now} orderPath={ORDER_PATH} />
               ) : null}
               <p className="text-ink-soft text-xs">{SIMULATED_PAYMENT_NOTE}</p>
             </div>
 
-            <div className="flex flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-5">
+              <section className="border-line bg-card rounded-(--radius-card) border p-4 sm:px-6 sm:py-5">
+                <h2 className="text-xl font-bold">Your money</h2>
+                <dl className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <dt className="text-ink-soft text-sm">Held now</dt>
+                    <dd className="font-display text-2xl font-extrabold break-words">
+                      <Money amount={money.held} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-soft text-sm">Paid out</dt>
+                    <dd className="font-display text-success text-2xl font-extrabold break-words">
+                      <Money amount={money.paidOut} />
+                    </dd>
+                  </div>
+                </dl>
+                <p className="text-ink-soft mt-3 text-sm">Held by JORA until each post is up.</p>
+              </section>
               <WaitingList
                 items={waiting}
                 now={now}

@@ -70,6 +70,9 @@ describe("orders", () => {
         status: "awaiting_payment",
         displayName: "Rima",
         canRate: false,
+        handle: null,
+        postedAt: null,
+        action: "Pay now",
       },
     ]);
   });

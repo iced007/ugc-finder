@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import { missingName } from "./lib/accounts";
+import { ledgerTotals } from "./lib/ledger";
 import { orderTurn } from "./lib/orderTurn";
 import { isOpenStatus } from "./orderMachine";
 
@@ -45,6 +46,7 @@ async function homeItem(ctx: QueryCtx, viewer: Role, order: Doc<"orders">) {
   const step = orderTurn(order);
   const brief = await ctx.db.get("briefs", order.briefId);
   let deadline: number | null = null;
+  let reportWaiting = false;
 
   if (step.deadline === "liveUntil") {
     const post = await ctx.db
@@ -52,6 +54,7 @@ async function homeItem(ctx: QueryCtx, viewer: Role, order: Doc<"orders">) {
       .withIndex("by_order", (q) => q.eq("orderId", order._id))
       .first();
     deadline = post?.liveUntil ?? null;
+    reportWaiting = post?.removalStatus === "pending";
   } else if (step.deadline !== null) {
     deadline = order[step.deadline] ?? null;
   }
@@ -60,6 +63,13 @@ async function homeItem(ctx: QueryCtx, viewer: Role, order: Doc<"orders">) {
     orderId: order._id,
     title: brief?.title ?? "",
     otherName: await otherName(ctx, viewer, order),
+    // The creator's public app handle, for the brand's rows.
+    handle:
+      viewer === "brand"
+        ? ((await ctx.db.get("users", order.creatorId))?.username ?? null)
+        : null,
+    // A waiting report stops the next payment.
+    reportWaiting,
     price: order.price,
     status: order.status,
     deadline,
@@ -96,10 +106,23 @@ async function splitOrders(
   };
 }
 
+/** What JORA still holds across these orders, and what creators were paid. */
+async function brandMoney(ctx: QueryCtx, orders: Doc<"orders">[]) {
+  const totals = await Promise.all(
+    orders.map((order) => ledgerTotals(ctx, order._id)),
+  );
+
+  return {
+    held: totals.reduce((sum, row) => sum + row.remaining, 0),
+    paidOut: totals.reduce((sum, row) => sum + row.released, 0),
+  };
+}
+
 /**
  * The signed-in brand's home: open orders that need the brand (soonest
  * deadline first) and the rest (newest first), the finished count, setup
- * flags and the newest finished order not yet rated. Null for anyone else.
+ * flags, held and paid-out totals and the newest finished order not yet rated.
+ * Null for anyone else.
  */
 export const brandHome = query({
   args: {},
@@ -139,6 +162,7 @@ export const brandHome = query({
     return {
       ...(await splitOrders(ctx, "brand", orders)),
       setup: { profileSaved: profile !== null, hasBrief: brief !== null },
+      money: await brandMoney(ctx, orders),
       toRate:
         toRate === null
           ? null

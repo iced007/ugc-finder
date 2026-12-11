@@ -1,9 +1,47 @@
 import { getAuthUserId } from "./lib/auth";
 
-import { query } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { query, type QueryCtx } from "./_generated/server";
 import { missingName } from "./lib/accounts";
 import { ledgerTotals } from "./lib/ledger";
+import { splitPayout } from "./lib/orderRules";
 import { isOpenStatus } from "./orderMachine";
+
+/**
+ * The next dated payment of a direct-hire order, or null: campaign orders are
+ * paid day by day, and a waiting report stops the money.
+ */
+async function nextPayment(ctx: QueryCtx, order: Doc<"orders">) {
+  if (order.payModel !== undefined) {
+    return null;
+  }
+
+  const split = splitPayout(order.price, order.platformFee);
+
+  if (order.status === "posted" && order.autoApproveAt !== undefined) {
+    return {
+      amount: split.upfrontRelease,
+      at: order.autoApproveAt,
+      part: "upfront" as const,
+    };
+  }
+  if (order.status !== "live_period") {
+    return null;
+  }
+
+  const post = await ctx.db
+    .query("posts")
+    .withIndex("by_order", (q) => q.eq("orderId", order._id))
+    .first();
+
+  return post?.liveUntil === undefined || post.removalStatus === "pending"
+    ? null
+    : {
+        amount: split.finalRelease,
+        at: post.liveUntil,
+        part: "final" as const,
+      };
+}
 
 /**
  * What the signed-in creator has been paid and what is still held in escrow for
@@ -61,6 +99,7 @@ export const getMine = query({
           paid,
           pending,
           isCampaign,
+          next: pending > 0 ? await nextPayment(ctx, order) : null,
         };
       }),
     );

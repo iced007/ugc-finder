@@ -9,6 +9,7 @@ import { missingName } from "./lib/accounts";
 import { ACCEPT_WINDOW_HOURS } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
 import { deliveryDeadlineFrom, platformFeeFor } from "./lib/orderRules";
+import { orderTurn } from "./lib/orderTurn";
 import { requireRole } from "./lib/roles";
 import { sslcommerzConfigured } from "./lib/sslcommerz";
 import { isOpenStatus, transition } from "./orderMachine";
@@ -113,6 +114,18 @@ export const listForBrief = query({
             profile?.displayName ?? (await missingName(ctx, order.creatorId)),
           // A finished order the brand has not rated yet (7.5c).
           canRate: finished && rating === null,
+          handle:
+            (await ctx.db.get("users", order.creatorId))?.username ?? null,
+          postedAt:
+            (
+              await ctx.db
+                .query("posts")
+                .withIndex("by_order", (q) => q.eq("orderId", order._id))
+                .first()
+            )?.postedAt ?? null,
+          // The brand's next move, or null when it is not the brand's turn.
+          action:
+            orderTurn(order).turn === "brand" ? orderTurn(order).label : null,
         };
       }),
     );

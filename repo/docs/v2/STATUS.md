@@ -4,8 +4,8 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: V.4 Brand home (`docs/v2/tasks/design-v2.md`); B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`) is still open.\
-Last done: LV.0 to LV.5 (2026-12-10). Not verified: reduced motion (LV.2 to LV.4); a touch swipe skipping the intro (LV.2).\
+**Current focus:** Next: V.10 Brand profile (`docs/v2/tasks/design-v2.md`); B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`) is still open.\
+Last done: V.9 (2026-12-11). Not verified: /creators signed out and in the brand shell (V.9); signed-in brand pages (V.4, V.6 to V.8b); creator home with orders (V.5).\
 Older unverified checks are in this file's git history, up to commit 34c9fe8.
 **Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
 **Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -347,13 +347,13 @@ Specs: `docs/v2/tasks/design-v2.md`; the decisions are at the top of that file. 
 - [x] V.1 Colour tokens and the logo dot — v2 values for the existing tokens, live/field/thread tokens, pink record dot
 - [x] V.2 Live pill, dates and link rows — live tone, formatDate, RowLink, field borders
 - [x] V.3 App shell — sidebar from 768px, five-tab phone bar without More, navy bell badge, Sign out on Profile
-- [ ] V.4 Brand home
-- [ ] V.5 Creator home
-- [ ] V.6 Briefs list
-- [ ] V.7 Campaigns list
-- [ ] V.8a New campaign page
-- [ ] V.8b New campaign form controls
-- [ ] V.9 Find creators
+- [x] V.4 Brand home — needs-you rows with one primary action, Your money card, waiting rows as links
+- [x] V.5 Creator home — needs-you rows, earnings card with next payment, waiting rows; campaigns and rank off home
+- [x] V.6 Briefs list — order rows with dates, pills and one primary action
+- [x] V.7 Campaigns list — campaign cards with apply count, past campaigns section
+- [x] V.8a New campaign page — form on /brand/campaigns/new with back link and cancel
+- [x] V.8b New campaign form controls — slot stepper, platform and pay-model radio cards with focus rings
+- [x] V.9 Find creators — price chips from PRICE_FILTER_BANDS, restyled filters and cards
 - [ ] V.10 Brand profile
 - [ ] V.11 Creator orders
 - [ ] V.12 Creator campaigns
