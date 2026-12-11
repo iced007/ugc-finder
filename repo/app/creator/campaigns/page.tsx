@@ -13,6 +13,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { APPLICATION_PITCH_MAX_CHARS } from "@/convex/lib/config";
 import { CAMPAIGN_CREATOR_TERMS } from "@/lib/campaignText";
+import { formatDate } from "@/lib/formatDate";
 import { userMessage } from "@/lib/userError";
 
 type Campaign = NonNullable<
@@ -22,17 +23,6 @@ type Application = NonNullable<
   FunctionReturnType<typeof api.applications.listMine>
 >[number];
 
-// Bangladesh-first: the viewer's own time zone must not shift the date.
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeZone: "Asia/Dhaka",
-});
-
-const PAY_MODEL_LABELS: Record<Campaign["defaultPayModel"], string> = {
-  fixed_bonus: "Fixed price",
-  pay_per_view: "Pay per view",
-};
-
 const PLATFORM_LABELS: Record<Campaign["platforms"][number], string> = {
   instagram: "Instagram",
   facebook: "Facebook",
@@ -40,11 +30,11 @@ const PLATFORM_LABELS: Record<Campaign["platforms"][number], string> = {
 
 const APPLICATION_STATUS: Record<
   Application["status"],
-  { label: string; tone: "progress" | "done" | "stopped" | "neutral" }
+  { label: string; tone: "attention" | "done" | "stopped" | "neutral" }
 > = {
-  applied: { label: "Applied", tone: "progress" },
+  applied: { label: "Waiting", tone: "attention" },
   accepted: { label: "Accepted", tone: "done" },
-  rejected: { label: "Not selected", tone: "stopped" },
+  rejected: { label: "Not picked", tone: "stopped" },
   withdrawn: { label: "Withdrawn", tone: "neutral" },
 };
 
@@ -137,7 +127,7 @@ function ApplyForm({
             {approvedSamples.map((sample, index) => (
               <option key={sample._id} value={sample._id}>
                 Sample {index + 1} ({Math.round(sample.durationSeconds)}s,{" "}
-                {dateFormat.format(sample.createdAt)})
+                {formatDate(sample.createdAt)})
               </option>
             ))}
           </select>
@@ -169,48 +159,70 @@ function ApplyForm({
   );
 }
 
-function CampaignCard({ campaign }: { campaign: Campaign }) {
-  const [open, setOpen] = useState(false);
+function CampaignCard({
+  campaign,
+  open,
+  primary,
+  onOpen,
+}: {
+  campaign: Campaign;
+  open: boolean;
+  primary: boolean;
+  onOpen: (open: boolean) => void;
+}) {
   const full = campaign.placesLeft === 0;
 
   return (
-    <li className="border-line bg-card min-w-0 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere]">
-      <h3 className="text-lg font-semibold">{campaign.title}</h3>
-      <p className="text-ink-soft text-sm">
-        {campaign.product}
-        {campaign.category !== null && ` · ${campaign.category}`}
-      </p>
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-ink-soft">Platforms</dt>
-        <dd>{campaign.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")}</dd>
-        <dt className="text-ink-soft">Pay</dt>
-        <dd>
-          {PAY_MODEL_LABELS[campaign.defaultPayModel]}, {campaign.payDays} days
-        </dd>
-        <dt className="text-ink-soft">Earn up to</dt>
-        <dd>
-          <Money amount={campaign.maxEarning} />
-        </dd>
-        <dt className="text-ink-soft">Places left</dt>
-        <dd>{campaign.placesLeft}</dd>
-        <dt className="text-ink-soft">Apply by</dt>
-        <dd>{dateFormat.format(campaign.applyBy)}</dd>
-      </dl>
-      {campaign.applied ? (
-        <p className="mt-3">
-          <StatusChip tone="progress">Applied</StatusChip>
-        </p>
-      ) : open ? (
-        <ApplyForm campaignId={campaign._id} onDone={() => setOpen(false)} />
-      ) : (
-        <Button
-          className="mt-3 w-full"
-          disabled={full}
-          onClick={() => setOpen(true)}
-          type="button"
-        >
-          {full ? "No places left" : "Apply"}
-        </Button>
+    <li className="border-line bg-card min-w-0 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere] sm:px-6 sm:py-5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+        <div className="min-w-0 flex-[1_1_240px]">
+          <h3 className="text-lg leading-snug font-bold">{campaign.title}</h3>
+          <p className="text-ink-soft mt-1 text-[15px]">
+            {campaign.businessName} ·{" "}
+            {campaign.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")} ·{" "}
+            {campaign.defaultPayModel === "fixed_bonus" &&
+            campaign.fixedPrice !== null ? (
+              <>
+                <Money amount={campaign.fixedPrice} />
+                {campaign.bonus ? " + bonus" : ""}
+              </>
+            ) : (
+              <>
+                up to <Money amount={campaign.maxEarning} /> per view
+              </>
+            )}{" "}
+            · Apply by {formatDate(campaign.applyBy)}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <StatusChip tone={full ? "neutral" : "progress"}>
+              {full
+                ? "No places left"
+                : `${campaign.placesLeft} ${campaign.placesLeft === 1 ? "place" : "places"} left`}
+            </StatusChip>
+            {campaign.applied ? <StatusChip tone="attention">Applied</StatusChip> : null}
+          </div>
+        </div>
+        {!campaign.applied && !full && !open && (
+          <Button
+            className="w-full sm:w-auto sm:min-w-36"
+            onClick={() => onOpen(true)}
+            size="lg"
+            type="button"
+            variant={primary ? "primary" : "secondary"}
+          >
+            Apply
+          </Button>
+        )}
+      </div>
+      {open && !campaign.applied && (
+        <>
+          <p className="text-ink-soft mt-3 text-sm">
+            {campaign.product}
+            {campaign.category !== null && ` · ${campaign.category}`} · Paid over{" "}
+            {campaign.payDays} days · Earn up to <Money amount={campaign.maxEarning} />
+          </p>
+          <ApplyForm campaignId={campaign._id} onDone={() => onOpen(false)} />
+        </>
       )}
     </li>
   );
@@ -218,6 +230,7 @@ function CampaignCard({ campaign }: { campaign: Campaign }) {
 
 function OpenCampaigns() {
   const [page, setPage] = useState(0);
+  const [openId, setOpenId] = useState<Id<"campaigns"> | null>(null);
   const result = useQuery(api.applications.listOpen, { page });
 
   if (result === undefined) {
@@ -242,9 +255,20 @@ function OpenCampaigns() {
 
   return (
     <>
-      <ul className="mt-4 grid items-start gap-4 sm:grid-cols-2">
+      <ul className="mt-3 space-y-3.5">
         {result.campaigns.map((campaign) => (
-          <CampaignCard campaign={campaign} key={campaign._id} />
+          <CampaignCard
+            campaign={campaign}
+            key={campaign._id}
+            onOpen={(open) => setOpenId(open ? campaign._id : null)}
+            open={openId === campaign._id}
+            // One navy button: an open form has its own.
+            primary={
+              openId === null &&
+              campaign ===
+                result.campaigns.find((row) => !row.applied && row.placesLeft > 0)
+            }
+          />
         ))}
       </ul>
       {(page > 0 || result.hasMore) && (
@@ -289,17 +313,20 @@ function ApplicationRow({ application }: { application: Application }) {
   }
 
   return (
-    <li className="border-line bg-card min-w-0 rounded-(--radius-card) border p-4 [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{application.title}</h3>
-        <StatusChip tone={status.tone}>{status.label}</StatusChip>
+    <li className="border-line bg-card min-w-0 rounded-(--radius-card) border p-5 [overflow-wrap:anywhere]">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 text-lg leading-snug font-bold">{application.title}</h3>
+        <StatusChip className="shrink-0" tone={status.tone}>
+          {status.label}
+        </StatusChip>
       </div>
-      <p className="text-ink-soft mt-1 text-xs">
-        Applied {dateFormat.format(application.createdAt)}
+      <p className="text-ink-soft mt-2 text-sm">
+        {application.businessName !== null && `${application.businessName} · `}
+        Applied {formatDate(application.createdAt)}
       </p>
-      <p className="text-ink-soft mt-2 text-sm whitespace-pre-line">
-        {application.pitch}
-      </p>
+      <blockquote className="mt-2 text-[15px] leading-normal whitespace-pre-line">
+        “{application.pitch}”
+      </blockquote>
       {error !== null && (
         <p className="text-danger mt-2 text-sm" role="alert">
           {error}
@@ -336,7 +363,7 @@ function MyApplications() {
   }
 
   return (
-    <ul className="mt-4 grid items-start gap-4 sm:grid-cols-2">
+    <ul className="mt-3 grid items-start gap-3.5 lg:grid-cols-2">
       {applications.map((application) => (
         <ApplicationRow application={application} key={application._id} />
       ))}
@@ -357,18 +384,23 @@ export default function CreatorCampaignsPage() {
 
   return (
     <DashboardShell role="creator">
-      <h1 className="text-2xl font-semibold">Campaigns</h1>
+      <h1 className="text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.5rem]">
+        Campaigns
+      </h1>
+      <p className="text-ink-soft mt-2">
+        Apply to open campaigns. The brand picks who to hire.
+      </p>
       {isCreator ? (
         <>
-          <section aria-labelledby="open-campaigns" className="mt-6">
-            <h2 className="text-lg font-semibold" id="open-campaigns">
+          <section aria-labelledby="open-campaigns" className="mt-7">
+            <h2 className="text-xl font-bold" id="open-campaigns">
               Open campaigns
             </h2>
             <OpenCampaigns />
           </section>
           <section aria-labelledby="my-applications" className="mt-10">
-            <h2 className="text-lg font-semibold" id="my-applications">
-              My applications
+            <h2 className="text-xl font-bold" id="my-applications">
+              Your applications
             </h2>
             <MyApplications />
           </section>

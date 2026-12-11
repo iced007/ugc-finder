@@ -9,6 +9,7 @@ import {
   SAMPLE_CONTENT_TYPES,
   SAMPLE_MAX_BYTES,
   SAMPLE_MAX_SECONDS,
+  SAMPLE_TITLE_MAX_CHARS,
 } from "./lib/config";
 import { deleteObject, headObject, presignGet, presignPut } from "./lib/r2";
 import { isPublicSample } from "./samples";
@@ -29,10 +30,11 @@ export const createUploadUrl = action({
     contentType: v.string(),
     sizeBytes: v.number(),
     durationSeconds: v.number(),
+    title: v.optional(v.string()),
   },
   handler: async (
     ctx,
-    { contentType, sizeBytes, durationSeconds },
+    { contentType, sizeBytes, durationSeconds, title: rawTitle },
   ): Promise<{ sampleId: Id<"sampleVideos">; uploadUrl: string }> => {
     // Throws unless the caller is a creator.
     const { userId, count } = await ctx.runQuery(
@@ -59,6 +61,12 @@ export const createUploadUrl = action({
         `The video must be ${SAMPLE_MAX_SECONDS} seconds or shorter.`,
       );
     }
+    const title = rawTitle?.trim() || undefined;
+    if (title !== undefined && title.length > SAMPLE_TITLE_MAX_CHARS) {
+      throw new ConvexError(
+        `The title must be ${SAMPLE_TITLE_MAX_CHARS} characters or fewer.`,
+      );
+    }
     if (count >= MAX_SAMPLES_PER_CREATOR) {
       throw new ConvexError(
         `You can have up to ${MAX_SAMPLES_PER_CREATOR} samples. Delete one to add another.`,
@@ -70,7 +78,7 @@ export const createUploadUrl = action({
     const uploadUrl = await presignPut(key, contentType, sizeBytes);
     const sampleId: Id<"sampleVideos"> = await ctx.runMutation(
       internal.samples.insertPending,
-      { key, contentType, sizeBytes, durationSeconds },
+      { key, contentType, sizeBytes, durationSeconds, title },
     );
 
     return { sampleId, uploadUrl };

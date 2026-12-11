@@ -95,6 +95,7 @@ export const getMine = query({
           businessName:
             brand?.businessName ?? (await missingName(ctx, order.brandId)),
           status: order.status,
+          orderType: order.orderType,
           payout,
           paid,
           pending,

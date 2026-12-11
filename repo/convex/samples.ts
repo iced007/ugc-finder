@@ -66,6 +66,7 @@ export const listMine = query({
     // Storage keys stay on the server.
     return samples.map((sample) => ({
       _id: sample._id,
+      title: sample.title ?? null,
       contentType: sample.contentType,
       sizeBytes: sample.sizeBytes,
       durationSeconds: sample.durationSeconds,
@@ -125,6 +126,7 @@ export const insertPending = internalMutation({
     contentType: v.string(),
     sizeBytes: v.number(),
     durationSeconds: v.number(),
+    title: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await requireRole(ctx, ["creator"]);

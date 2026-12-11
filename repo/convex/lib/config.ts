@@ -9,6 +9,8 @@ export const SAMPLE_MAX_BYTES = 100 * 1024 * 1024;
 export const SAMPLE_MAX_SECONDS = 90;
 export const SAMPLE_CONTENT_TYPES = ["video/mp4", "video/quicktime"] as const;
 export const MAX_SAMPLES_PER_CREATOR = 6;
+// The creator's optional name for a sample.
+export const SAMPLE_TITLE_MAX_CHARS = 60;
 
 // Order videos. Types are SAMPLE_CONTENT_TYPES.
 export const DELIVERY_MAX_BYTES = 300 * 1024 * 1024;

@@ -3,9 +3,12 @@
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { OrderProgress } from "@/components/orders/OrderProgress";
+
 type TabId = "step" | "messages" | "timeline" | "details";
 
 type OrderTabsProps = {
+  orderId: string;
   summary: ReactNode;
   step: ReactNode;
   /** The chat, or null when the order has none (a draft). */
@@ -24,6 +27,7 @@ const WIDE = "(min-width: 1024px)";
  * Every panel stays mounted, so uploads and typed messages survive a switch.
  */
 export function OrderTabs({
+  orderId,
   summary,
   step,
   messages,
@@ -133,6 +137,8 @@ export function OrderTabs({
             key={id}
             role="tabpanel"
           >
+            {/* Shows itself only for direct-hire post orders. */}
+            {id === "step" && <OrderProgress orderId={orderId} />}
             {{ step, timeline, details }[id]}
           </div>
         ))}

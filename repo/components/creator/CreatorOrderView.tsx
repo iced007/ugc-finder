@@ -572,6 +572,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
         )
       }
       newMessages={newMessages}
+      orderId={orderId}
       step={step}
       summary={summary}
       timeline={<OrderTimeline orderId={orderId} status={order.status} />}

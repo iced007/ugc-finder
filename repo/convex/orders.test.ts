@@ -145,6 +145,10 @@ describe("orders", () => {
     expect(await creator.query(api.orders.listForCreator, {})).toStrictEqual([
       {
         _id: orderId,
+        isCampaign: false,
+        open: true,
+        postedAt: null,
+        closed: null,
         orderType: "post_on_page",
         price: 1000,
         status: "awaiting_payment",

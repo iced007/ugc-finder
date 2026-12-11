@@ -5,7 +5,7 @@ import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { SuccessMessage } from "@/components/ui/SuccessMessage";
 import { api } from "@/convex/_generated/api";
@@ -70,6 +70,9 @@ const LINK_INPUTS = [
 type LinkField = (typeof LINK_INPUTS)[number]["field"];
 
 const PRIVATE_NOTE = "Only the JORA team can see this.";
+const cardClass =
+  "border-line bg-card rounded-(--radius-card) border p-5 sm:px-8 sm:py-7";
+const headingClass = "text-ink text-xl font-bold";
 
 export function BrandProfileForm() {
   const me = useQuery(api.users.me);
@@ -92,7 +95,15 @@ export function BrandProfileForm() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-[760px] space-y-5">
+      <div className="mb-7">
+        <h1 className="text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.5rem]">
+          Your brand profile
+        </h1>
+        <p className="text-ink-soft mt-2">
+          Tell creators who you are and what you sell.
+        </p>
+      </div>
       {profile !== null && <LogoPicker name={profile.businessName} />}
       <BrandProfileFields
         accountEmail={account?.email ?? ""}
@@ -188,8 +199,8 @@ function LogoPicker({ name }: { name: string }) {
   }
 
   return (
-    <section className="border-line bg-card rounded-(--radius-card) border p-5 sm:p-8">
-      <h2 className="text-ink text-lg font-bold">Logo</h2>
+    <section className={cardClass}>
+      <h2 className={headingClass}>Logo</h2>
       <div className="mt-4 flex flex-wrap items-center gap-4">
         {url ? (
           // A short-lived signed URL, so next/image optimisation does not apply.
@@ -209,7 +220,11 @@ function LogoPicker({ name }: { name: string }) {
         )}
         <div className="flex flex-wrap gap-2">
           <label
-            className={`border-line inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${busy ? "pointer-events-none opacity-50" : ""}`}
+            className={buttonClass({
+              variant: "secondary",
+              size: "lg",
+              className: `choice-card cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`,
+            })}
           >
             {busy ? "Working…" : url ? "Change logo" : "Upload logo"}
             <input
@@ -312,17 +327,10 @@ function BrandProfileFields({
   }
 
   return (
-    <form className="space-y-8" onSubmit={handleSubmit} noValidate>
-      <section className="border-line bg-card rounded-(--radius-card) border p-5 sm:p-8">
-        <div className="mb-6">
-          <h1 className="text-ink text-2xl font-bold tracking-tight">
-            Your brand profile
-          </h1>
-          <p className="text-ink-soft mt-2 text-sm leading-6">
-            Tell creators who you are and what you sell.
-          </p>
-        </div>
-        <div className="space-y-5">
+    <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      <section className={cardClass}>
+        <h2 className={headingClass}>About</h2>
+        <div className="mt-5 space-y-5">
           <label className="block">
             <span className="text-ink text-sm font-semibold">
               Business name
@@ -338,41 +346,26 @@ function BrandProfileFields({
               </span>
             )}
           </label>
-          <fieldset aria-describedby="brand-links-hint">
+          <fieldset>
             <legend className="text-ink text-sm font-semibold">
-              Business social links
+              What you sell
             </legend>
-            <p className="text-ink-soft mt-1 text-sm" id="brand-links-hint">
-              Add at least one.
-            </p>
-            <div className="mt-3 space-y-4">
-              {LINK_INPUTS.map(({ field, label, placeholder }) => (
-                <label className="block" key={field}>
-                  <span className="text-ink text-sm font-medium">{label}</span>
-                  <input
-                    className={`mt-2 ${inputClass}`}
-                    inputMode="url"
-                    onChange={(event) =>
-                      setLinks((current) => ({
-                        ...current,
-                        [field]: event.target.value,
-                      }))
-                    }
-                    placeholder={placeholder}
-                    type="url"
-                    value={links[field]}
-                  />
-                  {errors[field] && (
-                    <span className="text-danger mt-1 block text-sm">
-                      {errors[field]}
-                    </span>
-                  )}
-                </label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {CATEGORIES.map((item) => (
+                <button
+                  aria-pressed={category === item}
+                  className={`min-h-11 rounded-full border px-4 text-sm font-medium capitalize ${category === item ? "border-primary bg-primary-soft text-primary font-semibold" : "border-field bg-card text-ink"}`}
+                  key={item}
+                  onClick={() => setCategory(item)}
+                  type="button"
+                >
+                  {item}
+                </button>
               ))}
             </div>
-            {errors.links && (
-              <span className="text-danger mt-2 block text-sm" role="alert">
-                {errors.links}
+            {errors.category && (
+              <span className="text-danger mt-1 block text-sm">
+                {errors.category}
               </span>
             )}
           </fieldset>
@@ -418,28 +411,46 @@ function BrandProfileFields({
               </span>
             )}
           </label>
-          <fieldset>
-            <legend className="text-ink text-sm font-semibold">Category</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {CATEGORIES.map((item) => (
-                <button
-                  aria-pressed={category === item}
-                  className={`min-h-11 rounded-full border px-4 text-sm font-medium capitalize ${category === item ? "border-primary bg-primary-soft text-primary font-semibold" : "border-line bg-card text-ink-soft"}`}
-                  key={item}
-                  onClick={() => setCategory(item)}
-                  type="button"
-                >
-                  {item}
-                </button>
+        </div>
+      </section>
+
+      <section className={cardClass}>
+        <fieldset aria-describedby="brand-links-hint">
+          <legend className={headingClass}>Social links</legend>
+          <p className="text-ink-soft mt-2 text-sm" id="brand-links-hint">
+            Add at least one, so creators can check you out.
+          </p>
+            <div className="mt-3 space-y-4">
+              {LINK_INPUTS.map(({ field, label, placeholder }) => (
+                <label className="block" key={field}>
+                  <span className="text-ink text-sm font-medium">{label}</span>
+                  <input
+                    className={`mt-2 ${inputClass}`}
+                    inputMode="url"
+                    onChange={(event) =>
+                      setLinks((current) => ({
+                        ...current,
+                        [field]: event.target.value,
+                      }))
+                    }
+                    placeholder={placeholder}
+                    type="url"
+                    value={links[field]}
+                  />
+                  {errors[field] && (
+                    <span className="text-danger mt-1 block text-sm">
+                      {errors[field]}
+                    </span>
+                  )}
+                </label>
               ))}
             </div>
-            {errors.category && (
-              <span className="text-danger mt-1 block text-sm">
-                {errors.category}
+            {errors.links && (
+              <span className="text-danger mt-2 block text-sm" role="alert">
+                {errors.links}
               </span>
             )}
-          </fieldset>
-        </div>
+        </fieldset>
       </section>
 
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
@@ -447,9 +458,10 @@ function BrandProfileFields({
           className="w-full sm:w-auto"
           disabled={saving}
           saved={saved}
+          size="lg"
           type="submit"
         >
-          {saving ? "Saving…" : "Save profile"}
+          {saving ? "Saving…" : "Save changes"}
         </Button>
         {serverError && <p className="text-danger text-sm">{serverError}</p>}
         {saved && <SuccessMessage>Profile saved</SuccessMessage>}

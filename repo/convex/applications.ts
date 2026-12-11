@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
+import { missingName } from "./lib/accounts";
 import { holdFor } from "./lib/campaignTerms";
 import {
   APPLICATION_PITCH_MAX_CHARS,
@@ -70,6 +71,16 @@ async function placesTaken(ctx: QueryCtx, campaignId: Id<"campaigns">) {
   return rows.filter((row) => row.status !== "withdrawn").length;
 }
 
+/** The business name a campaign is shown under. */
+async function brandName(ctx: QueryCtx, brandId: Id<"users">) {
+  const profile = await ctx.db
+    .query("brandProfiles")
+    .withIndex("by_user", (q) => q.eq("userId", brandId))
+    .unique();
+
+  return profile?.businessName ?? (await missingName(ctx, brandId));
+}
+
 /** Open campaigns the signed-in approved creator can apply to, or null. */
 export const listOpen = query({
   args: { page: v.number() },
@@ -102,6 +113,9 @@ export const listOpen = query({
         return {
           _id: campaign._id,
           title: campaign.title,
+          businessName: await brandName(ctx, campaign.brandId),
+          fixedPrice: campaign.defaultTerms.fixedPrice ?? null,
+          bonus: campaign.defaultTerms.bonus ?? null,
           product: brief?.product ?? "",
           category: brief?.category ?? null,
           platforms: campaign.platforms,
@@ -248,6 +262,8 @@ export const listMine = query({
           _id: application._id,
           campaignId: application.campaignId,
           title: campaign?.title ?? "Campaign removed",
+          businessName:
+            campaign === null ? null : await brandName(ctx, campaign.brandId),
           campaignStatus: campaign?.status ?? null,
           status: application.status,
           pitch: application.pitch,

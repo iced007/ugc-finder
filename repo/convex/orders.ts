@@ -8,7 +8,11 @@ import type { MutationCtx } from "./_generated/server";
 import { missingName } from "./lib/accounts";
 import { ACCEPT_WINDOW_HOURS } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
-import { deliveryDeadlineFrom, platformFeeFor } from "./lib/orderRules";
+import {
+  deliveryDeadlineFrom,
+  platformFeeFor,
+  splitPayout,
+} from "./lib/orderRules";
 import { orderTurn } from "./lib/orderTurn";
 import { requireRole } from "./lib/roles";
 import { sslcommerzConfigured } from "./lib/sslcommerz";
@@ -168,9 +172,29 @@ export const listForCreator = query({
             .query("brandProfiles")
             .withIndex("by_user", (q) => q.eq("userId", order.brandId))
             .unique();
+          const open = isOpenStatus(order.status);
+          const post = await ctx.db
+            .query("posts")
+            .withIndex("by_order", (q) => q.eq("orderId", order._id))
+            .first();
+          // The move that closed the order: when, and who made it.
+          const last = open
+            ? null
+            : await ctx.db
+                .query("orderEvents")
+                .withIndex("by_order", (q) => q.eq("orderId", order._id))
+                .order("desc")
+                .first();
 
           return {
             _id: order._id,
+            isCampaign: order.payModel !== undefined,
+            open,
+            // When the current creator step is due, such as the post link.
+            stepDueAt: order.stepDueAt,
+            postedAt: post?.postedAt ?? null,
+            closed:
+              last === null ? null : { at: last.createdAt, by: last.actor },
             orderType: order.orderType,
             price: order.price,
             status: order.status,
@@ -293,8 +317,36 @@ export const getTimeline = query({
       .withIndex("by_order", (q) => q.eq("orderId", orderId))
       .collect();
 
+    const post = await ctx.db
+      .query("posts")
+      .withIndex("by_order", (q) => q.eq("orderId", orderId))
+      .first();
+    const creator = await ctx.db
+      .query("creatorProfiles")
+      .withIndex("by_user", (q) => q.eq("userId", order.creatorId))
+      .unique();
+
     return {
       _creationTime: order._creationTime,
+      viewer:
+        order.brandId === userId ? ("brand" as const) : ("creator" as const),
+      status: order.status,
+      orderType: order.orderType,
+      isCampaign: order.payModel !== undefined,
+      price: order.price,
+      split: splitPayout(order.price, order.platformFee),
+      creatorName:
+        creator?.displayName ?? (await missingName(ctx, order.creatorId)),
+      post:
+        post === null
+          ? null
+          : {
+              platform: post.platform,
+              postedAt: post.postedAt,
+              liveUntil: post.liveUntil ?? null,
+              // A waiting report stops the next payment.
+              reportWaiting: post.removalStatus === "pending",
+            },
       events: events.map(({ to, actor, createdAt }) => ({
         to,
         actor,

@@ -7,10 +7,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { SampleUploader } from "@/components/creator/SampleUploader";
+import { Button } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { SignedVideo } from "@/components/video/SignedVideo";
 import { api } from "@/convex/_generated/api";
 import { MAX_SAMPLES_PER_CREATOR } from "@/convex/lib/config";
+import { formatDate } from "@/lib/formatDate";
 
 type Sample = NonNullable<
   FunctionReturnType<typeof api.samples.listMine>
@@ -52,57 +54,70 @@ function SampleCard({ sample }: { sample: Sample }) {
   }
 
   return (
-    <li className="border-line bg-card rounded-(--radius-card) border p-3">
-      {/* Keyed by status, so the player reloads once the upload is ready. */}
-      <SignedVideo key={sample.status} sampleId={sample._id} />
-      <div className="text-ink-soft mt-3 flex items-center justify-between gap-2 text-sm">
-        <span>
-          {new Date(sample.createdAt).toLocaleDateString("en-GB")} ·{" "}
-          {Math.round(sample.durationSeconds)} s
-        </span>
-        {sample.status === "pending" && (
-          <StatusChip tone="progress">Processing</StatusChip>
+    <li className="border-line bg-card flex min-w-0 flex-col rounded-(--radius-card) border p-3">
+      {sample.status === "pending" ? (
+        <p className="bg-canvas text-ink-soft flex aspect-[9/16] items-center justify-center rounded-(--radius-control) text-sm font-semibold">
+          Processing…
+        </p>
+      ) : (
+        <SignedVideo sampleId={sample._id} />
+      )}
+      {sample.title !== null && (
+        <h2 className="mt-3 text-[15px] font-semibold [overflow-wrap:anywhere]">
+          {sample.title}
+        </h2>
+      )}
+      <p
+        className={`text-ink-soft text-sm ${sample.title === null ? "mt-3" : "mt-0.5"}`}
+      >
+        {formatDate(sample.createdAt)} · {Math.round(sample.durationSeconds)} s
+      </p>
+      <div className="mt-2">
+        {/* The creator's words; admins keep ReviewBadge's. */}
+        {sample.reviewStatus === "pending" ? (
+          <StatusChip tone="attention">In review</StatusChip>
+        ) : (
+          <ReviewBadge status={sample.reviewStatus} />
         )}
       </div>
-      <div className="mt-2">
-        <ReviewBadge status={sample.reviewStatus} />
+      <div className="mt-auto pt-3">
+        {confirming ? (
+          <>
+            <p className="text-sm font-semibold">Are you sure?</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                className="flex-1"
+                disabled={deleting}
+                onClick={handleDelete}
+                variant="danger"
+              >
+                {deleting ? "Deleting…" : "Yes, delete"}
+              </Button>
+              <Button
+                className="flex-1"
+                disabled={deleting}
+                onClick={() => setConfirming(false)}
+                variant="secondary"
+              >
+                Cancel
+              </Button>
+            </div>
+          </>
+        ) : (
+          <Button
+            className="w-full"
+            onClick={() => setConfirming(true)}
+            variant="ghost"
+          >
+            Delete
+          </Button>
+        )}
+        {error && (
+          <p role="alert" className="text-danger mt-2 text-sm">
+            {error}
+          </p>
+        )}
       </div>
-      {confirming ? (
-        <div className="mt-3">
-          <p className="text-sm font-semibold">Are you sure?</p>
-          <div className="mt-2 flex gap-2">
-            <button
-              className="bg-danger min-h-11 flex-1 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-50"
-              disabled={deleting}
-              onClick={handleDelete}
-              type="button"
-            >
-              {deleting ? "Deleting…" : "Yes, delete"}
-            </button>
-            <button
-              className="border-line min-h-11 flex-1 rounded-full border px-4 text-sm font-semibold disabled:opacity-50"
-              disabled={deleting}
-              onClick={() => setConfirming(false)}
-              type="button"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          className="border-line text-danger mt-3 min-h-11 w-full rounded-full border px-4 text-sm font-semibold"
-          onClick={() => setConfirming(true)}
-          type="button"
-        >
-          Delete
-        </button>
-      )}
-      {error && (
-        <p role="alert" className="text-danger mt-2 text-sm">
-          {error}
-        </p>
-      )}
     </li>
   );
 }
@@ -130,20 +145,18 @@ export function SampleList() {
   }
 
   return (
-    <div className="mt-6 space-y-6">
-      <div className="text-ink-soft space-y-1 text-sm">
-        <p>
-          {samples.length} of {MAX_SAMPLES_PER_CREATOR} samples
-        </p>
-        <p>Only approved samples are shown to brands.</p>
-      </div>
+    <div className="mt-2 space-y-6">
+      <p className="text-ink-soft">
+        {samples.length} of {MAX_SAMPLES_PER_CREATOR} samples. Brands only see
+        the ones we approve.
+      </p>
       <SampleUploader atLimit={samples.length >= MAX_SAMPLES_PER_CREATOR} />
       {samples.length === 0 ? (
-        <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
+        <p className="border-line bg-card text-ink-soft rounded-(--radius-card) border p-8 text-center text-sm">
           No samples yet.
         </p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
           {samples.map((sample) => (
             <SampleCard key={sample._id} sample={sample} />
           ))}

@@ -19,7 +19,12 @@ export default async function CreatorOrdersPage() {
 
   return (
     <DashboardShell role="creator">
-      <h1 className="text-2xl font-semibold">Orders</h1>
+      <h1 className="text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.5rem]">
+        Orders
+      </h1>
+      <p className="text-ink-soft mt-2">
+        Open an order to see the brief, chat with the brand and add your post.
+      </p>
       <IncomingOrderList />
     </DashboardShell>
   );

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
@@ -11,38 +12,80 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import { PAYOUT_METHODS, type PayoutMethod } from "@/convex/lib/validation";
 import { userMessage } from "@/lib/userError";
-import {
-  SIMULATED_PAYMENT_NOTE,
-  STATUS_LABELS,
-  STATUS_TONES,
-  type Tone,
-} from "@/lib/orderStatus";
+import { formatDate } from "@/lib/formatDate";
+import { SIMULATED_PAYMENT_NOTE, type Tone } from "@/lib/orderStatus";
 
-function TotalCard({
-  label,
-  amount,
-  note,
-}: {
-  label: string;
-  amount: number;
-  note?: string;
-}) {
-  return (
-    <div className="border-line bg-paper rounded-2xl border p-5">
-      <p className="text-ink-soft text-sm">{label}</p>
-      <p className="text-ink mt-1 text-2xl font-semibold break-words">
-        <Money amount={amount} />
-      </p>
-      {note && <p className="text-ink-soft mt-2 text-sm leading-6">{note}</p>}
-    </div>
-  );
+type Earnings = NonNullable<FunctionReturnType<typeof api.earnings.getMine>>;
+type EarningRow = Earnings["orders"][number];
+
+const cardClass =
+  "border-line bg-card min-w-0 rounded-(--radius-card) border p-5 sm:p-6";
+const totalClass =
+  "font-display mt-1.5 text-[34px] leading-tight font-extrabold break-words";
+
+/** When the pending part of an order is paid. */
+function whenPaid(order: EarningRow) {
+  if (order.isCampaign) {
+    return "Paid day by day while your post is up";
+  }
+  if (order.next?.part === "final") {
+    return `${formatDate(order.next.at)}, when the live period ends`;
+  }
+  if (order.next?.part === "upfront") {
+    return (
+      <>
+        First part <Money amount={order.next.amount} /> on{" "}
+        {formatDate(order.next.at)}, after the report window
+      </>
+    );
+  }
+  if (["posted", "live_period", "disputed"].includes(order.status)) {
+    return "Paused while JORA checks a problem";
+  }
+  if (order.orderType === "deliver_to_brand") {
+    return "After your video is approved";
+  }
+  return "In two parts, after you post and the live period ends";
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+function StillToCome({ total, orders }: { total: number; orders: EarningRow[] }) {
+  const rows = orders.filter((order) => order.pending > 0);
+
+  return (
+    <section className={cardClass}>
+      <h2 className="text-ink-soft text-[15px] font-normal">Still to come</h2>
+      <p className={totalClass}>
+        <Money amount={total} />
+      </p>
+      {rows.length === 0 ? (
+        <p className="text-ink-soft mt-2 text-sm">Nothing is waiting to be paid.</p>
+      ) : (
+        <ul className="divide-line -mx-2 mt-1 divide-y">
+          {rows.map((order) => (
+            <li key={order._id}>
+              <Link
+                className="hover:bg-canvas rounded-(--radius-control) flex min-h-11 items-baseline justify-between gap-4 px-2 py-3.5 [overflow-wrap:anywhere]"
+                href={`/creator/orders/${order._id}`}
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold">
+                    {order.businessName}
+                    {order.paid > 0 && !order.isCampaign ? " · the rest" : ""}
+                  </span>
+                  <span className="text-ink-soft block text-sm">{whenPaid(order)}</span>
+                </span>
+                <span className="shrink-0 text-[17px] font-semibold">
+                  {order.isCampaign && "up to "}
+                  <Money amount={order.pending} />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 const PAYOUT_LABELS: Record<PayoutMethod, string> = {
   bkash: "bKash",
@@ -98,8 +141,8 @@ function PayoutCard({
   const showForm = editing || payout === null;
 
   return (
-    <section className="border-line bg-paper rounded-2xl border p-5">
-      <h2 className="text-ink text-lg font-semibold">Payout number</h2>
+    <section className={cardClass}>
+      <h2 className="text-ink text-xl font-bold">Payout number</h2>
       {payout !== null && (
         <p className="text-ink mt-2 text-sm">
           {PAYOUT_LABELS[payout.method]}{" "}
@@ -125,16 +168,22 @@ function PayoutCard({
             <div className="mt-2 flex flex-wrap gap-2">
               {PAYOUT_METHODS.map((item) => (
                 <label
-                  className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium ${method === item ? "border-primary bg-primary-soft text-primary font-semibold" : "border-line bg-card text-ink-soft"}`}
+                  className={`choice-card relative flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full border px-4.5 ${method === item ? "border-primary bg-primary-soft font-semibold shadow-[inset_0_0_0_1px_var(--color-primary)]" : "border-field bg-card font-medium"}`}
                   key={item}
                 >
                   <input
                     checked={method === item}
-                    className="accent-primary size-4"
+                    className="sr-only"
                     name="payoutMethod"
                     onChange={() => setMethod(item)}
                     type="radio"
                   />
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-[18px] items-center justify-center rounded-full border-2 ${method === item ? "border-primary" : "border-field"}`}
+                  >
+                    {method === item && <span className="bg-primary size-2 rounded-full" />}
+                  </span>
                   {PAYOUT_LABELS[item]}
                 </label>
               ))}
@@ -144,7 +193,7 @@ function PayoutCard({
             <span className="text-ink text-sm font-semibold">Number</span>
             <input
               autoComplete="tel"
-              className={`mt-2 ${inputClass}`}
+              className={`mt-2 sm:max-w-80 ${inputClass}`}
               inputMode="tel"
               onChange={(event) => setNumber(event.target.value)}
               placeholder="01712345678"
@@ -156,28 +205,31 @@ function PayoutCard({
             </span>
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button className="w-full sm:w-auto" disabled={busy} type="submit">
+            <Button
+              className="w-full sm:w-auto"
+              disabled={busy}
+              size="lg"
+              type="submit"
+              variant="secondary"
+            >
               {busy ? "Saving…" : "Save number"}
             </Button>
             {payout !== null && (
-              <button
-                className="border-line min-h-11 rounded-full border px-4 text-sm font-semibold"
-                onClick={() => setEditing(false)}
-                type="button"
-              >
+              <Button onClick={() => setEditing(false)} size="lg" variant="ghost">
                 Cancel
-              </button>
+              </Button>
             )}
           </div>
         </form>
       ) : (
-        <button
-          className="border-line mt-3 min-h-11 rounded-full border px-4 text-sm font-semibold"
+        <Button
+          className="mt-3"
           onClick={() => setEditing(true)}
-          type="button"
+          size="lg"
+          variant="secondary"
         >
           Change number
-        </button>
+        </Button>
       )}
       {error && (
         <p className="text-danger mt-2 text-sm break-words" role="alert">
@@ -188,14 +240,15 @@ function PayoutCard({
   );
 }
 
-function WalletCard() {
+/** The wallet beside `children` (still to come), then the payout number. */
+function WalletCard({ children }: { children: ReactNode }) {
   const wallet = useQuery(api.wallet.getMine);
   const withdraw = useMutation(api.wallet.withdraw);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!wallet) {
-    return null;
+    return children;
   }
 
   const hasOpen = wallet.withdrawals.some((row) => row.status === "requested");
@@ -222,20 +275,39 @@ function WalletCard() {
 
   return (
     <>
-      <section className="border-line bg-paper rounded-2xl border p-5">
-        <h2 className="text-ink text-2xl font-semibold break-words">
-          Wallet <Money amount={wallet.balance} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <section className={cardClass}>
+        <h2 className="text-ink-soft text-[15px] font-normal">
+          Paid to you, ready to withdraw
         </h2>
+        <p className={`text-success ${totalClass}`}>
+          <Money amount={wallet.balance} />
+        </p>
         <Button
-          className="mt-3 w-full sm:w-auto"
+          className="mt-4 w-full sm:w-auto"
           disabled={
             hasOpen || !wallet.canWithdraw || wallet.payout === null || busy
           }
           onClick={() => void onWithdraw(wallet.balance)}
+          size="lg"
           type="button"
         >
-          {busy ? "Withdrawing…" : "Withdraw"}
+          {busy ? (
+            "Withdrawing…"
+          ) : wallet.balance > 0 ? (
+            <>
+              Withdraw <Money amount={wallet.balance} />
+            </>
+          ) : (
+            "Withdraw"
+          )}
         </Button>
+        {wallet.payout !== null && (
+          <p className="text-ink-soft mt-2.5 text-sm">
+            To your {PAYOUT_LABELS[wallet.payout.method]} number. You can
+            withdraw from <Money amount={wallet.minimum} />.
+          </p>
+        )}
         {hasOpen && (
           <p className="text-ink-soft mt-2 text-sm leading-6" role="status">
             You have a payout on the way. Requested. We send it to your{" "}
@@ -245,7 +317,11 @@ function WalletCard() {
         )}
         {!hasOpen && !wallet.canWithdraw && (
           <p className="text-ink-soft mt-2 text-sm leading-6">
-            You can withdraw from <Money amount={wallet.minimum} />.{" "}
+            {wallet.payout === null && (
+              <>
+                You can withdraw from <Money amount={wallet.minimum} />.{" "}
+              </>
+            )}
             <Money amount={wallet.toGo} /> to go.
           </p>
         )}
@@ -267,7 +343,7 @@ function WalletCard() {
                 <li className="[overflow-wrap:anywhere]" key={row._id}>
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <span className="text-ink-soft">
-                      {dateFormat.format(row.createdAt)}
+                      {formatDate(row.createdAt)}
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="text-ink font-semibold">
@@ -295,6 +371,8 @@ function WalletCard() {
           </div>
         )}
       </section>
+      {children}
+      </div>
       <PayoutCard
         hasProfile={wallet.hasProfile}
         key={wallet.payout?.maskedNumber ?? "none"}
@@ -327,55 +405,11 @@ export function EarningsView() {
   }
 
   return (
-    <div className="mt-6 space-y-4">
-      <WalletCard />
-      <div className="grid items-start gap-4 sm:grid-cols-2">
-        <TotalCard amount={earnings.paid} label="Paid to you" />
-        <TotalCard
-          amount={earnings.pending}
-          label="Pending"
-          note="On hold for this order. Released when the brand confirms, or automatically."
-        />
-      </div>
-      <p className="text-ink-soft text-sm">{SIMULATED_PAYMENT_NOTE}</p>
-      {earnings.orders.length === 0 ? (
-        <p className="bg-paper text-ink-soft rounded-2xl p-4 text-sm">
-          No earnings yet
-        </p>
-      ) : (
-        <ul className="space-y-3">
-          {earnings.orders.map((order) => (
-            <li key={order._id}>
-              <Link
-                className="border-line bg-paper hover:bg-line/30 block min-h-11 rounded-2xl border p-4 [overflow-wrap:anywhere]"
-                href={`/creator/orders/${order._id}`}
-              >
-                <h2 className="text-ink font-semibold">{order.title}</h2>
-                <p className="text-ink-soft text-sm">{order.businessName}</p>
-                <div className="mt-1">
-                  <StatusChip tone={STATUS_TONES[order.status]}>
-                    {STATUS_LABELS[order.status]}
-                  </StatusChip>
-                </div>
-                <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                  {[
-                    ["Paid", order.paid],
-                    ["Pending", order.pending],
-                  ].map(([label, amount]) => (
-                    <div className="flex gap-2" key={label}>
-                      <dt className="text-ink-soft">{label}</dt>
-                      <dd className="text-ink font-semibold">
-                        {label === "Pending" && order.isCampaign && "up to "}
-                        <Money amount={Number(amount)} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="mt-6 max-w-[820px] space-y-5">
+      <WalletCard>
+        <StillToCome orders={earnings.orders} total={earnings.pending} />
+      </WalletCard>
+      <p className="text-ink-soft text-xs">{SIMULATED_PAYMENT_NOTE}</p>
     </div>
   );
 }

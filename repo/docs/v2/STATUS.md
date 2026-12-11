@@ -4,9 +4,9 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: V.10 Brand profile (`docs/v2/tasks/design-v2.md`); B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`) is still open.\
-Last done: V.9 (2026-12-11). Not verified: /creators signed out and in the brand shell (V.9); signed-in brand pages (V.4, V.6 to V.8b); creator home with orders (V.5).\
-Older unverified checks are in this file's git history, up to commit 34c9fe8.
+**Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: V.10 to V.15.\
+Not verified: brand profile save and logo (V.10); creator pages with orders, campaigns or samples (V.11 to V.14); order tracker (V.15).\
+Also open: signed-in brand pages (V.4, V.6 to V.8b), creator home with orders (V.5), /creators signed out and brand shell (V.9). Older checks: git history up to 34c9fe8.
 **Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
 **Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -354,12 +354,12 @@ Specs: `docs/v2/tasks/design-v2.md`; the decisions are at the top of that file. 
 - [x] V.8a New campaign page — form on /brand/campaigns/new with back link and cancel
 - [x] V.8b New campaign form controls — slot stepper, platform and pay-model radio cards with focus rings
 - [x] V.9 Find creators — price chips from PRICE_FILTER_BANDS, restyled filters and cards
-- [ ] V.10 Brand profile
-- [ ] V.11 Creator orders
-- [ ] V.12 Creator campaigns
-- [ ] V.13 Creator earnings
-- [ ] V.14 Creator samples
-- [ ] V.15 Order tracker
+- [x] V.10 Brand profile — Logo, About and Social links sections, one Save
+- [x] V.11 Creator orders — open order cards with one primary action, past orders section
+- [x] V.12 Creator campaigns — open campaign rows with places left, application cards with pitch
+- [x] V.13 Creator earnings — ready to withdraw card, still to come rows, payout radio cards
+- [x] V.14 Creator samples — count line, upload card, sample grid with review pills
+- [x] V.15 Order tracker — OrderProgress steps and money row on Next step for post_on_page orders
 
 ## Landing v2: the landing page in brand v2
 

@@ -100,6 +100,7 @@ describe("earnings", () => {
       title: "Face wash review",
       businessName: "Glow BD",
       status,
+      orderType: "post_on_page",
       payout: 799,
       paid,
       pending,

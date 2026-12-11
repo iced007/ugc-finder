@@ -19,7 +19,9 @@ export default async function CreatorSamplesPage() {
 
   return (
     <DashboardShell role="creator">
-      <h1 className="text-2xl font-semibold">Samples</h1>
+      <h1 className="text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.5rem]">
+        Samples
+      </h1>
       <SampleList />
     </DashboardShell>
   );

@@ -151,6 +151,7 @@ export default defineSchema({
     .searchIndex("search_name", { searchField: "businessName" }),
   sampleVideos: defineTable({
     creatorId: v.id("users"),
+    title: v.optional(v.string()),
     key: v.string(),
     contentType: v.string(),
     sizeBytes: v.number(),

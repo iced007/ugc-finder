@@ -4,11 +4,14 @@ import { useAction } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useState, type ChangeEvent } from "react";
 
+import { buttonClass } from "@/components/ui/Button";
+import { inputClass } from "@/components/ui/Field";
 import { api } from "@/convex/_generated/api";
 import {
   SAMPLE_CONTENT_TYPES,
   SAMPLE_MAX_BYTES,
   SAMPLE_MAX_SECONDS,
+  SAMPLE_TITLE_MAX_CHARS,
 } from "@/convex/lib/config";
 
 const MAX_MEGABYTES = SAMPLE_MAX_BYTES / (1024 * 1024);
@@ -93,6 +96,7 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
   // Null when idle.
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
   const busy = percent !== null;
 
   async function upload(file: File) {
@@ -119,6 +123,7 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
       contentType: file.type,
       sizeBytes: file.size,
       durationSeconds,
+      title,
     });
     await putFile(uploadUrl, file, setPercent);
     await confirmUpload({ sampleId });
@@ -134,6 +139,7 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
 
     try {
       await upload(file);
+      setTitle("");
     } catch (error) {
       console.error(error);
       setError(messageFor(error));
@@ -148,23 +154,42 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
   if (atLimit && !busy && error === null) return null;
 
   return (
-    <section className="border-line bg-card rounded-(--radius-card) border p-5 sm:p-8">
-      <label className="border-line block rounded-(--radius-card) border border-dashed p-4">
-        <span className="text-ink text-sm font-semibold">
-          Add a sample video
-        </span>
-        <span className="text-ink-soft mt-1 block text-sm leading-6">
+    <section className="border-line bg-card rounded-(--radius-card) border p-4 sm:p-6">
+      <div className="border-field rounded-(--radius-control) border-2 border-dashed p-4 sm:p-6">
+        <h2 className="text-ink font-semibold">Add a sample video</h2>
+        <p className="text-ink-soft mt-1 text-sm leading-6">
           MP4 or MOV, up to {SAMPLE_MAX_SECONDS} seconds and {MAX_MEGABYTES} MB.
           Compress large files first so they upload faster.
-        </span>
-        <input
-          accept={SAMPLE_CONTENT_TYPES.join(",")}
-          className="file:bg-primary mt-3 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:px-4 file:text-sm file:font-semibold file:text-white disabled:opacity-50"
-          disabled={busy || atLimit}
-          onChange={handleChange}
-          type="file"
-        />
-      </label>
+        </p>
+        <div className="mt-4 flex flex-wrap items-end gap-4">
+          <label className="block min-w-0 flex-[1_1_220px]">
+            <span className="text-sm font-semibold">Title (optional)</span>
+            <input
+              className={`mt-2 ${inputClass}`}
+              disabled={busy || atLimit}
+              maxLength={SAMPLE_TITLE_MAX_CHARS}
+              onChange={(event) => setTitle(event.target.value)}
+              type="text"
+              value={title}
+            />
+          </label>
+          <label
+            className={buttonClass({
+              size: "lg",
+              className: `choice-card w-full cursor-pointer sm:w-auto ${busy || atLimit ? "pointer-events-none opacity-50" : ""}`,
+            })}
+          >
+            <input
+              accept={SAMPLE_CONTENT_TYPES.join(",")}
+              className="sr-only"
+              disabled={busy || atLimit}
+              onChange={handleChange}
+              type="file"
+            />
+            Choose a video
+          </label>
+        </div>
+      </div>
       {percent !== null && (
         <div className="mt-4">
           <progress
