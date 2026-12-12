@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   // Netlify sets URL at build; the share image needs an absolute address.
   metadataBase: process.env.URL ? new URL(process.env.URL) : undefined,
   title: {
-    default: `${APP_NAME} | Better connections. Better content.`,
+    default: `${APP_NAME} | Hire Bangladeshi creators to post for your brand`,
     template: `%s | ${APP_NAME}`,
   },
   description:

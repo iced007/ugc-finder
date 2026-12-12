@@ -3,7 +3,7 @@ import { HowStory, type HowStep } from "@/components/landing/HowStory";
 
 const HEADING = "Good collaborations start here.";
 
-const CLOSING = "Clear expectations. Fair collaboration. Transparent payments.";
+const CLOSING = "The creator gets paid only after the post is live.";
 
 const STEPS: HowStep[] = [
   { title: "Write a brief", line: "The brand says what to make and where to post it." },
