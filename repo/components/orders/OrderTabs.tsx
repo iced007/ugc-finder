@@ -137,9 +137,10 @@ export function OrderTabs({
             key={id}
             role="tabpanel"
           >
+            {/* The action comes first so it is seen without scrolling. */}
+            {{ step, timeline, details }[id]}
             {/* Shows itself only for direct-hire post orders. */}
             {id === "step" && <OrderProgress orderId={orderId} />}
-            {{ step, timeline, details }[id]}
           </div>
         ))}
       </div>
