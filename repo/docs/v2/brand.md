@@ -1,6 +1,6 @@
 # JORA brand guidelines
 
-Colours, type, logo and copy rules for every screen, email and post. Tasks that build them are in `docs/v2/tasks/brand-jora.md`. Tokens live in `app/globals.css` (`@theme`); use the token names below, never raw hex values in components.
+Colours, type, logo and copy rules for every screen, email and post. This file holds the adopted brand v2 (the record dot), built by `docs/v2/tasks/design-v2.md` and `docs/v2/tasks/landing-v2.md` on top of `docs/v2/tasks/brand-jora.md`. Tokens live in `app/globals.css` (`@theme`); use the token names below, never raw hex values in components.
 
 ## Brand overview
 
@@ -9,6 +9,15 @@ Colours, type, logo and copy rules for every screen, email and post. Tasks that 
 - **Positioning:** JORA brings brands and creators together and makes their collaborations easier, safer to run and more reliable.
 - **Tagline:** Better connections. Better content.
 - **Supporting lines:** "Where brands meet creators." · "Good collaborations start here." · "Create together. Grow together." · "Making creator collaborations easier."
+
+## The idea
+
+JORA is জোড়া, "a pair": a brand and a creator joined so that a post goes live. The brand's one signature is the **record dot** from the logo: the "o" in the wordmark is a phone, and its dot is a camera's recording light. The dot means one thing everywhere: *this is live*.
+
+The brand has two styles, taken from two Bangladeshi crafts. Both share the same ink, ground, type and logo, so they read as one brand.
+
+- **Rickshaw (loud):** an indigo-night ground, hot pink and marigold, like the painted back of a Dhaka rickshaw. Used where JORA introduces itself.
+- **Kantha (quiet):** navy and ink on a light ground, calm and plain. Used where people work, decide and pay. Kantha gives this style its calm colours only: there is no stitching anywhere in the brand.
 
 ## Personality
 
@@ -19,9 +28,19 @@ Colours, type, logo and copy rules for every screen, email and post. Tasks that 
 | Trustworthy and dependable | A childish social app |
 | Simple and intuitive | A crypto or Web3 startup |
 | Warm and human | Luxurious or exclusive |
-| Locally relevant, without traditional or stereotyped motifs | Visually noisy or very colourful |
+| Locally rooted: rickshaw colours, Bangla where it matters, Bangladeshi brands and creators in every example | Folk decoration for its own sake: no paisley, no rickshaw clip art, no alpana borders, no stitched or textile effects |
+| Loud in one place per page, on public pages only | Noisy or colourful while someone is filling a form, approving work or paying |
 
 It speaks to young Bangladeshi creators and small-to-medium businesses, and should look credible enough to grow into a larger technology company.
+
+## Which style, where
+
+| Style | Screens | Why |
+| --- | --- | --- |
+| Rickshaw | Landing hero, the landing page's final sign-up section and footer, sign-up and sign-in, the matched screen, social posts | First impressions and celebrations, where people should feel something |
+| Kantha | Every app screen: home pages, briefs, campaigns, orders, the order tracker, chat, earnings, payouts, profile, settings, admin | Work and money, where people need calm and trust |
+
+A screen uses one style. The landing page is the one exception: it opens on rickshaw (the hero), explains itself in kantha (How it works and "Your money waits for the post"), and closes on rickshaw (the final sign-up section and the footer). Sign-up, sign-in and the matched screen are not restyled yet.
 
 ## Colour
 
@@ -54,7 +73,10 @@ Rules:
 
 - `night`, `pink-light` and `marigold` are rickshaw colours. They appear only on rickshaw sections: the landing hero, the final sign-up section and the footer. Every other section and screen is kantha (the calm colours above). On rickshaw sections the map is also filled with the `live` value `#C2185B`, as decoration only (2.9:1 on `night`).
 - The off-white grounds (`canvas`, `sand`) carry the marketing site. White (`card`) carries dashboards and anything you fill in or act on.
-- One navy (`primary`) button per view, for the most urgent action. Other actions in that view are `secondary` (white with an `ink-soft` border).
+- One main button per view, for the most urgent action (Review draft, Add post link, Pay now when it has the least time left). It is navy (`primary`) with white text in kantha sections and `marigold` with `ink` text on `night`. Other actions in that view are `secondary`: white with an `ink-soft` border, or a `canvas` outline on `night`.
+- Form controls are visible: field and choice borders are `field`, never `line`.
+- Nothing is shown by colour alone: every status has a text label.
+- Errors and destructive actions use the `danger` tone, always as a labelled pill or a labelled button, never `thread` red or `live` pink.
 - Pink means Live in kantha sections. Live is a `live` on `live-soft` pill with a dot that pulses (`live_period` reads "Live"), and the pulse stops under `prefers-reduced-motion`. Nothing else in them is pink, except the record dot in the logo. Never a badge, an error or a button.
 - Every order and waiting item is a link: either the whole row with a chevron on the right, or the title as a link next to its action button. Both show a hover ground (`canvas`, only under `@media (hover: hover)`) and the navy focus ring.
 - Dates read "11 Dec 2026", never `11/12/2026`.
@@ -63,6 +85,7 @@ Rules:
 - An arrow is only for a primary call to action that takes the user somewhere new (landing page, header), never for a form submit.
 - Focus: a 2px navy (`primary`) outline on every focusable element, for keyboard focus only (`:focus-visible`). It grows from a 0 to a 3px offset in 120ms. Custom radio cards show it with `label:has(input:focus-visible)`.
 - No gradients, glassmorphism or extra colours without a written reason in this file.
+- No dark mode for now. The site is light only; rickshaw sections are dark by design, not by appearance setting.
 
 ### Status tones
 
@@ -76,7 +99,28 @@ Every status shows a readable label in a pill. Colour supports the label; it nev
 | `attention` | Waiting on someone, needs action | `pending` `#8A4B08` | `pending-soft` `#F6E7C8` | 5.6:1 |
 | `stopped` | Rejected, declined, cancelled, refunded, disputed | `danger` `#A1251B` | `danger-soft` `#F6DCD7` | 5.8:1 |
 
-The status-to-tone map lives in `lib/orderStatus.ts` (`STATUS_TONES`, task J.3).
+The status-to-tone map lives in `lib/orderStatus.ts` (`STATUS_TONES`, task J.3). Statuses are in sentence case, one name per state.
+
+### The record dot
+
+The dot is the brand's one signature. It appears:
+
+1. **In the logo:** the dot in the wordmark's "o", `live` pink on every ground.
+2. **As Live:** an 8px `live` dot inside the Live pill (`live` text on `live-soft`). It pulses slowly (2s, like a recording light), the only repeating motion in the app.
+3. **In the landing intro:** the logo's dot blinks, the camera pushes into it, and it opens into the map.
+4. **As the match:** on the map, a brand's dot and a creator's dot merge into one, marked "জোড়া হলো · Matched".
+
+It never decorates: no dot bullets, no dot patterns, no dots on buttons.
+
+### Trackers and steps
+
+Order and payment trackers (`components/orders/OrderProgress.tsx`, the landing tracker) are a column of 16px dots joined by a 2px `line` hairline. No dashes or stitches.
+
+- A step that has happened is a solid dot: `thread` red for order steps (Hired, Draft approved, Posted), `success` green for payment steps, so money keeps its status colour.
+- A step still to come is a white dot with a 2px `field` ring and `ink-soft` text.
+- Every step has a text label and a date or amount ("Hired · 2 Dec", "First part paid ৳3,600", "The rest · in 9 days"), plus hidden "Done" or "Coming up" text for screen readers.
+- Payment names are always "First part" and "The rest", on every screen.
+- On the landing page only, step dots fill as the reader scrolls past them (see the third motion exception) and show no amounts. In the app they are drawn filled.
 
 ## Typography
 
@@ -85,6 +129,7 @@ Two families: Plus Jakarta Sans and Inter. Bangla falls through to Hind Siliguri
 | Style | Family | Size / line height | Weight | Use |
 | --- | --- | --- | --- | --- |
 | Display | Plus Jakarta Sans | 56px / 1.0 (36px on phones) | 800 | Rickshaw heroes only; `letter-spacing: -0.03em`; one accent phrase in `pink-light` |
+| Section heading | Plus Jakarta Sans | 40px / 1.1 (30px on phones) | 800 | Landing section headings (How it works, the tracker, the sign-up section) |
 | H1 | Plus Jakarta Sans | 40px / 1.1 (32px on phones) | 700 | Page titles |
 | H2 | Plus Jakarta Sans | 30px / 1.15 (24px on phones) | 700 | Section titles |
 | H3 | Plus Jakarta Sans | 20px / 1.3 | 700 | Card and panel titles |
@@ -93,6 +138,7 @@ Two families: Plus Jakarta Sans and Inter. Bangla falls through to Hind Siliguri
 | Label | Inter | 14px / 1.45 | 500 | Field labels, nav, helper and error text |
 | Caption | Inter | 12px / 1.35 | 500 (600 in status pills) | Badges, timestamps |
 | Button | Inter | 16px / 1.5 | 600 | Button labels (14px in small buttons) |
+| Bangla | Hind Siliguri | At least 16px / at least 1.6 | 700 for labels | The match label and Bangla copy |
 
 Octopia Neue is no longer used on the page.
 
@@ -122,10 +168,22 @@ Headings use `letter-spacing: -0.02em` (Display `-0.03em`) and `text-wrap: balan
 - **Second exception, "How it works" on the landing page** (`components/landing/HowStory.tsx`): from 1024px the picture changes with the reader's scroll, with a 0.3 second opacity fade and nothing else. It never takes over or slows the scroll. Smaller or short screens and `prefers-reduced-motion` show still cards. Nothing else animates in on scroll.
 - **Third exception, the landing tracker** ("Your money waits for the post"): its dots fill when it reaches 60% of the viewport. Under `prefers-reduced-motion` they show filled.
 
+## App layout
+
+- **Desktop (768px and up):** a white sidebar with the logo, "Brand account" or "Creator account", the navigation and the account name. A notification bell sits top right with a navy (`primary`) badge. Sign out is on the Profile page.
+- **Phones (below 768px):** a bottom tab bar of five destinations and no More menu.
+  - **Brand:** Home, Briefs, Campaigns, Creators, Profile.
+  - **Creator:** Home, Orders, Campaigns, Samples, Profile. Earnings is reached from the Home earnings card and the desktop sidebar.
+  - The admin bar is unchanged.
+- **Home pages** lead with what needs the user ("N orders need you"), most urgent first, each with its one action. A side column shows money ("Your money" for brands, "Your earnings" for creators) and what is waiting on the other side.
+- **Lists:** every order, brief and waiting item is a link (see the row rule under Colour). Only an item that needs action gets a button.
+
 ## Logo
 
 - **Wordmark:** `Jora`, drawn as SVG paths, never typed in a font. The **J** and **r** are outlined from Urbanist 900: the J has a slanted top and a tapered hook, and the r rises from one rounded shoulder. The **a** is outlined from Bricolage Grotesque 800, with its foot removed and its lower bowl opened up. Both fonts are under the SIL Open Font License, which allows their outlines in a logo. The **o** is a vertical 9:16 phone screen, outlined in the wordmark colour, with a pink (`live`) record dot on every ground: creators make content on their phones, and JORA is where that starts.
-- **Versions** (task J.1, in `public/logo/`): `jora-wordmark.svg` (`ink` on light grounds), `jora-wordmark-dark.svg` (`canvas` letters on `primary` or `ink`), `jora-mono.svg` (everything in `currentColor`, record dot included), `jora-icon.svg` (the phone alone, `canvas` outline and `live` dot on a dark `ink` square (`night` in `brand_v2.md`) with 22% corner radius), and `app/icon.svg` as the favicon (the same icon without the speaker slot, drawn larger so it reads at 16px). In code, use `components/ui/Logo.tsx`.
+- **Versions** (task J.1, in `public/logo/`): `jora-wordmark.svg` (`ink` on light grounds), `jora-wordmark-dark.svg` (`canvas` letters on `primary` or `ink`), `jora-mono.svg` (everything in `currentColor`, record dot included), `jora-icon.svg` (the phone alone, `canvas` outline and `live` dot on a `night` square with 22% corner radius), and `app/icon.svg` as the favicon (the same icon without the speaker slot, drawn larger so it reads at 16px). In code, use `components/ui/Logo.tsx`.
+- **Once per screen:** in the header or the sidebar. App page headers show the page title, not the logo again.
+- **জোড়া is never the logo.** It appears as a word, mainly on the match label "জোড়া হলো" (16px, Hind Siliguri 700, with "Matched" beside it).
 - **Clear space:** at least the height of the phone on every side.
 - **Minimum size:** wordmark 72px wide, icon 16px.
 
@@ -143,7 +201,11 @@ In running text the name is written **JORA**.
 
 JORA speaks like a helpful, trustworthy partner: simple, direct, friendly, confident and human. Sentence case everywhere; no exclamation marks, no emoji, no jargon or buzzwords, no aggressive sales lines, no exaggerated promises. Address the reader as "you"; the product is "we" only when it acts. Buttons start with a verb ("Find creators", "Send brief"), except the role choice ("I'm a brand", "I'm a creator").
 
-The landing intro's speech bubbles are the one place JORA is not the speaker: they are brands and creators talking, so they use lowercase texting style and Gen Z slang ("say less", "no cap", "lowkey perfect for my page fr"). Still no emoji, and every name and handle in them is made up.
+The landing intro's speech bubbles are the one place JORA is not the speaker: they are brands and creators talking, so they use lowercase texting style and Gen Z slang ("say less", "no cap", "lowkey perfect for my page fr"). Still no emoji, and every name and handle in them is made up. The same rules apply to the map bubbles.
+
+The match is the one moment the brand speaks Bangla: "জোড়া হলো" with "Matched" next to it for people who don't read Bangla.
+
+Payment copy never says a payment waits for the brand to confirm. The first part is paid after the report window, and the rest when the live period ends. Creator earnings say "Paid to you, ready to withdraw" and "Still to come".
 
 | Where | Line |
 | --- | --- |
@@ -155,10 +217,11 @@ The landing intro's speech bubbles are the one place JORA is not the speaker: th
 
 ## Payments are simulated
 
-Payments in this project are simulated with a ledger table. No screen, email or post may say that money is held in escrow, safe, safeguarded, protected, guaranteed or transferred.
+Checkout goes through the SSLCommerz sandbox page, and everything after the hold is simulated with a ledger table. No real money moves at any point. No screen, email or post may say that money is held in escrow, safe, safeguarded, protected, guaranteed or transferred.
 
 - Money waiting in an order reads **"On hold for this order"** ("On hold now" in admin totals).
 - **"Held by JORA"** and **"JORA holds it"** are also allowed. Still never "escrow", "safe", "protected" or "guaranteed".
 - Every screen that shows a payment amount to a brand or creator also shows `SIMULATED_PAYMENT_NOTE` from `lib/orderStatus.ts`: "Test mode: payments are simulated and no real money moves."
 - Internal status keys such as `paid_in_escrow` stay as they are; only visible copy follows this rule.
+- The landing page shows no money amounts.
 - Change this section only when real payment processing exists and has been reviewed.

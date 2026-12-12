@@ -7,8 +7,7 @@ What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spe
 **Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: V.10 to V.15.\
 Not verified: brand profile save and logo (V.10); creator pages with orders, campaigns or samples (V.11 to V.14); order tracker (V.15).\
 Also open: signed-in brand pages (V.4, V.6 to V.8b), creator home with orders (V.5), /creators signed out and brand shell (V.9). Older checks: git history up to 34c9fe8.
-**Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
-**Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
+**Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
 Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0.md`, `docs/tasks/phase-1.md`, `docs/tasks/phase-bugs-01.md`.
 
@@ -29,7 +28,7 @@ Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0
 - [x] 1.3 Route protection and role-based dashboards — Proxy redirects and role-specific dashboard pages.
 - [x] 1.4 Creator profile form — creatorProfiles table, role-checked getMine/upsertMine, Zod schema, saved form.
 - [x] 1.5 Brand profile form — brandProfiles table, role-checked getMine/upsertMine, Zod schema, saved form.
-- [x] 1.6 Dashboard styling for creators and brands — Built: shared DashboardShell, profile status and stat cards; typecheck and lint pass. Needs a browser check at 360px before ticking.
+- [x] 1.6 Dashboard styling for creators and brands — Built: shared DashboardShell, profile status and stat cards; typecheck and lint pass.
 
 ## Bug fixes 01
 
@@ -300,7 +299,7 @@ Specs: `docs/v2/tasks/phase-7/task-7.N.md`; the phase decisions are at the top o
 
 ## Phase 9: Social connections and verified analytics
 
-**To do later:** automatic verified numbers from Meta. Deferred on 2026-12-02. Two new Meta apps offered only Unified login and Facebook login for Instagram, not the Instagram login these specs describe; choose the login method and update the specs before restarting 9.1. Phase 10 view checks (social-integration.md section 20) depend on this connection.
+**To do later:** automatic verified numbers from Meta. Deferred on 2026-12-02. Login method chosen on 2026-12-08: Instagram is read through Facebook Login, one connect for the Page and its linked Instagram account (D2 at the top of `task-9.0.md`); the Phase 9 specs are updated. Phase 10 view checks (social-integration.md section 20) depend on this connection.
 
 Specs: `docs/v2/tasks/phase-9/task-9.N.md`; the phase decisions are at the top of `task-9.0.md`, and the Meta research, limits and owner decisions are in `docs/v2/social-integration.md`. Owner decisions D1 to D13 answered 2026-11-30 (section 18; all recommendations, D5 thumbnails). Run 9.0, then 9.2 to 9.13 in order; 9.1 is manual and must be done before 9.6.
 
