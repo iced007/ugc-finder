@@ -6,7 +6,7 @@ import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { PROOF_MAX_BYTES } from "./lib/config";
 import { ledgerTotals } from "./lib/ledger";
-import { confirmPost } from "./posts";
+import { transition } from "./orderMachine";
 import schema from "./schema";
 import { asUser } from "./test/identity";
 
@@ -89,6 +89,16 @@ async function setup() {
     },
     posts: () => t.run((ctx) => ctx.db.query("posts").collect()),
     order: () => t.run((ctx) => ctx.db.get("orders", orderId)),
+    // The report window ends now and its timer pays the first part (F.5).
+    goLive: async () => {
+      await t.run((ctx) =>
+        ctx.db.patch("orders", orderId, { autoApproveAt: Date.now() }),
+      );
+      await t.mutation(internal.orderTimers.autoConfirmPost, { orderId });
+    },
+    // The brand trying a payment move itself, which the machine refuses.
+    brandMove: (to: "live_period" | "completed") =>
+      t.run((ctx) => transition(ctx, orderId, to, "brand")),
   };
 }
 
@@ -204,19 +214,24 @@ describe("insertPost", () => {
   });
 });
 
-describe("confirm", () => {
-  test("the brand's confirmation releases the upfront share", async () => {
-    const { t, brand, creator, orderId, post, posts, order } = await setup();
+describe("first payment", () => {
+  test("only the timer pays the upfront share, once", async () => {
+    const { t, creator, orderId, post, posts, order, goLive, brandMove } =
+      await setup();
     await creator.mutation(internal.posts.insertPost, post);
 
-    await expect(
-      creator.mutation(api.posts.confirm, { orderId }),
-    ).rejects.toThrow("You do not have permission to do that.");
-    await brand.mutation(api.posts.confirm, { orderId });
+    // Before the report window ends, the timer does nothing.
+    await t.mutation(internal.orderTimers.autoConfirmPost, { orderId });
+    expect((await order())?.status).toBe("posted");
+    await expect(brandMove("live_period")).rejects.toThrow();
+    expect((await order())?.status).toBe("posted");
+
+    await goLive();
+    await t.mutation(internal.orderTimers.autoConfirmPost, { orderId });
 
     const [saved] = await posts();
     expect(saved.liveUntil).toBe(saved.postedAt + 14 * DAY);
-    expect(saved.brandConfirmedAt).toEqual(expect.any(Number));
+    expect(saved.brandConfirmedAt).toBeUndefined();
     expect((await order())?.status).toBe("live_period");
     const entries = await t.run((ctx) =>
       ctx.db.query("ledgerEntries").collect(),
@@ -226,32 +241,6 @@ describe("confirm", () => {
       ["release", 399],
       ["fee", 100],
     ]);
-    await expect(
-      brand.mutation(api.posts.confirm, { orderId }),
-    ).rejects.toThrow("This post is not waiting for your confirmation.");
-  });
-
-  test("another brand cannot confirm", async () => {
-    const { t, addUser, creator, orderId, post, order } = await setup();
-    const other = await asUser(t, await addUser("brand"));
-    await creator.mutation(internal.posts.insertPost, post);
-
-    await expect(
-      other.mutation(api.posts.confirm, { orderId }),
-    ).rejects.toThrow("Order not found.");
-    expect((await order())?.status).toBe("posted");
-  });
-
-  test("an automatic confirmation records no brand confirmation", async () => {
-    const { t, creator, post, posts, order } = await setup();
-    await creator.mutation(internal.posts.insertPost, post);
-
-    const posted = (await order())!;
-    await t.run((ctx) => confirmPost(ctx, posted, "system"));
-
-    const [saved] = await posts();
-    expect(saved.liveUntil).toBe(saved.postedAt + 14 * DAY);
-    expect(saved.brandConfirmedAt).toBeUndefined();
   });
 });
 
@@ -302,12 +291,12 @@ describe("getForOrder", () => {
 });
 
 describe("live period", () => {
-  // A confirmed post, with the clock still inside its live period.
+  // A post in its live period, with the clock still inside it.
   async function setupLive() {
     const base = await setup();
-    const { t, brand, creator, orderId, post, posts } = base;
+    const { t, creator, orderId, post, posts } = base;
     await creator.mutation(internal.posts.insertPost, post);
-    await brand.mutation(api.posts.confirm, { orderId });
+    await base.goLive();
     const liveUntil = (await posts())[0].liveUntil!;
 
     return {
@@ -359,20 +348,17 @@ describe("live period", () => {
     );
   });
 
-  test("completion needs insights and releases the rest", async () => {
+  test("only the timer completes at liveUntil and releases the rest", async () => {
     const live = await setupLive();
-    const { brand, creator, orderId, insights, posts, order } = live;
-    const complete = () => brand.mutation(api.posts.complete, { orderId });
-    live.endLivePeriod();
+    const { t, orderId, posts, order, brandMove } = live;
 
-    await expect(complete()).rejects.toThrow(
-      "The creator hasn't sent the insights yet.",
-    );
-    await creator.mutation(internal.posts.saveInsights, insights);
-    await expect(
-      creator.mutation(api.posts.complete, { orderId }),
-    ).rejects.toThrow("You do not have permission to do that.");
-    await complete();
+    // Not before liveUntil, and never by the brand. Insights are optional.
+    await t.mutation(internal.orderTimers.autoComplete, { orderId });
+    expect((await order())?.status).toBe("live_period");
+    live.endLivePeriod();
+    await expect(brandMove("completed")).rejects.toThrow();
+    expect((await order())?.status).toBe("live_period");
+    await t.mutation(internal.orderTimers.autoComplete, { orderId });
 
     expect(await live.lastEntries()).toEqual([
       ["release", 400],
@@ -426,9 +412,6 @@ describe("live period", () => {
 
     expect((await live.posts())[0].insightsKeys).toEqual(insights.keys);
     expect((await order())?.autoApproveAt).toBeUndefined();
-    await expect(
-      brand.mutation(api.posts.complete, { orderId }),
-    ).rejects.toThrow("A removal report is waiting for an admin.");
     // Even with a due time, the timer leaves it alone.
     await t.run((ctx) =>
       ctx.db.patch("orders", orderId, { autoApproveAt: Date.now() }),
@@ -512,12 +495,12 @@ describe("removal decisions", () => {
     vi.useRealTimers();
   });
 
-  // A confirmed post at price 999 with a removal report waiting.
+  // A live post at price 999 with a removal report waiting.
   async function setupReported() {
     const base = await setup();
     const { t, brand, creator, orderId, post, posts } = base;
     await creator.mutation(internal.posts.insertPost, post);
-    await brand.mutation(api.posts.confirm, { orderId });
+    await base.goLive();
     await brand.mutation(internal.posts.saveRemoval, {
       orderId,
       keys: [`orders/${orderId}/removal/a.png`],
@@ -688,9 +671,6 @@ describe("reports on posted orders", () => {
 
     await brand.mutation(internal.posts.saveRemoval, removal);
     expect((await order())?.autoApproveAt).toBeUndefined();
-    await expect(
-      brand.mutation(api.posts.confirm, { orderId }),
-    ).rejects.toThrow("A report is waiting for an admin.");
 
     // Even a due timer pays nothing while the report waits.
     await t.run((ctx) =>

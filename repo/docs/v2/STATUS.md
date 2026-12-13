@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: F.5 Remove the old confirmations (`docs/v2/tasks/flow-01.md`). Last done: B.14 (all checks passed), M.6 to M.9.\
+**Current focus:** Next: 7.2c Mobile and states: creator pages (`docs/v2/tasks/phase-7/task-7.2.md`); PB.0 waits for owner approval of `payments-bkash.md`. Last done: F.5 and B.14 (all checks passed), M.6 to M.9.\
 Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
 Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -251,7 +251,7 @@ Specs: `docs/v2/tasks/flow-01.md`. Run in order.
 - [x] F.2 Shorter draft review — 48 hours, reminders at 24 and 40 hours, one free revision
 - [x] F.3 Automatic finish and post reports — live orders complete at liveUntil, reports on posted orders stop payment
 - [x] F.4 Order pages and wording — payment dates and Report a problem replace the confirm buttons
-- [ ] F.5 Remove the old confirmations
+- [x] F.5 Remove the old confirmations — payment moves after the draft are system only
 
 ## Dashboards: brand and creator home
 
