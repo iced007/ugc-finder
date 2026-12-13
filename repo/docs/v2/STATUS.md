@@ -4,9 +4,9 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`). Last done: V.10 to V.15.\
-Not verified: brand profile save and logo (V.10); creator pages with orders, campaigns or samples (V.11 to V.14); order tracker (V.15).\
-Also open: signed-in brand pages (V.4, V.6 to V.8b), creator home with orders (V.5), /creators signed out and brand shell (V.9). Older checks: git history up to 34c9fe8.
+**Current focus:** Next: F.5 Remove the old confirmations (`docs/v2/tasks/flow-01.md`). Last done: B.14 (all checks passed), M.6 to M.9.\
+Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
+Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
 Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0.md`, `docs/tasks/phase-1.md`, `docs/tasks/phase-bugs-01.md`.
@@ -47,7 +47,7 @@ Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0
 - [x] B.11 One-time upload URLs — PUT signed with If-None-Match, 412 treated as already uploaded
 - [x] B.12 Creator page metadata — `instant = false` on the creator page; nothing cached
 - [x] B.13 Landing header works on every page — header links point at landing sections and are `min-h-11` tap targets
-- [ ] B.14 Shorter accept window (spec in `docs/v2/tasks/bugfix-01.md`)
+- [x] B.14 Shorter accept window — creators accept within 24 hours
 
 ## Phase 2: Creator directory and samples
 
@@ -222,7 +222,7 @@ Specs: `docs/v2/tasks/brand-jora.md`; the brand decisions are at the top of that
 
 ## Motion: buttons and interface
 
-Specs: `docs/v2/tasks/motion-01.md`; the decisions are at the top of that file. Run M.0, then M.1. M.2 to M.5 (cards, menus and panels, lists, success feedback) get specs after M.1.
+Specs: `docs/v2/tasks/motion-01.md`; the decisions are at the top of that file. Run M.0, then M.1. M.2 to M.5 (cards, menus and panels, lists, success feedback) get specs after M.1. M.6 to M.9 (skeletons, error shake, number pop-in, label swaps) are in `docs/v2/tasks/motion-02.md`.
 
 - [x] M.0 Motion rules in the brand guide — playful buttons, 200ms soft easing, hover-only media query, reduced motion, button variants
 - [x] M.1 Button motion, focus ring, loading and danger — lift and press, arrow swap on hero and header, growing focus ring, loading and danger variants
@@ -230,6 +230,10 @@ Specs: `docs/v2/tasks/motion-01.md`; the decisions are at the top of that file. 
 - [x] M.3 Panels, the More menu and dialogs fade in — bell panel drops in, More rises from the bar, dialogs rise with a fading backdrop and fade out
 - [x] M.4 Dashboard lists fade in — home "Needs you" and "Waiting" lists and creator orders rise in once, 40ms apart
 - [x] M.5 Success feedback — profile saves confirm on the button and with a drawn tick; sent offers show the tick and the applicant card glows
+- [x] M.6 Skeleton loading and reveal — still placeholder rows on the creator and brand homes and creator orders; rows rise in
+- [x] M.7 Error shake — fields shake once with a red border when an error appears; message fades in
+- [x] M.8 Number pop-in — creator earnings totals and wallet balance pop in and pop again when they change
+- [x] M.9 Button label swaps — changed button labels rise into place; none on page load
 
 ## Landing page: chats and how it works
 
