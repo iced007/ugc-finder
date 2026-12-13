@@ -1,5 +1,5 @@
 import { HOW_PICTURES } from "@/components/landing/HowPictures";
-import { HowStory, type HowStep } from "@/components/landing/HowStory";
+import { HowStory, ScrollStepCircle, type HowStep } from "@/components/landing/HowStory";
 import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
 const HEADING = "Good collaborations start here.";
@@ -32,10 +32,8 @@ export function HowItWorks() {
             const Picture = HOW_PICTURES[index];
             return (
               <li className="flex flex-col rounded-(--radius-card) bg-canvas p-5 sm:p-6" key={step.title}>
-                <div className="flex items-baseline gap-3">
-                  <span aria-hidden="true" className="font-display text-3xl leading-none font-extrabold text-primary">
-                    {index + 1}
-                  </span>
+                <div className="flex items-center gap-3">
+                  <ScrollStepCircle />
                   <h3 className="text-xl font-bold">{step.title}</h3>
                 </div>
                 <p className="mt-2 text-ink-soft">{step.line}</p>
