@@ -38,10 +38,31 @@
   animation: intro-appear 0.01s linear 3.4s both;
 }
 
+/* The rickshaw arch: a marigold frame with a thin pink line inside */
+.intro-arch {
+  position: absolute;
+  box-sizing: border-box;
+  border: 10px solid var(--color-marigold);
+  animation: intro-arch 0.9s ease-out 3.4s both;
+}
+
+.intro-arch::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 3px solid var(--color-live);
+  border-radius: inherit;
+}
+
 .intro-map {
   display: block;
   width: 100%;
   height: 100%;
+  /* A solid marigold outline around the map's shape */
+  filter: drop-shadow(2px 0 0 var(--color-marigold))
+    drop-shadow(-2px 0 0 var(--color-marigold))
+    drop-shadow(0 2px 0 var(--color-marigold))
+    drop-shadow(0 -2px 0 var(--color-marigold));
   animation: intro-reveal 1.6s cubic-bezier(0.3, 0, 0.2, 1) 3.4s both;
 }
 
@@ -207,7 +228,8 @@
   padding: 10px 12px 12px;
   gap: 6px;
   border-radius: var(--radius-card);
-  background: var(--color-pink-light);
+  background: #00796b; /* rickshaw teal: creators only */
+  color: var(--color-canvas);
   filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.3));
 }
 
@@ -266,7 +288,8 @@
 .intro-creator .intro-avatar {
   width: 26px;
   height: 26px;
-  background: var(--color-ink);
+  background: var(--color-canvas);
+  color: #00796b;
   font-size: 12px;
 }
 
@@ -312,7 +335,7 @@
 }
 
 .intro-creator .intro-meta {
-  color: var(--color-ink);
+  color: var(--color-canvas);
 }
 
 .intro-tag {
@@ -331,7 +354,7 @@
 
 .intro-creator .intro-tag {
   background: var(--color-card);
-  color: var(--color-live);
+  color: #00796b;
 }
 
 .intro-text {
@@ -370,7 +393,7 @@
   width: 60px;
   height: 34px;
   border-radius: 17px;
-  background: var(--color-pink-light);
+  background: #00796b;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
   animation: intro-pop 0.3s ease-out var(--in) both;
 }
@@ -385,7 +408,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-ink);
+  background: var(--color-canvas);
   animation: intro-dots 1.2s ease-in-out infinite;
 }
 
@@ -651,5 +674,12 @@
   to {
     opacity: 0;
     visibility: hidden;
+  }
+}
+
+@keyframes intro-arch {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
 }

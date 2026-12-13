@@ -29,6 +29,7 @@ const CLASS_NAMES = [
   "seq",
   "stage",
   "group",
+  "arch",
   "mapbox",
   "map",
   "disc",
@@ -500,10 +501,24 @@ function HeroButtons({ phone }: { phone: boolean }) {
 function Headline() {
   return (
     <>
-      Your brand,{" "}
-      <span className="text-pink-light">live on a creator’s page.</span>
+      <span className="text-marigold">Your brand,</span> live on a creator’s
+      page.
     </>
   );
+}
+
+// The arch sits a little outside the map: rounded on top like a rickshaw's
+// painted back panel, square-ish at the bottom.
+function archBox(map: StageSpec["map"]): CSSProperties {
+  const pad = Math.round(map.width * 0.065);
+  const width = map.width + pad * 2;
+  return {
+    left: map.left - pad,
+    top: map.top - pad,
+    width,
+    height: map.height + Math.round(pad * 1.5),
+    borderRadius: `${width / 2}px ${width / 2}px 28px 28px`,
+  };
 }
 
 function MapPin({ pin, className }: { pin: Pin; className: string }) {
@@ -560,6 +575,8 @@ function Stage({
           "--glide-y": `${match.glide.y}px`,
         })}
       >
+        {/* The rickshaw back-panel arch that frames the map */}
+        <div className={cx(styles.arch, styles.seq)} style={archBox(map)} />
         <div className={cx(styles.mapbox, styles.seq)} style={map}>
           <Image
             alt=""
