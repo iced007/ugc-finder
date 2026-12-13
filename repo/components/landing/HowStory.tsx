@@ -5,6 +5,77 @@ import { HOW_PICTURES } from "@/components/landing/HowPictures";
 
 export type HowStep = { title: string; line: string; note?: string };
 
+const RING = 2 * Math.PI * 12;
+
+/**
+ * A step's circle. `fill` (0 to 1) draws the ring round; at 1 it turns solid
+ * with a tick. Scroll sets `fill` directly, so nothing runs on a timer.
+ */
+export function StepCircle({ fill = 0 }: { fill?: number }) {
+  const done = fill >= 0.98;
+  return (
+    <span aria-hidden="true" className="relative inline-flex size-7 shrink-0 items-center justify-center">
+      <svg className="absolute inset-0 size-7 -rotate-90" viewBox="0 0 28 28">
+        <circle className="stroke-line" cx="14" cy="14" fill="none" r="12" strokeWidth="2.5" />
+        <circle
+          className={`stroke-primary transition-[fill] duration-200 ${done ? "fill-primary" : "fill-transparent"}`}
+          cx="14"
+          cy="14"
+          r="12"
+          strokeDasharray={RING}
+          strokeDashoffset={RING * (1 - fill)}
+          strokeLinecap="round"
+          strokeWidth="2.5"
+        />
+      </svg>
+      <svg
+        className={`relative size-3.5 text-white transition-[opacity,transform] duration-200 ease-[cubic-bezier(.25,1,.5,1)] ${done ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="3"
+        viewBox="0 0 24 24"
+      >
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * A card's circle on phones: the ring draws round as the circle rises from 80%
+ * to 40% of the screen, then ticks. Scroll sets it directly; under
+ * prefers-reduced-motion it stays empty.
+ */
+export function ScrollStepCircle() {
+  const holder = useRef<HTMLSpanElement>(null);
+  const [fill, setFill] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const update = () => {
+      const box = holder.current?.getBoundingClientRect();
+      if (!box || box.height === 0) return;
+      const height = window.innerHeight;
+      setFill(Math.min(1, Math.max(0, (height * 0.8 - box.top) / (height * 0.4))));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return (
+    <span className="inline-flex" ref={holder}>
+      <StepCircle fill={fill} />
+    </span>
+  );
+}
+
 /**
  * The large-screen "How it works". The frame stays put while the reader scrolls
  * the tall wrapper, and how far they are picks the step.
@@ -75,12 +146,7 @@ export function HowStory({ heading, steps, closing }: { heading: string; steps: 
                     onClick={() => goTo(index)}
                     type="button"
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`w-6 shrink-0 font-display text-3xl leading-none font-extrabold ${index === active ? "text-primary" : "text-ink-soft"}`}
-                    >
-                      {index + 1}
-                    </span>
+                    <StepCircle fill={Math.min(1, Math.max(0, progress * steps.length - index))} />
                     <span className="block">
                       <span className="block text-xl font-bold">{step.title}</span>
                       <span className="mt-1 block text-ink-soft">{step.line}</span>
