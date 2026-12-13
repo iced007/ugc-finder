@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { Tick } from "@/components/ui/SuccessMessage";
+import { SwapText } from "@/components/ui/SwapText";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "marigold" | "night-outline";
 type Size = "md" | "lg";
@@ -79,7 +80,9 @@ const ARROW_OUT =
 const ARROW_IN =
   "left-0 -translate-x-4 opacity-0 duration-(--duration-quick) ease-quick motion-safe:group-hover/btn:translate-x-0 motion-safe:group-hover/btn:opacity-100 motion-safe:group-hover/btn:duration-(--duration-glide) motion-safe:group-hover/btn:ease-soft motion-safe:group-hover/btn:delay-110 motion-safe:group-focus-visible/btn:translate-x-0 motion-safe:group-focus-visible/btn:opacity-100 motion-safe:group-focus-visible/btn:duration-(--duration-glide) motion-safe:group-focus-visible/btn:ease-soft motion-safe:group-focus-visible/btn:delay-110";
 
-function Label({ arrow, loading, children }: { arrow: boolean; loading: boolean; children: ReactNode }) {
+function Label({ arrow, loading, children: label }: { arrow: boolean; loading: boolean; children: ReactNode }) {
+  // A plain text label rises into place when it changes (motion-02.md M.9).
+  const children = typeof label === "string" ? <SwapText text={label} /> : label;
   if (!arrow && !loading) return children;
   return (
     <>

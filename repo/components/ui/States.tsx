@@ -14,6 +14,24 @@ export function LoadingState({ label = "Loading…" }: { label?: string }) {
   );
 }
 
+/**
+ * Still placeholder rows while a list loads (motion-02.md M.6). No shimmer:
+ * the Live pill is the only repeating motion in the app.
+ */
+export function SkeletonList({ rows = 3, label = "Loading…" }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" className="space-y-3.5">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} aria-hidden="true" className="border-line bg-card rounded-(--radius-card) border p-4">
+          <div className="bg-line/60 h-4 w-2/3 rounded-full" />
+          <div className="bg-line/60 mt-2 h-3 w-1/3 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type EmptyStateProps = {
   title: string;
   text?: string;

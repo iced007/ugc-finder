@@ -652,7 +652,6 @@ function ProfileFormFields({
         <Button
           className="w-full sm:w-auto"
           disabled={saving}
-          saved={saved}
           type="submit"
         >
           {saving ? "Saving…" : "Save profile"}

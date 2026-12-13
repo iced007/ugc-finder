@@ -457,7 +457,6 @@ function BrandProfileFields({
         <Button
           className="w-full sm:w-auto"
           disabled={saving}
-          saved={saved}
           size="lg"
           type="submit"
         >

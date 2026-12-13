@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
 import { Money } from "@/components/ui/Money";
+import { SkeletonList } from "@/components/ui/States";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import { orderTurn } from "@/convex/lib/orderTurn";
@@ -125,7 +126,11 @@ export function IncomingOrderList() {
   const orders = useQuery(api.orders.listForCreator);
 
   if (orders === undefined) {
-    return <p className="text-ink-soft mt-6 text-sm">Loading orders…</p>;
+    return (
+      <div className="mt-6">
+        <SkeletonList rows={3} label="Loading orders…" />
+      </div>
+    );
   }
 
   if (orders === null) {

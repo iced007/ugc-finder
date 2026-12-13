@@ -25,13 +25,13 @@ export function HomeEarnings({ paid, pending, orders }: Earnings) {
         <div>
           <dt className="text-ink-soft text-sm">Paid to you</dt>
           <dd className="font-display text-success text-2xl font-extrabold break-words">
-            <Money amount={paid} />
+            <Money amount={paid} pop />
           </dd>
         </div>
         <div>
           <dt className="text-ink-soft text-sm">Still to come</dt>
           <dd className="font-display text-2xl font-extrabold break-words">
-            <Money amount={pending} />
+            <Money amount={pending} pop />
           </dd>
         </div>
       </dl>

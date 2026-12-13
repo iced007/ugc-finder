@@ -55,7 +55,7 @@ function StillToCome({ total, orders }: { total: number; orders: EarningRow[] })
     <section className={cardClass}>
       <h2 className="text-ink-soft text-[15px] font-normal">Still to come</h2>
       <p className={totalClass}>
-        <Money amount={total} />
+        <Money amount={total} pop />
       </p>
       {rows.length === 0 ? (
         <p className="text-ink-soft mt-2 text-sm">Nothing is waiting to be paid.</p>
@@ -281,7 +281,7 @@ function WalletCard({ children }: { children: ReactNode }) {
           Paid to you, ready to withdraw
         </h2>
         <p className={`text-success ${totalClass}`}>
-          <Money amount={wallet.balance} />
+          <Money amount={wallet.balance} pop />
         </p>
         <Button
           className="mt-4 w-full sm:w-auto"

@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useId, type ReactElement } from "react";
 
 export const inputClass =
-  "block min-h-11 w-full rounded-(--radius-control) border border-field bg-card px-3 py-2 text-base text-ink placeholder:text-muted focus:border-accent-ink disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-muted";
+  "block min-h-11 w-full rounded-(--radius-control) border border-field bg-card px-3 py-2 text-base text-ink placeholder:text-muted focus:border-accent-ink aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-muted";
 
 type ControlProps = {
   id?: string;
@@ -45,9 +45,11 @@ export function Field({ label, hint, error, id, className, children }: FieldProp
           {hint}
         </p>
       )}
-      <div className="mt-1.5">{control}</div>
+      {/* Shakes once when an error appears (motion-02.md M.7). Never keyed: a
+          remount would drop focus and typed text. */}
+      <div className={error ? "shake mt-1.5" : "mt-1.5"}>{control}</div>
       {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-danger">
+        <p id={errorId} className="msg-in mt-1.5 text-sm text-danger">
           {error}
         </p>
       )}

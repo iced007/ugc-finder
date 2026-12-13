@@ -267,6 +267,61 @@
   animation: success-glow 1200ms ease-out;
 }
 
+/* Motion 02 (motion-02.md). M.7: a field shakes once when its error appears.
+   M.8: headline money pops in, and again when it changes. M.9: a changed
+   button label rises into place. Reduced motion ends each at once. */
+@keyframes field-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -4px;
+  }
+  40% {
+    translate: 4px;
+  }
+  60% {
+    translate: -3px;
+  }
+  80% {
+    translate: 2px;
+  }
+}
+
+@utility shake {
+  animation: field-shake 320ms var(--ease-soft);
+}
+
+@utility msg-in {
+  animation: msg-in var(--duration-base) var(--ease-soft) both;
+}
+
+@keyframes num-pop {
+  from {
+    opacity: 0;
+    translate: 0 0.3em;
+    scale: 0.92;
+  }
+}
+
+@utility pop-num {
+  display: inline-block;
+  animation: num-pop 320ms var(--ease-soft) both;
+}
+
+@keyframes label-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@utility label-roll {
+  display: inline-block;
+  animation: label-in var(--duration-base) var(--ease-soft) both;
+}
+
 /* The Live pill's record dot sends out a ring (brand.md, Colour). */
 @keyframes live-pulse {
   0% {
