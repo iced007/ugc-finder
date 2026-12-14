@@ -1,0 +1,13 @@
+User-Agent: *
+Allow: /
+Disallow: /admin
+Disallow: /brand
+Disallow: /creator
+Disallow: /dashboard
+Disallow: /onboarding
+Disallow: /signin
+Disallow: /signup
+Disallow: /sso-callback
+Disallow: /api/
+
+Sitemap: https://jora.bd/sitemap.xml

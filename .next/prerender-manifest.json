@@ -6,7 +6,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 90026,
+      "htmlSize": 91246,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -79,7 +79,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 27747,
+      "htmlSize": 28985,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -115,7 +115,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6321,
+      "htmlSize": 6780,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -183,7 +183,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6111,
+      "htmlSize": 6570,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -218,7 +218,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6128,
+      "htmlSize": 6587,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -253,7 +253,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6355,
+      "htmlSize": 6814,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -288,7 +288,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6408,
+      "htmlSize": 6867,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -323,7 +323,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6338,
+      "htmlSize": 6797,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -358,7 +358,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6111,
+      "htmlSize": 6570,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -393,7 +393,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 36107,
+      "htmlSize": 37293,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -429,7 +429,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6268,
+      "htmlSize": 6727,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -464,7 +464,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6268,
+      "htmlSize": 6727,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -499,7 +499,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6338,
+      "htmlSize": 6797,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -534,7 +534,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6268,
+      "htmlSize": 6727,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -569,7 +569,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "static",
-      "htmlSize": 22014,
+      "htmlSize": 23310,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -605,7 +605,7 @@
       "routeType": "page",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6041,
+      "htmlSize": 6500,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -673,7 +673,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 26033,
+      "htmlSize": 27195,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -737,12 +737,45 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/robots.txt": {
+      "initialHeaders": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "content-type": "text/plain",
+        "x-next-cache-tags": "_N_T_/layout,_N_T_/robots.txt/layout,_N_T_/robots.txt/route,_N_T_/robots.txt"
+      },
+      "renderingMode": "STATIC",
+      "routeType": "route",
+      "response": "complete",
+      "compute": "static",
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/robots.txt",
+      "dataRoute": null,
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/signin": {
       "renderingMode": "PARTIALLY_STATIC",
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 37722,
+      "htmlSize": 38965,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -778,7 +811,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 37839,
+      "htmlSize": 39082,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -809,12 +842,45 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/sitemap.xml": {
+      "initialHeaders": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "content-type": "application/xml",
+        "x-next-cache-tags": "_N_T_/layout,_N_T_/sitemap.xml/layout,_N_T_/sitemap.xml/route,_N_T_/sitemap.xml"
+      },
+      "renderingMode": "STATIC",
+      "routeType": "route",
+      "response": "complete",
+      "compute": "static",
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/sitemap.xml",
+      "dataRoute": null,
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/sso-callback": {
       "renderingMode": "PARTIALLY_STATIC",
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 20619,
+      "htmlSize": 21889,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -850,7 +916,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 32748,
+      "htmlSize": 34080,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -890,7 +956,7 @@
       "routeType": "shell",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6215,
+      "htmlSize": 6674,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -937,7 +1003,7 @@
       "routeType": "shell",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6425,
+      "htmlSize": 6884,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -984,7 +1050,7 @@
       "routeType": "shell",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 6425,
+      "htmlSize": 6884,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -1031,7 +1097,7 @@
       "routeType": "shell",
       "response": "initial",
       "compute": "resuming",
-      "htmlSize": 4581,
+      "htmlSize": 4906,
       "experimentalBypassFor": [
         {
           "type": "header",
@@ -1074,8 +1140,8 @@
   },
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "8f665c1f3958994b9d9ca7f52269740d",
-    "previewModeSigningKey": "5f71a825e69a41de8b4b1868f999e2069d561ac2c74bcfabd7fe31810689f65b",
-    "previewModeEncryptionKey": "946e3adbb11b71e338a1d358f8b7ab4197c0518e6478eed7b61595b5fec403f2"
+    "previewModeId": "0447abd7a7308adbf7513ee035d220d8",
+    "previewModeSigningKey": "720ecaf8e5240e6e67fa22c06b0c3872e52147c856b2718cafe3245da81be1c7",
+    "previewModeEncryptionKey": "50c42297527439a4bff96662d824e472098b2ae1a75dab23ae740d09b48bc8ed"
   }
 }
