@@ -102,16 +102,35 @@ function MakePicture() {
   return (
     <Frame>
       <div className="relative h-[360px] w-full max-w-[296px]">
-        <div className="absolute left-1/2 flex h-full w-[202px] -translate-x-1/2 flex-col items-center rounded-[32px] border-12 border-ink bg-canvas p-4">
-          <span className="h-2 w-11 rounded-full bg-ink" />
-          <span className="mt-[92px] size-[72px] rounded-full bg-live motion-safe:animate-[live-pulse_2s_ease-out_infinite]" />
+        <div className="absolute left-1/2 flex h-full w-[202px] -translate-x-1/2 flex-col items-center gap-3 rounded-[32px] border-12 border-ink bg-canvas p-4">
+          <span className="h-2 w-11 shrink-0 rounded-full bg-ink" />
+          {/* The draft: a 9:16 reel of a fuchka plate */}
+          <div className="relative flex aspect-[9/16] w-[132px] flex-col items-center justify-center overflow-hidden rounded-xl bg-live">
+            <DonePill className="absolute top-2 left-1/2 -translate-x-1/2 whitespace-nowrap">Draft approved</DonePill>
+            <svg className="w-[92px]" viewBox="0 0 92 60">
+              <ellipse cx="46" cy="40" fill="#faf8f5" rx="44" ry="18" />
+              <ellipse cx="46" cy="37" fill="#f3efea" rx="34" ry="12" />
+              <circle cx="32" cy="32" fill="#f2b705" r="9" />
+              <circle cx="48" cy="29" fill="#f2b705" r="9" />
+              <circle cx="62" cy="33" fill="#f2b705" r="9" />
+              <circle cx="40" cy="38" fill="#e0a400" r="8" />
+              <circle cx="56" cy="39" fill="#e0a400" r="8" />
+            </svg>
+            <span className="mt-3 flex size-10 items-center justify-center rounded-full bg-canvas/90 motion-safe:animate-[live-pulse_2s_ease-out_infinite]">
+              <svg className="ml-0.5 size-4 text-live" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M7 4.5v15l13-7.5z" />
+              </svg>
+            </span>
+            <span className="absolute right-2 bottom-2 rounded bg-ink/60 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-canvas">
+              0:30
+            </span>
+          </div>
         </div>
         <div className="absolute bottom-7 left-0 flex">
           <Bubble from="Fuchka Lab" side="brand">
             this ate. approved
           </Bubble>
         </div>
-        <DonePill className="absolute top-[52px] right-0">Draft approved</DonePill>
       </div>
     </Frame>
   );
@@ -124,9 +143,27 @@ function PaidPicture() {
         <Bubble from="@tasnimeats" side="creator">
           it&apos;s up on my page, go look
         </Bubble>
-        <div className="flex items-center justify-between gap-3 rounded-(--radius-card) border border-line bg-card p-5">
-          <span className="text-[15px] font-semibold">Creator payment</span>
-          <DonePill>Paid</DonePill>
+        <div className="flex flex-col gap-4 rounded-(--radius-card) border border-line bg-card p-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-live">
+              <svg
+                className="size-4 text-canvas"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="3"
+                viewBox="0 0 24 24"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="font-display text-[32px] leading-tight font-extrabold">৳8,000</span>
+              <span className="text-[15px] font-semibold">released to @tasnimeats</span>
+              <span className="mt-1 text-[13px] text-ink-soft">Example payment.</span>
+            </div>
+          </div>
         </div>
       </div>
     </Frame>

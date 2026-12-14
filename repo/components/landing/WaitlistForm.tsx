@@ -20,10 +20,11 @@ const emailSchema = z.email("Enter a valid email address.");
 
 const FAILED = "Something went wrong. Please try again.";
 
-export function WaitlistForm() {
+/** `initialRole` comes from the link that opened the page (`?role=`). */
+export function WaitlistForm({ initialRole }: { initialRole?: Role }) {
   const { waitlist } = useWaitlist();
   const saveRole = useMutation(api.waitlist.join);
-  const [role, setRole] = useState<Role>();
+  const [role, setRole] = useState<Role | undefined>(initialRole);
   const [email, setEmail] = useState("");
   const [errors, setErrors] = useState<{ role?: string; email?: string }>({});
   const [pending, setPending] = useState(false);

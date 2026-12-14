@@ -1,7 +1,12 @@
 import { HOW_PICTURES } from "@/components/landing/HowPictures";
 import { HowStory, ScrollStepCircle, type HowStep } from "@/components/landing/HowStory";
+import { Tight } from "@/components/landing/Tight";
 
-const HEADING = "Good collaborations start here.";
+const HEADING = (
+  <>
+    Good collaborations start here<Tight>.</Tight>
+  </>
+);
 
 const CLOSING = "The creator gets paid only after the post is live.";
 
@@ -31,7 +36,7 @@ export function HowItWorks() {
             return (
               <li className="flex flex-col rounded-(--radius-card) bg-canvas p-5 sm:p-6" key={step.title}>
                 <div className="flex items-center gap-3">
-                  <ScrollStepCircle />
+                  <ScrollStepCircle number={index + 1} />
                   <h3 className="text-xl font-bold">{step.title}</h3>
                 </div>
                 <p className="mt-2 text-ink-soft">{step.line}</p>

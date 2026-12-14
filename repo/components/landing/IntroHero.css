@@ -38,31 +38,19 @@
   animation: intro-appear 0.01s linear 3.4s both;
 }
 
-/* The rickshaw arch: a marigold frame with a thin pink line inside */
+/* The rickshaw arch: one thin magenta line. Marigold is kept for the
+   buttons and the pins. */
 .intro-arch {
   position: absolute;
   box-sizing: border-box;
-  border: 10px solid var(--color-marigold);
+  border: 4px solid var(--color-live);
   animation: intro-arch 0.9s ease-out 3.4s both;
-}
-
-.intro-arch::after {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border: 3px solid var(--color-live);
-  border-radius: inherit;
 }
 
 .intro-map {
   display: block;
   width: 100%;
   height: 100%;
-  /* A solid marigold outline around the map's shape */
-  filter: drop-shadow(2px 0 0 var(--color-marigold))
-    drop-shadow(-2px 0 0 var(--color-marigold))
-    drop-shadow(0 2px 0 var(--color-marigold))
-    drop-shadow(0 -2px 0 var(--color-marigold));
   animation: intro-reveal 1.6s cubic-bezier(0.3, 0, 0.2, 1) 3.4s both;
 }
 
@@ -161,7 +149,7 @@
 /* pathLength is 1, so a dash of 1 is the whole solid thread. */
 .intro-thread {
   fill: none;
-  stroke: var(--color-marigold);
+  stroke: color-mix(in srgb, var(--color-canvas) 45%, transparent);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-dasharray: 1 2;

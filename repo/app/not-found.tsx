@@ -1,25 +1,27 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
 import { Button } from "@/components/ui/Button";
-import { LogoLink } from "@/components/ui/LogoLink";
-import { EmptyState } from "@/components/ui/States";
+import { Logo } from "@/components/ui/Logo";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8">
-      <LogoLink />
-      <h1 className="mb-6 text-2xl font-bold">We couldn&apos;t find that page</h1>
-      <div className="w-full max-w-md">
-        <EmptyState
-          title="This page doesn't exist"
-          text="The link may be old or mistyped. Start from the home page, or browse creators."
-          action={
-            <>
-              <Button href="/">Go to the home page</Button>
-              <Button href="/creators" variant="secondary">
-                Find creators
-              </Button>
-            </>
-          }
-        />
+    <main className="bg-night text-canvas flex flex-1 flex-col items-center justify-center px-5 py-16 text-center sm:px-8">
+      <Link className="mb-8 inline-flex min-h-11 items-center px-1" href="/">
+        <Logo className="h-10 w-auto" tone="dark" />
+      </Link>
+      <div className="border-canvas/22 bg-canvas/6 w-full max-w-md rounded-(--radius-card) border p-6 sm:p-8">
+        <h1 className="text-2xl font-bold">We couldn&apos;t find that page</h1>
+        <p className="mt-3">
+          The link may be old or mistyped. Start again from the home page.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Button href="/" size="lg" variant="marigold">
+            Go to the home page
+          </Button>
+        </div>
       </div>
     </main>
   );

@@ -7,23 +7,21 @@ export function CtaBand() {
   return (
     <section className="bg-night text-canvas" id="start">
       <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <h2 className="text-center text-[30px] font-extrabold sm:text-[40px]">
-          Be one of the first on <span className="text-marigold">JORA</span>
-        </h2>
-        <p className="mx-auto mt-3 max-w-lg text-center text-lg">JORA is new. Start now and help shape how it works.</p>
+        <h2 className="text-[30px] font-extrabold sm:text-center sm:text-[40px]">Be one of the first on JORA</h2>
+        <p className="mt-3 max-w-lg text-lg sm:mx-auto sm:text-center">JORA is new. Start now and help shape how it works.</p>
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           <div className={CARD}>
             <h3 className="text-xl font-bold">For brands</h3>
-            <p className="mb-3">Post a brief in a few minutes. Creators who fit it can reply, and you choose who to hire.</p>
-            <Button className="mt-auto" href="/signup" size="lg" variant="marigold">
-              Post your first brief
+            <p className="mb-3">Be first in line when briefs open. We&apos;ll email you the day it goes live.</p>
+            <Button className="mt-auto" href="/waitlist?role=brand" size="lg" variant="marigold">
+              Get early access as a brand
             </Button>
           </div>
           <div className={CARD}>
             <h3 className="text-xl font-bold">For creators</h3>
             <p className="mb-3">Get paid to post about brands you like, on your own page.</p>
-            <Button className="mt-auto" href="/signup" size="lg" variant="night-outline">
-              Join as a creator
+            <Button className="mt-auto" href="/waitlist?role=creator" size="lg" variant="night-outline">
+              Get early access as a creator
             </Button>
           </div>
         </div>
