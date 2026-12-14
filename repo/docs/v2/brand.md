@@ -85,6 +85,7 @@ Rules:
 - An arrow is only for a primary call to action that takes the user somewhere new (landing page, header), never for a form submit.
 - Focus: a 2px navy (`primary`) outline on every focusable element, for keyboard focus only (`:focus-visible`). It grows from a 0 to a 3px offset in 120ms. Custom radio cards show it with `label:has(input:focus-visible)`.
 - No gradients, glassmorphism or extra colours without a written reason in this file.
+- **Exception, the iOS app:** the tab bar, the navigation bar and pull-down menus use the system's Liquid Glass (iOS 26), because that is how native bars look and move on iPhone. Glass is for that system chrome only: cards, sheets, fields and anything holding money or status stay solid `card` white. The colours on glass are unchanged: the active tab is `primary` navy with a navy-tinted lens. The website keeps no glass.
 - No dark mode for now. The site is light only; rickshaw sections are dark by design, not by appearance setting.
 
 ### Status tones

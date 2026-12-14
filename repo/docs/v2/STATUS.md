@@ -125,6 +125,17 @@ Specs: `docs/v2/tasks/payments-sslcommerz.md`. One task per session, in order.
 - [x] P.3 SSLCommerz callback routes — ipn, success, fail and cancel HTTP routes with validation and redirects
 - [x] P.4 Brand checkout button and return banner — pay through the SSLCommerz sandbox page, result banner
 
+## Payments: bKash sandbox
+
+Specs: `docs/v2/tasks/payments-bkash.md` (draft, needs the owner's approval). Replaces SSLCommerz checkout; SSLCommerz code stays switched off. One task per session, in order. PB.1 to PB.5 need bKash sandbox credentials.
+
+- [ ] PB.0 Docs for the bKash sandbox
+- [ ] PB.1 bKash client and token store
+- [ ] PB.2 Start a bKash checkout
+- [ ] PB.3 Execute and confirm a bKash payment
+- [ ] PB.4 bKash callback route and reconcile
+- [ ] PB.5 Pay with bKash button
+
 ## Payouts: getting money to creators
 
 Specs: `docs/v2/tasks/payouts-01.md`. One task per session, in order.
