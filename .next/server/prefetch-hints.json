@@ -425,13 +425,13 @@
     }
   },
   "/waitlist": {
-    "hints": 49152,
+    "hints": 16384,
     "slots": {
       "children": {
-        "hints": 49216,
+        "hints": 16448,
         "slots": {
           "children": {
-            "hints": 49312,
+            "hints": 16544,
             "slots": null
           }
         }
