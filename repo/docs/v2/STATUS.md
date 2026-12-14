@@ -5,7 +5,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
 **Current focus:** Next: V.4 Brand home (`docs/v2/tasks/design-v2.md`); B.14 Shorter accept window (`docs/v2/tasks/bugfix-01.md`) is still open.\
-Last done: LV.0 to LV.5 (2026-12-10). Not verified: reduced motion (LV.2 to LV.4); a touch swipe skipping the intro (LV.2).\
+Last done: S.1 SEO for the waiting site (`docs/v2/tasks/seo.md`); LV.0 to LV.5 (2026-12-10). Not verified: robots.txt and sitemap.xml on a running waiting build. Not verified: reduced motion (LV.2 to LV.4); a touch swipe skipping the intro (LV.2).\
 Older unverified checks are in this file's git history, up to commit 34c9fe8.
 **Queued for Phase 2:** 2.8 and 2.9 (separate sample approval). They edit convex/samples.ts and convex/sampleActions.ts, the same files as B.10 and B.11, so do them after those fixes.
 **Open issues:** B.5 and the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -371,3 +371,10 @@ Specs: `docs/v2/tasks/landing-v2.md`; the decisions are at the top of that file.
 - [x] LV.3 How it works in kantha — navy numbers, pink record dot, one heading size, two-part step 4
 - [x] LV.4 Your money waits for the post — example tracker with scroll-filled dots, no amounts, replaces creator cards
 - [x] LV.5 Dark ending — night sign-up section with marigold and outline buttons, night footer
+
+## SEO: search visibility
+
+Specs: `docs/v2/tasks/seo.md`. This branch has S.1 and the JSON-LD only: sitemap lists `/` and `/waitlist`; `/creators` is closed here.
+
+- [x] S.1 Site metadata, robots and sitemap — NEXT_PUBLIC_SITE_URL, titles, canonicals, robots.ts, sitemap.ts (waiting version)
+- [ ] S.2 Creator sitemap and structured data — Organization JSON-LD only; creator URLs wait for the directory to open

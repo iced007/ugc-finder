@@ -3,7 +3,12 @@ import { Footer } from "@/components/landing/Footer";
 import { Header } from "@/components/landing/Header";
 import { WaitlistForm } from "@/components/landing/WaitlistForm";
 
-export const metadata: Metadata = { title: "Join the waitlist" };
+export const metadata: Metadata = {
+  title: "Join the waitlist",
+  description:
+    "Be first in when JORA opens: the Bangladeshi marketplace where brands hire UGC creators to post on their own pages.",
+  alternates: { canonical: "/waitlist" },
+};
 
 export default function WaitlistPage() {
   return (
