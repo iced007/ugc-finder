@@ -42,7 +42,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   // The root layout adds " | JORA" to the title.
-  return { title: creator.displayName };
+  return {
+    title: creator.displayName,
+    description: creator.bio.slice(0, 160),
+    alternates: { canonical: `/creators/${profileId}` },
+  };
 }
 
 export default async function CreatorPage({ params }: Props) {

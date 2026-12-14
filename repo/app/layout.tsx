@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { ConvexClerkProvider } from "@/components/providers/ConvexClerkProvider";
 import { Logo } from "@/components/ui/Logo";
 import { APP_NAME } from "@/lib/config";
+import { SITE_URL } from "@/lib/siteUrl";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -35,16 +36,36 @@ const octopia = localFont({
   display: "swap",
 });
 
+const description =
+  "JORA brings Bangladeshi brands and UGC creators together. Find creators, agree a brief and get content made.";
+
 export const metadata: Metadata = {
-  // Netlify sets URL at build; the share image needs an absolute address.
-  metadataBase: process.env.URL ? new URL(process.env.URL) : undefined,
+  // The share image and canonical links need an absolute address (S.1).
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: `${APP_NAME} | Better connections. Better content.`,
+    default: `${APP_NAME} | UGC creators for Bangladeshi brands`,
     template: `%s | ${APP_NAME}`,
   },
-  description:
-    "JORA brings Bangladeshi brands and UGC creators together. Find creators, agree a brief and get content made.",
+  description,
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    locale: "en_BD",
+    description,
+  },
+  twitter: { card: "summary_large_image" },
 };
+
+// Tells search engines who runs the site (S.2). Static, so safe to inline.
+const organizationJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: APP_NAME,
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo/jora-icon.svg`,
+  description,
+  areaServed: "BD",
+});
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -53,6 +74,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${jakarta.variable} ${inter.variable} ${hind.variable} ${octopia.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-canvas text-ink">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: organizationJsonLd }}
+        />
         <Suspense
           fallback={
             <div

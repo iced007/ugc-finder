@@ -2,7 +2,11 @@ import { v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";
-import { DIRECTORY_PAGE_SIZE, DIRECTORY_SCAN_LIMIT } from "./lib/config";
+import {
+  DIRECTORY_PAGE_SIZE,
+  DIRECTORY_SCAN_LIMIT,
+  SITEMAP_MAX_CREATORS,
+} from "./lib/config";
 import { publicTrackRecord } from "./lib/trackRecord";
 import { isPublicSample } from "./samples";
 
@@ -54,6 +58,22 @@ export const getPublic = query({
       ...publicFields(profile),
       sampleIds: samples.filter(isPublicSample).map((sample) => sample._id),
     };
+  },
+});
+
+/**
+ * Public: the profile IDs of up to SITEMAP_MAX_CREATORS approved creators, for
+ * sitemap.xml (S.2). Returns nothing else: no names, user IDs or keys.
+ */
+export const listForSitemap = query({
+  args: {},
+  handler: async (ctx) => {
+    const profiles = await ctx.db
+      .query("creatorProfiles")
+      .withIndex("by_approved", (q) => q.eq("approvedByAdmin", true))
+      .take(SITEMAP_MAX_CREATORS);
+
+    return profiles.map((profile) => ({ profileId: profile._id }));
   },
 });
 

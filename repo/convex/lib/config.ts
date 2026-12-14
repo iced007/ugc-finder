@@ -28,6 +28,8 @@ export const SAMPLE_CLEANUP_BATCH_SIZE = 50;
 
 export const DIRECTORY_PAGE_SIZE = 12;
 export const DIRECTORY_SCAN_LIMIT = 500;
+// Most approved creator pages listed in sitemap.xml (S.2).
+export const SITEMAP_MAX_CREATORS = 5000;
 // Directory filter choices (V.9): price chips in taka (limits included) and
 // the minimum follower counts.
 export const PRICE_FILTER_BANDS: readonly {
