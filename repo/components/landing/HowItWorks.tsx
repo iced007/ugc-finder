@@ -1,7 +1,6 @@
 import { HOW_PICTURES } from "@/components/landing/HowPictures";
 import { HowStory, ScrollStepCircle, type HowStep } from "@/components/landing/HowStory";
 import { Tight } from "@/components/landing/Tight";
-import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 
 const HEADING = (
   <>
@@ -9,7 +8,7 @@ const HEADING = (
   </>
 );
 
-const CLOSING = "Clear expectations. Fair collaboration. Transparent payments.";
+const CLOSING = "The creator gets paid only after the post is live.";
 
 const STEPS: HowStep[] = [
   { title: "Write a brief", line: "The brand says what to make and where to post it." },
@@ -17,8 +16,7 @@ const STEPS: HowStep[] = [
   { title: "Make and approve", line: "The creator sends a draft. The brand reviews it." },
   {
     title: "Post and get paid",
-    line: "The creator posts, and JORA pays them in two parts.",
-    note: SIMULATED_PAYMENT_NOTE,
+    line: "The creator posts it and gets paid through JORA.",
   },
 ];
 

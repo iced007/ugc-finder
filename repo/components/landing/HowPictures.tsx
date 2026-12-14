@@ -136,11 +136,6 @@ function MakePicture() {
   );
 }
 
-const PAYMENTS = [
-  ["First part", "Post is up, no problem reported"],
-  ["The rest", "Live period ended"],
-];
-
 function PaidPicture() {
   return (
     <Frame>
@@ -166,18 +161,9 @@ function PaidPicture() {
             <div className="flex min-w-0 flex-col">
               <span className="font-display text-[32px] leading-tight font-extrabold">৳8,000</span>
               <span className="text-[15px] font-semibold">released to @tasnimeats</span>
-              <span className="mt-1 text-[13px] text-ink-soft">Example. Held by JORA since 12 Dec.</span>
+              <span className="mt-1 text-[13px] text-ink-soft">Example payment.</span>
             </div>
           </div>
-          {PAYMENTS.map(([label, reason]) => (
-            <div className="flex items-center justify-between gap-3 border-t border-line pt-4" key={label}>
-              <div className="flex flex-col">
-                <span className="text-sm font-medium">{label}</span>
-                <span className="text-xs font-medium text-ink-soft">{reason}</span>
-              </div>
-              <DonePill>Paid</DonePill>
-            </div>
-          ))}
         </div>
       </div>
     </Frame>
