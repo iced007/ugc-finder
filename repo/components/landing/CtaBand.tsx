@@ -7,10 +7,8 @@ export function CtaBand() {
   return (
     <section className="bg-night text-canvas" id="start">
       <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <h2 className="text-center text-[30px] font-extrabold sm:text-[40px]">
-          Be one of the first on <span className="text-marigold">JORA</span>
-        </h2>
-        <p className="mx-auto mt-3 max-w-lg text-center text-lg">JORA is new. Start now and help shape how it works.</p>
+        <h2 className="text-[30px] font-extrabold sm:text-center sm:text-[40px]">Be one of the first on JORA</h2>
+        <p className="mt-3 max-w-lg text-lg sm:mx-auto sm:text-center">JORA is new. Start now and help shape how it works.</p>
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           <div className={CARD}>
             <h3 className="text-xl font-bold">For brands</h3>
