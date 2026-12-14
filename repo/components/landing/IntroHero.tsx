@@ -16,7 +16,6 @@ import {
   fixedChats,
   randomChats,
 } from "@/components/landing/introChats";
-import { Tight } from "@/components/landing/Tight";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import "./IntroHero.css";
@@ -136,10 +135,6 @@ type StageSpec = {
   height: number;
   phone: boolean;
   map: { left: number; top: number; width: number; height: number };
-  /** The map is drawn this much smaller than its box, so it clears the arch. */
-  mapScale: number;
-  /** The arch's top and bottom edges on the stage, in px. */
-  arch: { top: number; bottom: number };
   /** The record dot once the camera has pushed in: centre and radius. */
   dot: { x: number; y: number; r: number };
   clipTo: number;
@@ -166,8 +161,6 @@ const DESKTOP: StageSpec = {
   height: 900,
   phone: false,
   map: { left: 440, top: 60, width: 560, height: 780 },
-  mapScale: 0.86,
-  arch: { top: 24, bottom: 821 },
   dot: { x: 720, y: 450, r: 157 },
   clipTo: 520,
   logo: {
@@ -276,8 +269,6 @@ const PHONE: StageSpec = {
   height: 844,
   phone: true,
   map: { left: 45, top: 213, width: 300, height: 418 },
-  mapScale: 0.8,
-  arch: { top: 222, bottom: 609 },
   dot: { x: 195, y: 422, r: 120.5 },
   clipTo: 280,
   logo: {
@@ -510,22 +501,22 @@ function HeroButtons({ phone }: { phone: boolean }) {
 function Headline() {
   return (
     <>
-      Your brand<Tight>,</Tight> live on a creator<Tight>’</Tight>s page
-      <Tight>.</Tight>
+      <span className="text-marigold">Your brand,</span> live on a creator’s
+      page.
     </>
   );
 }
 
-// The arch frames the map with room all round: rounded on top like a
-// rickshaw's painted back panel, square-ish at the bottom.
-function archBox({ map, arch }: StageSpec): CSSProperties {
+// The arch sits a little outside the map: rounded on top like a rickshaw's
+// painted back panel, square-ish at the bottom.
+function archBox(map: StageSpec["map"]): CSSProperties {
   const pad = Math.round(map.width * 0.065);
   const width = map.width + pad * 2;
   return {
     left: map.left - pad,
-    top: arch.top,
+    top: map.top - pad,
     width,
-    height: arch.bottom - arch.top,
+    height: map.height + Math.round(pad * 1.5),
     borderRadius: `${width / 2}px ${width / 2}px 28px 28px`,
   };
 }
@@ -585,11 +576,8 @@ function Stage({
         })}
       >
         {/* The rickshaw back-panel arch that frames the map */}
-        <div className={cx(styles.arch, styles.seq)} style={archBox(spec)} />
-        <div
-          className={cx(styles.mapbox, styles.seq)}
-          style={{ ...map, transform: `scale(${spec.mapScale})` }}
-        >
+        <div className={cx(styles.arch, styles.seq)} style={archBox(map)} />
+        <div className={cx(styles.mapbox, styles.seq)} style={map}>
           <Image
             alt=""
             className={cx(styles.map, styles.seq)}
@@ -597,9 +585,8 @@ function Stage({
             priority
             src="/map/bangladesh.svg"
             style={vars({
-              // In map px, which the scale shrinks: start the size of the disc.
-              "--clip-from": `${dot.r / spec.mapScale}px`,
-              "--clip-to": `${spec.clipTo / spec.mapScale}px`,
+              "--clip-from": `${dot.r}px`,
+              "--clip-to": `${spec.clipTo}px`,
             })}
             unoptimized
             width={map.width}
@@ -642,7 +629,11 @@ function Stage({
 
         {spec.typing.map((typing) => (
           <span
-            className={cx(styles.typing, styles.seq, styles.leaves)}
+            className={cx(
+              styles.typing,
+              styles.seq,
+              styles.leaves,
+            )}
             key={`${typing.left}-${typing.top}`}
             style={{
               left: typing.left,
@@ -714,16 +705,6 @@ function Stage({
           >
             <Headline />
           </h1>
-          <p
-            className={cx(
-              styles.rise,
-              styles.seq,
-              "text-canvas/80 absolute top-[164px] left-4 w-[358px] text-center text-base leading-snug",
-            )}
-            style={vars({ "--in": "11.3s" })}
-          >
-            Pay through JORA. The creator gets paid only when the post is live.
-          </p>
           <div
             className={cx(
               styles.rise,
@@ -738,7 +719,7 @@ function Stage({
         </>
       ) : (
         <>
-          <div className="absolute top-[290px] left-[176px] flex w-[490px] flex-col">
+          <div className="absolute top-[290px] left-[144px] flex w-[532px] flex-col">
             <h1
               className={cx(
                 styles.rise,
@@ -758,8 +739,8 @@ function Stage({
               style={vars({ "--in": "11.55s" })}
             >
               Hire a Bangladeshi creator to post about your brand on their own
-              page. You pay through JORA, and the money is released only once
-              the post is live.
+              page. You pay through JORA, and the money is released only once the
+              post is live.
             </p>
             <div
               className={cx(styles.rise, styles.seq, "mt-7")}
@@ -768,7 +749,7 @@ function Stage({
               <HeroButtons phone={false} />
             </div>
           </div>
-          <ScrollCue delay={11.85} style={{ left: 600, top: 806 }} />
+          <ScrollCue delay={11.85} style={{ left: 600, top: 796 }} />
         </>
       )}
     </div>
