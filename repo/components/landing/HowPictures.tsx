@@ -54,7 +54,7 @@ function BriefPicture() {
           <Avatar className="bg-primary" letter="F" />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="text-[15px] font-semibold">Fuchka Lab</span>
-            <span className="text-xs text-ink-soft">Mirpur, Dhaka</span>
+            <span className="text-xs font-medium text-ink-soft">Mirpur, Dhaka</span>
           </div>
           <span className="rounded-md bg-primary-soft px-2 py-1.5 text-xs leading-none font-semibold text-primary">Brief</span>
         </div>
@@ -89,7 +89,7 @@ function MatchPicture() {
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="text-[15px] font-semibold">New order</span>
-            <span className="text-xs text-ink-soft">30 second reel</span>
+            <span className="text-xs font-medium text-ink-soft">30 second reel</span>
           </div>
           <DonePill>Accepted</DonePill>
         </div>
@@ -135,7 +135,7 @@ function PaidPicture() {
             <div className="flex items-center justify-between gap-3 border-t border-line pt-4" key={label}>
               <div className="flex flex-col">
                 <span className="text-sm font-medium">{label}</span>
-                <span className="text-xs text-ink-soft">{reason}</span>
+                <span className="text-xs font-medium text-ink-soft">{reason}</span>
               </div>
               <DonePill>Paid</DonePill>
             </div>

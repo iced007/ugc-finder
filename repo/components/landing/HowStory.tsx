@@ -114,8 +114,8 @@ export function HowStory({ heading, steps, closing }: { heading: string; steps: 
   };
 
   return (
-    <div className="h-[340vh]" ref={wrapper}>
-      <div className="sticky top-0 mx-auto grid h-screen w-full max-w-6xl grid-cols-2 items-center gap-12 px-8 pb-8 xl:gap-20">
+    <div className="h-[340svh]" ref={wrapper}>
+      <div className="sticky top-0 mx-auto grid h-svh w-full max-w-6xl grid-cols-2 items-center gap-12 px-8 pb-8 xl:gap-20">
         <div>
           <h2 className="text-[30px] font-extrabold sm:text-[40px]">{heading}</h2>
           <p className="mt-4 text-xl leading-8 font-semibold text-ink">{closing}</p>
