@@ -371,6 +371,8 @@
 
 .intro-phone.intro-creator .intro-text {
   font-size: 13px;
+  /* 13px at 400 reads thin on phones; keep small text at 500 or more. */
+  font-weight: 500;
 }
 
 .intro-chip {

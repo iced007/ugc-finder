@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function WaitlistPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-night text-canvas">
+    <div className="flex min-h-svh flex-col bg-night text-canvas">
       {/* The navy focus ring does not show on night. */}
       <div className="[&_:focus-visible]:outline-marigold">
         <Header tone="night" />

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-canvas text-ink">
+    <div className="flex min-h-svh flex-col overflow-x-clip bg-canvas text-ink">
       <IntroHero header={<Header tone="night" />} />
       <main className="flex flex-1 flex-col">
         <HowItWorks />
