@@ -393,3 +393,21 @@ Specs: `docs/v2/tasks/seo.md`. The `waiting` branch has S.1 and the JSON-LD only
 
 - [x] S.1 Site metadata, robots and sitemap — NEXT_PUBLIC_SITE_URL, titles, canonicals, robots.ts, sitemap.ts
 - [x] S.2 Creator sitemap and structured data — listForSitemap, creator URLs in sitemap, Organization JSON-LD
+
+## Phase 11: iOS app for creators
+
+Specs: `docs/v2/tasks/phase-11/task-11.N.md`; the phase decisions are at the top of `task-11.0.md`. Run 11.0, then 11.1 and 11.2 (11.2b on the `waiting` branch after main is merged into it), then 11.3 and 11.4, then 11.5 to 11.9 in any order, then 11.10 and 11.11.
+
+- [ ] 11.0 Docs and rules for the iOS app
+- [ ] 11.1 Monorepo: move the web app and the backend into workspaces
+- [ ] 11.2 Deploy files after the move
+- [ ] 11.2b cPanel workflow on the waiting branch
+- [ ] 11.3 Expo app scaffold with Convex
+- [ ] 11.4 Sign-in, onboarding and the creator gate
+- [ ] 11.5 Creator home and profile
+- [ ] 11.6 Sample videos: upload and playback
+- [ ] 11.7 Orders list, order page, accept and decline
+- [ ] 11.8 Order work: receipt, draft and post link
+- [ ] 11.9 Earnings and wallet
+- [ ] 11.10 App identity and TestFlight build
+- [ ] 11.11 Sign in with Apple

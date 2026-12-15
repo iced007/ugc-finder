@@ -206,6 +206,24 @@ Specs: [tasks/phase-10/](tasks/phase-10/task-10.0.md). API details: [social-inte
 
 ---
 
+## Phase 11: iOS app for creators (L)
+
+**Goal:** creators run their whole side of JORA from a native iOS app: sign in, profile, samples, orders from accept to post link, and earnings. The app uses the same Convex backend and Clerk users as the website. Brands, admin and payments stay on the web for now.
+
+- The repo becomes an npm workspace: `apps/web` (Next.js), `apps/mobile` (Expo), `packages/backend` (Convex). Deploys are updated to match.
+- Expo Router app with JORA's colours and type, Clerk sign-in (email, Google, Apple) and the creator-only gate.
+- Native video pick or record, R2 upload with progress, and signed playback for samples and drafts.
+- TestFlight builds through EAS.
+
+**Depends on:** Phases 5 and 10.10 (the wallet); no backend changes.
+**External blocker:** an Apple Developer Program membership, and App Store review for the public release.
+**Changes a rule:** mission.md non-goal and tech-stack.md "no native apps" (task 11.0).
+**Demo:** a creator accepts an order, uploads the draft and submits the post link from an iPhone while the brand follows along on the website.
+
+Specs: [tasks/phase-11/](tasks/phase-11/task-11.0.md).
+
+---
+
 ## If time runs short
 
 1. Phases 0 to 2: a creator marketplace with a directory.
