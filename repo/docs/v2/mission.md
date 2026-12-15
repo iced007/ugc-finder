@@ -55,7 +55,7 @@ It is portfolio-first. It may or may not become a business, but it must show ful
 
 ## Non-goals (for now)
 
-- Native mobile apps. The site is web-first and mobile-friendly.
+- Android apps, and brand or admin screens in the iOS app. The iOS app (Phase 11) is for creators; the website stays the main product.
 - Automatic checking of live posts for direct-hire orders. Their proof of posting stays manual: no scraping and no Meta API checks. (The Meta API is used only to read a creator's own connected account for the profile, Phase 9, and to check campaign posts, Phase 10.)
 - Real money. Checkout runs on the SSLCommerz sandbox only, and everything after the hold is simulated in a ledger until the legal side is checked (Digital Commerce Operation Guidelines 2021).
 - Ad management, script writing and content calendars (possible later upsells).

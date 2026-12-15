@@ -29,18 +29,20 @@ Follow these steps in order. Read nothing that a step does not name.
 
 ## Fixed stack (do not change)
 
-Next.js 16 (App Router, `proxy.ts` not middleware), React 19, TypeScript strict, Tailwind 4, Convex + Clerk (`@clerk/nextjs`, Convex checks Clerk's JWT; Email + Password and Google; username is a unique app handle, not a sign-in identifier; plan in `docs/v2/tasks/auth-clerk.md`). The legacy Convex Auth v2 sign-in and Resend auth email stay only until C.7; build no new work on them. Zod 4, Cloudflare R2 for video, Netlify. Versions and layout: `docs/v2/tech-stack.md` sections 1 and 2. Ask before adding any dependency.
+Next.js 16 (App Router, `proxy.ts` not middleware), React 19, TypeScript strict, Tailwind 4, Convex + Clerk (`@clerk/nextjs`, Convex checks Clerk's JWT; Email + Password and Google; username is a unique app handle, not a sign-in identifier; plan in `docs/v2/tasks/auth-clerk.md`). The legacy Convex Auth v2 sign-in and Resend auth email stay only until C.7; build no new work on them. Zod 4, Cloudflare R2 for video, Netlify. Versions and layout: `docs/v2/tech-stack.md` sections 1 and 2. Ask before adding any dependency. The iOS app uses Expo (Phase 11, `docs/v2/tasks/phase-11/`).
+
+Paths in specs: `convex/…` means `packages/backend/convex/…`; `app/`, `components/` and `lib/` mean `apps/web/…`.
 
 ## Token and scope discipline
 
 - Do not scan or list the repo. Open only the files allowed by "Start of every session".
-- Never read `node_modules`, `.next`, `convex/_generated`, lockfiles or build output, by any means (Read, `cat`, `grep`, `ls` included).
+- Never read `node_modules`, `apps/*/node_modules`, `.next`, `.expo`, `ios/`, `android/`, `convex/_generated`, lockfiles or build output, by any means (Read, `cat`, `grep`, `ls` included).
 - If typecheck says a `convex/_generated` member is missing, `npx convex dev` has not synced yet. Rerun typecheck once. If it still fails, ask the user to check `npx convex dev`. Do not open the generated files.
 - Never print a whole file or a full diff in the terminal. Use `git diff --stat`, and end every command that can print many lines with `| tail -n 30`.
 - Edit files in place with small patches. Do not rewrite whole files or paste them back in replies.
 - No refactors, renames or "improvements" outside the task, even for issues in `known-issues.md`.
 - Checks: `npm run typecheck`, then `npm run lint` on the changed files. Run `npm test` after a Convex change. No full builds unless asked.
-- If a task would touch more than 8 files or 300 changed lines, stop and propose a split before writing code.
+- If a task would touch more than 8 files or 300 changed lines, stop and propose a split before writing code. In task 11.1 a `git mv` of a whole folder counts as one file.
 
 ## Scope of changes
 

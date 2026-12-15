@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@/convex/*": ["../../packages/backend/convex/*"]
     }
   },
   "include": [

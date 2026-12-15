@@ -20,9 +20,10 @@ Status markers: **built** = exists in the repo; **planned** = described here, no
 | Video storage | Cloudflare R2 | planned (Phase 2) | Private bucket, presigned URLs via `aws4fetch` |
 | Social APIs | Meta Graph API v27.0 (Facebook Login for Business for Instagram and Pages) | planned (Phase 9) | `fetch` only; see social-integration.md |
 | Payments | SSLCommerz **sandbox** hosted payment page, v4 API | planned (P.1 to P.4) | Brand checkout (the escrow hold) only. Host `https://sandbox-gw.sslcommerz.com`, no live host, no sandbox/live switch. Plain `fetch` from Convex actions and HTTP actions, no SDK. Credentials `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in Convex env only. Everything after the hold stays the simulated ledger. Plan: `docs/v2/tasks/payments-sslcommerz.md` |
+| Mobile | Expo + Expo Router, `@clerk/expo`, `convex/react-clerk` | planned (Phase 11) | iOS only, creators only. Lives in `apps/mobile`. |
 | Hosting | Netlify (frontend), Convex cloud (backend) | | `netlify.toml` runs `npx convex deploy --cmd 'npm run build'` |
 
-Not included on purpose: a separate backend (Convex covers it), native apps (a PWA is the next step if needed), live payment processing (checkout uses the SSLCommerz sandbox only).
+Not included on purpose: a separate backend (Convex covers it), live payment processing (checkout uses the SSLCommerz sandbox only).
 
 ## 2. Repo layout and conventions
 
@@ -33,6 +34,11 @@ Not included on purpose: a separate backend (Convex covers it), native apps (a P
 - `lib/`: frontend-only helpers. `lib/validation/<form>.ts` holds Zod schemas built from the constants in `convex/lib/`.
 - Scripts: `npm run dev`, `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run format`. No test runner yet (one is planned for Phase 4).
 - Money is integer taka everywhere. Field names stay as in the data model (for example `pricePerVideo`).
+- **Planned (11.1): monorepo layout.** npm workspaces, no Turborepo:
+  - `apps/web`: the Next.js app, package `@jora/web`.
+  - `apps/mobile`: the Expo iOS app for creators, package `@jora/mobile`.
+  - `packages/backend/convex`: the Convex functions and their tests, package `@jora/backend`.
+  - Root scripts (`dev`, `typecheck`, `lint`, `test`) run every workspace.
 
 ## 3. Auth and roles
 

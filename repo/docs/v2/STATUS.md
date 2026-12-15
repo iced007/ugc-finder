@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: 7.2c Mobile and states: creator pages (`docs/v2/tasks/phase-7/task-7.2.md`); PB.0 waits for owner approval of `payments-bkash.md`. Last done: LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
+**Current focus:** Next: 11.2 Deploy files after the move (`docs/v2/tasks/phase-11/task-11.2.md`); 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
 Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
 Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -398,8 +398,8 @@ Specs: `docs/v2/tasks/seo.md`. The `waiting` branch has S.1 and the JSON-LD only
 
 Specs: `docs/v2/tasks/phase-11/task-11.N.md`; the phase decisions are at the top of `task-11.0.md`. Run 11.0, then 11.1 and 11.2 (11.2b on the `waiting` branch after main is merged into it), then 11.3 and 11.4, then 11.5 to 11.9 in any order, then 11.10 and 11.11.
 
-- [ ] 11.0 Docs and rules for the iOS app
-- [ ] 11.1 Monorepo: move the web app and the backend into workspaces
+- [x] 11.0 Docs and rules for the iOS app — mission, tech-stack and agent rules allow the Expo app and the monorepo
+- [x] 11.1 Monorepo — apps/web and packages/backend as npm workspaces, @/convex alias, split env examples
 - [ ] 11.2 Deploy files after the move
 - [ ] 11.2b cPanel workflow on the waiting branch
 - [ ] 11.3 Expo app scaffold with Convex

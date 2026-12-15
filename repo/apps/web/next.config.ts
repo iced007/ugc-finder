@@ -1,9 +1,14 @@
+import path from "node:path";
 import type { NextConfig } from "next";
+
+// The repo/ folder: Next builds files from packages/backend too.
+const repoRoot = path.join(__dirname, "../..");
 
 const nextConfig: NextConfig = {
   /* config options here */
   // Self-contained build for cPanel: GitHub Actions builds it, cPanel only runs it.
   output: "standalone",
+  outputFileTracingRoot: repoRoot,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
@@ -12,6 +17,7 @@ const nextConfig: NextConfig = {
     devValidationWorker: false,
   },
   turbopack: {
+    root: repoRoot,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
