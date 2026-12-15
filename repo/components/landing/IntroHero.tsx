@@ -472,11 +472,13 @@ function ScrollCue({ style, delay }: { style: CSSProperties; delay: number }) {
 // Grow as the stage shrinks, so they stay at least 48px tall on screen.
 function HeroButtons({ phone }: { phone: boolean }) {
   const shared = cx(
-    "min-h-[max(48px,calc(49px/var(--s,1)))]!",
-    phone && "flex-1 px-3! text-[15px]! whitespace-nowrap",
+    "min-h-[max(48px,calc(49px/var(--s,1)))]! whitespace-nowrap",
+    phone && "flex-1 px-3! text-[15px]!",
   );
+  // Side by side the long desktop labels are wider than the 532px text
+  // column, so they stack there at one shared width.
   return (
-    <div className={cx("flex", phone ? "gap-2" : "gap-3")}>
+    <div className={cx("flex", phone ? "gap-2" : "w-fit flex-col gap-3")}>
       <Button
         arrow={!phone}
         className={shared}
