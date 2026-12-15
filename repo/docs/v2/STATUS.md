@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: NP.1 to NP.5 brief price and price offers (not verified: signed-in checks of the brief form, hire form, both order pages and 360px layout; needs `npx convex dev` to push the schema), W.4 payout recorded once (all verified by tests), 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
+**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: NP.1 to NP.5 brief price and price offers (not verified: signed-in checks of the brief form, hire form, both order pages and 360px layout; needs `npx convex dev` to push the schema), W.4 payout recorded once (all verified by tests), SH.1 security headers (not verified: signed-in pages, uploads and playback with no report-only CSP warnings; live curl checks after deploy; owner's cPanel HTTPS redirect), 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
 Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
 Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -394,6 +394,12 @@ Specs: `docs/v2/tasks/seo.md`. The `waiting` branch has S.1 and the JSON-LD only
 
 - [x] S.1 Site metadata, robots and sitemap — NEXT_PUBLIC_SITE_URL, titles, canonicals, robots.ts, sitemap.ts
 - [x] S.2 Creator sitemap and structured data — listForSitemap, creator URLs in sitemap, Organization JSON-LD
+
+## Security: headers
+
+Specs: `docs/v2/tasks/security-headers.md`. Live only after `main` is merged into `waiting` and deployed.
+
+- [x] SH.1 Security headers and HTTPS only — HSTS, nosniff, frame-ancestors, referrer and permissions policies, report-only CSP, no X-Powered-By
 
 ## Phase 11: iOS app for creators
 
