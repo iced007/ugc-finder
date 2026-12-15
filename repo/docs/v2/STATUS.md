@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: 7.2c Mobile and states: creator pages (`docs/v2/tasks/phase-7/task-7.2.md`); PB.0 waits for owner approval of `payments-bkash.md`. Last done: S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
+**Current focus:** Next: 7.2c Mobile and states: creator pages (`docs/v2/tasks/phase-7/task-7.2.md`); PB.0 waits for owner approval of `payments-bkash.md`. Last done: LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
 Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
 Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -385,6 +385,7 @@ Specs: `docs/v2/tasks/landing-v2.md`; the decisions are at the top of that file.
 - [x] LV.3 How it works in kantha — navy numbers, pink record dot, one heading size, two-part step 4
 - [x] LV.4 Your money waits for the post — example tracker with scroll-filled dots, no amounts, replaces creator cards
 - [x] LV.5 Dark ending — night sign-up section with marigold and outline buttons, night footer
+- [x] LV.6 Footer with links and the river scene — link columns, hidden links for unbuilt pages, lazy one-colour Buriganga SVG
 
 ## SEO: search visibility
 
