@@ -333,13 +333,15 @@ export default defineSchema({
     payoutNumber: v.optional(v.string()),
     paidAt: v.optional(v.number()),
     paidBy: v.optional(v.id("users")),
-    // The bKash, Nagad or Rocket transaction ID.
+    // The bKash, Nagad or Rocket transaction ID, upper-case (W.4).
     reference: v.optional(v.string()),
     rejectedAt: v.optional(v.number()),
     rejectNote: v.optional(v.string()),
   })
     .index("by_creator", ["creatorId"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    // W.4: one transaction ID per withdrawal.
+    .index("by_reference", ["reference"]),
   ledgerEntries: defineTable({
     orderId: v.id("orders"),
     type: v.union(

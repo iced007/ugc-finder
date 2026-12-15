@@ -14,7 +14,7 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 - **Data.** `withdrawals.status` becomes `requested`, `paid` or `rejected` (existing rows are `paid` and stay so). New optional fields: `paidAt`, `paidBy` (admin user), `reference` (the bKash/Nagad/Rocket transaction ID, 4 to 40 letters and digits), `rejectedAt`, `rejectNote` (up to `PAYOUT_NOTE_MAX` characters). Index `by_status`.
 - **Privacy.** The full payout number is shown only to admins in the payout list. The creator's wallet keeps showing it masked. The transaction ID is shown to the creator on paid rows.
 - **Notifications.** New kind `payout` with `outcome` `paid` or `rejected`, sent to the creator. Admins see the queue count on the dashboard; no admin notification.
-- **Order.** W.0 to W.3, one per session, in order.
+- **Order.** W.0 to W.3, one per session, in order. W.4 (added 2026-12-16) after W.3.
 
 ---
 
@@ -112,3 +112,29 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 **STATUS line:** `W.3 Creator payout status — requested, paid and rejected rows, payout notifications`
 **Out of scope:** changing the payout number from this page (BP.6 covers it).
+
+---
+
+## W.4 A payout is recorded once
+
+**Goal:** a retry, double click or repeated "mark paid" never records a withdrawal as paid twice, and one transaction ID never covers two withdrawals.
+
+**Reads:** this file's decisions; tech-stack.md sections 5 (`withdrawals`) and 7 ("Wallet"); convex/payouts.ts; convex/payouts.test.ts.
+
+**Build:**
+- The transaction ID (`reference`) is the payout's idempotency key. `markPaid` trims and upper-cases it before checking and storing.
+- `markPaid` on a row already `paid` with the same reference returns without a change: no second patch, no second notification, `paidAt` and `paidBy` kept. A different reference, or a `rejected` row, is still refused as before.
+- `markPaid` refuses a reference already stored on another withdrawal: "This transaction ID is already recorded on another payout." (index `by_reference`).
+- Payouts write no `ledgerEntries` (the ledger is per order and written only by the machine); the tests check the ledger is unchanged by repeated calls.
+- tech-stack.md section 5: `withdrawals` index `by_reference`, reference stored upper-case; section 7 "Wallet": one sentence on the idempotent mark paid.
+
+**Files:** convex/schema.ts, convex/payouts.ts, convex/payouts.test.ts, docs/v2/tech-stack.md, docs/v2/tasks/payouts-01.md, docs/v2/STATUS.md
+**Data:** `withdrawals` index `by_reference` (no new field) · **Config:** none · **Allowed new dependencies:** none · **Manual steps:** keep `npx convex dev` running to push the index
+**Stop and ask if:** existing dev rows share a reference, or the admin UI needs a change.
+
+**Acceptance:**
+- Tests: a repeated `markPaid` with the same reference (any case, any spaces) succeeds, leaves one paid row, one notification and the first `paidAt`; the same reference on a second withdrawal is refused and that row stays `requested`; ledger entries are unchanged. Existing payout tests still pass.
+- `npm test`, `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `W.4 A payout is recorded once — transaction ID as idempotency key, repeat mark paid is a no-op, one reference per withdrawal`
+**Out of scope:** an idempotency key on the creator's `withdraw` (the one-open-request rule already blocks a double request); reject retries; payout APIs.

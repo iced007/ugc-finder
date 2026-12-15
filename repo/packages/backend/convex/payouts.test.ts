@@ -126,9 +126,7 @@ describe("payouts", () => {
     expect(await admin.query(api.payouts.listRequested, {})).toEqual([]);
     expect(await creator.query(api.wallet.getMine, {})).toMatchObject({
       balance: 0,
-      withdrawals: [
-        { amount: 1200, status: "paid", reference: "9AB3CD7EF1" },
-      ],
+      withdrawals: [{ amount: 1200, status: "paid", reference: "9AB3CD7EF1" }],
     });
     expect(await notifications()).toMatchObject([
       { kind: "payout", outcome: "paid" },
@@ -241,6 +239,72 @@ describe("payouts", () => {
     expect(await withdrawals()).toMatchObject([
       { status: "paid", reference: "AAAA1111" },
     ]);
+  });
+
+  test("a repeated markPaid with the same reference is a no-op", async () => {
+    const { t, addRelease, admin, creator, notifications, withdrawals } =
+      await setup();
+    const ledger = () =>
+      t.run((ctx) => ctx.db.query("ledgerEntries").collect());
+
+    await addRelease(1000);
+    await creator.mutation(api.wallet.withdraw, {});
+    const [row] = await withdrawals();
+    const ledgerBefore = await ledger();
+
+    await admin.mutation(api.payouts.markPaid, {
+      withdrawalId: row._id,
+      reference: "9ab3cd7ef1",
+    });
+    const [paid] = await withdrawals();
+
+    for (const reference of ["9AB3CD7EF1", " 9ab3CD7ef1 "]) {
+      await expect(
+        admin.mutation(api.payouts.markPaid, {
+          withdrawalId: row._id,
+          reference,
+        }),
+      ).resolves.toBeNull();
+    }
+
+    expect(await withdrawals()).toEqual([paid]);
+    expect(paid).toMatchObject({ status: "paid", reference: "9AB3CD7EF1" });
+    expect(await notifications()).toHaveLength(1);
+    expect(await ledger()).toEqual(ledgerBefore);
+    expect(await creator.query(api.wallet.getMine, {})).toMatchObject({
+      balance: 0,
+    });
+  });
+
+  test("a reference already on another withdrawal is refused", async () => {
+    const { addRelease, admin, creator, notifications, withdrawals } =
+      await setup();
+
+    await addRelease(1000);
+    await creator.mutation(api.wallet.withdraw, {});
+    const [first] = await withdrawals();
+    await admin.mutation(api.payouts.markPaid, {
+      withdrawalId: first._id,
+      reference: "AAAA1111",
+    });
+
+    await addRelease(1000);
+    await creator.mutation(api.wallet.withdraw, {});
+    const second = (await withdrawals()).find((w) => w._id !== first._id)!;
+
+    await expect(
+      admin.mutation(api.payouts.markPaid, {
+        withdrawalId: second._id,
+        reference: "aaaa1111",
+      }),
+    ).rejects.toThrow(
+      "This transaction ID is already recorded on another payout.",
+    );
+    expect(await withdrawals()).toMatchObject([
+      { status: "paid", reference: "AAAA1111" },
+      { status: "requested" },
+    ]);
+    expect(await notifications()).toHaveLength(1);
   });
 
   test("a bad reference is refused", async () => {

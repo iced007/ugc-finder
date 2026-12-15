@@ -76,13 +76,17 @@ async function requestedWithdrawal(
   return row;
 }
 
-/** Records that an admin paid a requested withdrawal by hand. */
+/**
+ * Records that an admin paid a requested withdrawal by hand. The transaction
+ * ID is the idempotency key (W.4): a repeat with the same ID is a no-op, and
+ * an ID already on another withdrawal is refused.
+ */
 export const markPaid = mutation({
   args: { withdrawalId: v.id("withdrawals"), reference: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const admin = await requireRole(ctx, ["admin"]);
-    const reference = args.reference.trim();
+    const reference = args.reference.trim().toUpperCase();
 
     if (!REFERENCE_PATTERN.test(reference)) {
       throw new ConvexError(
@@ -90,7 +94,24 @@ export const markPaid = mutation({
       );
     }
 
+    const existing = await ctx.db.get("withdrawals", args.withdrawalId);
+
+    // A retry or double click after this exact payout was recorded.
+    if (existing?.status === "paid" && existing.reference === reference) {
+      return null;
+    }
+
     const row = await requestedWithdrawal(ctx, args.withdrawalId);
+    const sameReference = await ctx.db
+      .query("withdrawals")
+      .withIndex("by_reference", (q) => q.eq("reference", reference))
+      .first();
+
+    if (sameReference !== null) {
+      throw new ConvexError(
+        "This transaction ID is already recorded on another payout.",
+      );
+    }
 
     await ctx.db.patch(row._id, {
       status: "paid",
