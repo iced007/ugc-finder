@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "JORA",
+    "slug": "jora",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "jora",
+    "userInterfaceStyle": "light",
+    "platforms": [
+      "ios"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "usesAppleSignIn": true
+    },
+    "plugins": [
+      "expo-router",
+      "@clerk/expo",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "JORA uses your photo library so you can choose sample videos and a profile photo for brands.",
+          "cameraPermission": "JORA uses your camera to record sample videos for brands.",
+          "microphonePermission": "JORA uses your microphone to record sound with your sample videos."
+        }
+      ],
+      "expo-apple-authentication"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

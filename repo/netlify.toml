@@ -1,2 +1,3 @@
 [build]
-  command = "npx convex deploy --cmd 'npm run build'"
+  command = "cd packages/backend && npx convex deploy --cmd 'npm run build -w @jora/web' --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL"
+  publish = "apps/web/.next"

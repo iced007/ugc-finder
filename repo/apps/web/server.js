@@ -1,3 +1,4 @@
+// The cPanel build copies the standalone output from apps/web/.next/standalone/apps/web/.
 // Startup file for cPanel (Passenger) hosting. Netlify does not use it.
 // Passenger sets PORT (sometimes a socket path, so it is passed through as is).
 /* eslint-disable @typescript-eslint/no-require-imports */

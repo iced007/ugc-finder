@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: 11.2 Deploy files after the move (`docs/v2/tasks/phase-11/task-11.2.md`); 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
+**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
 Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
 Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -400,14 +400,16 @@ Specs: `docs/v2/tasks/phase-11/task-11.N.md`; the phase decisions are at the top
 
 - [x] 11.0 Docs and rules for the iOS app — mission, tech-stack and agent rules allow the Expo app and the monorepo
 - [x] 11.1 Monorepo — apps/web and packages/backend as npm workspaces, @/convex alias, split env examples
-- [ ] 11.2 Deploy files after the move
+- [x] 11.2 Deploy files after the move — Netlify, Vercel and server.js build apps/web and deploy packages/backend
 - [ ] 11.2b cPanel workflow on the waiting branch
-- [ ] 11.3 Expo app scaffold with Convex
-- [ ] 11.4 Sign-in, onboarding and the creator gate
-- [ ] 11.5 Creator home and profile
-- [ ] 11.6 Sample videos: upload and playback
-- [ ] 11.7 Orders list, order page, accept and decline
-- [ ] 11.8 Order work: receipt, draft and post link
-- [ ] 11.9 Earnings and wallet
+- [x] 11.3 Expo app scaffold — apps/mobile with Expo Router, brand tokens and a live Convex query
+- [x] 11.4 Sign-in and creator gate — Clerk email and Google, username and creator role onboarding, web-only screen for brands
+- [x] 11.5a Creator home — greeting, approval pill, dashboard numbers and setup card on the Home tab (profile step opens jora.bd until 11.5b)
+- [x] 11.5b Creator profile form — native profile screen with Zod schema, inline errors, Saved message; Home steps open it
+- [x] 11.5c Profile photo — square-crop picker, upload through createUpload and confirm, photo from getUrls
+- [x] 11.6 Samples in the app — pick or record, R2 upload with progress and retry, signed playback, delete
+- [x] 11.7 Orders in the app — grouped list with countdown, order page with brief, timeline and money, accept and decline
+- [x] 11.8 Order work in the app — receipt, drafts with change requests and playback, post link with proof screenshots (draft upload stays on jora.bd: it needs the web's watermarked preview; insights, removal and more time stay web-only, owner decision 2026-12-15)
+- [x] 11.9 Earnings in the app — totals, per-order lines, wallet history, payout details and withdraw from the minimum
 - [ ] 11.10 App identity and TestFlight build
-- [ ] 11.11 Sign in with Apple
+- [x] 11.11 Sign in with Apple — native Apple button with Clerk on both auth screens

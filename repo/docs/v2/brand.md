@@ -37,10 +37,10 @@ It speaks to young Bangladeshi creators and small-to-medium businesses, and shou
 
 | Style | Screens | Why |
 | --- | --- | --- |
-| Rickshaw | Landing hero, the landing page's final sign-up section and footer, sign-up and sign-in, the matched screen, social posts | First impressions and celebrations, where people should feel something |
+| Rickshaw | Landing hero, the landing page's footer, sign-up and sign-in, the matched screen, social posts | First impressions and celebrations, where people should feel something |
 | Kantha | Every app screen: home pages, briefs, campaigns, orders, the order tracker, chat, earnings, payouts, profile, settings, admin | Work and money, where people need calm and trust |
 
-A screen uses one style. The landing page is the one exception: it opens on rickshaw (the hero), explains itself in kantha (How it works and "Your money waits for the post"), and closes on rickshaw (the final sign-up section and the footer). Sign-up, sign-in and the matched screen are not restyled yet.
+A screen uses one style. The landing page is the one exception: it opens on rickshaw (the hero), explains itself in kantha (How it works, "Your money waits for the post" and the final sign-up section on `sand`), and closes on rickshaw (the footer). Sign-up, sign-in and the matched screen are not restyled yet.
 
 ## Colour
 
@@ -71,7 +71,7 @@ Calm and light: an off-white ground, white working surfaces, indigo-black text, 
 
 Rules:
 
-- `night`, `pink-light` and `marigold` are rickshaw colours. They appear only on rickshaw sections: the landing hero, the final sign-up section and the footer. Every other section and screen is kantha (the calm colours above). On rickshaw sections the map is also filled with the `live` value `#C2185B`, as decoration only (2.9:1 on `night`).
+- `night`, `pink-light` and `marigold` are rickshaw colours. They appear only on rickshaw sections: the landing hero and the footer. The final sign-up section above the footer is kantha on `sand`, with white cards, a `primary` button and a `secondary` button, so the footer stands apart from it. Every other section and screen is kantha (the calm colours above). On rickshaw sections the map is also filled with the `live` value `#C2185B`, as decoration only (2.9:1 on `night`).
 - The off-white grounds (`canvas`, `sand`) carry the marketing site. White (`card`) carries dashboards and anything you fill in or act on.
 - One main button per view, for the most urgent action (Review draft, Add post link, Pay now when it has the least time left). It is navy (`primary`) with white text in kantha sections and `marigold` with `ink` text on `night`. Other actions in that view are `secondary`: white with an `ink-soft` border, or a `canvas` outline on `night`.
 - Form controls are visible: field and choice borders are `field`, never `line`.

@@ -49,3 +49,10 @@ docs/v2/tasks/fixes-*.md
 docs/v2/tasks/timers-*.md
 docs/v2/tasks/flow-01.md
 grant-form.md
+
+# expo / ios app
+.expo/
+ios/
+android/
+*.p8
+*.mobileprovision
