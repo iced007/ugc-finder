@@ -52,7 +52,7 @@ Calm and light: an off-white ground, white working surfaces, indigo-black text, 
 
 Rules:
 
-- `night`, `pink-light` and `marigold` are rickshaw colours. They appear only on rickshaw sections: the landing hero, the final sign-up section and the footer. Every other section and screen is kantha (the calm colours above). On rickshaw sections the map is also filled with the `live` value `#C2185B`, as decoration only (2.9:1 on `night`).
+- `night`, `pink-light` and `marigold` are rickshaw colours. They appear only on rickshaw sections: the landing hero and the footer. The final sign-up section above the footer is kantha on `sand`, with white cards, a `primary` button and a `secondary` button, so the footer stands apart from it. Every other section and screen is kantha (the calm colours above). On rickshaw sections the map is also filled with the `live` value `#C2185B`, as decoration only (2.9:1 on `night`).
 - The off-white grounds (`canvas`, `sand`) carry the marketing site. White (`card`) carries dashboards and anything you fill in or act on.
 - One navy (`primary`) button per view, for the most urgent action. Other actions in that view are `secondary` (white with an `ink-soft` border).
 - Pink means Live in kantha sections. Live is a `live` on `live-soft` pill with a dot that pulses (`live_period` reads "Live"), and the pulse stops under `prefers-reduced-motion`. Nothing else in them is pink, except the record dot in the logo. Never a badge, an error or a button.
