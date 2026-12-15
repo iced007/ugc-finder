@@ -173,3 +173,25 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 **STATUS line:** `LV.5 Dark ending — night sign-up section with marigold and outline buttons, night footer`
 **Out of scope:** a waitlist form, new routes.
+
+## LV.6 Footer with links and the river scene
+
+**Goal:** the footer has link columns and a one-colour drawing of an evening on the Buriganga under them (owner, 2026-12-15).
+
+**Reads:** docs/v2/brand.md Colour and Motion; components/landing/Footer.tsx. The design is the owner's canvas "JORA footer with riverside scene".
+
+**Build:**
+- Footer.tsx: logo (links to `/`), a two-line description, columns Product (How it works, Post a brief, Join as a creator), Company (Sign in) and Legal, `SIMULATED_PAYMENT_NOTE` and the copyright line over a `canvas`/16% border. Links `canvas`/72%, `pink-light` on hover, `marigold` focus ring.
+- Links with `href: null` (About, Contact, Terms, Privacy, Refund policy, social icons) stay hidden until the page or account exists; a column with no live links is hidden.
+- `public/footer/buriganga-night.svg`: cream ink on `night`, the `live` pink only on the creator's phone. Shown with `<img loading="lazy">`, decoration only (`alt=""`); phones crop to the creator and rickshaw at 260px tall. No animation.
+
+**Files:** components/landing/Footer.tsx, public/footer/buriganga-night.svg, docs/v2/STATUS.md
+**Data:** none · **Config:** none · **Allowed new dependencies:** none · **Manual steps:** none
+
+**Acceptance:**
+- No footer link goes to a page that doesn't exist.
+- At 360px no horizontal scroll, links at least 44px tall, the scene shows the creator and the rickshaw; at 1280px the whole scene shows.
+- `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `LV.6 Footer with links and the river scene — link columns, hidden links for unbuilt pages, lazy one-colour Buriganga SVG`
+**Out of scope:** About, Contact and legal pages; social accounts; the `waiting` branch.
