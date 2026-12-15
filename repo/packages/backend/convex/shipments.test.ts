@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { RECEIPT_GRACE_HOURS } from "./lib/config";
+import { transition } from "./orderMachine";
 import schema from "./schema";
 import { asUser } from "./test/identity";
 
@@ -60,6 +61,9 @@ async function setup(productType: "keep" | "none" = "keep") {
     profileId,
     orderType: "post_on_page",
   });
+  // An order agreed before price offers (NP.3): no agreedAt, so it keeps the
+  // creator's accept step after payment.
+  await t.run((ctx) => transition(ctx, orderId, "awaiting_payment", "creator"));
   await brand.mutation(api.orders.pay, { orderId });
   await creator.mutation(api.orders.accept, { orderId });
 
@@ -378,6 +382,9 @@ describe("shipments", () => {
         profileId,
         orderType: "post_on_page",
       });
+      // An order agreed before price offers (NP.3): no agreedAt, so it keeps the
+      // creator's accept step after payment.
+      await t.run((ctx) => transition(ctx, orderId, "awaiting_payment", "creator"));
       await brand.mutation(api.orders.pay, { orderId });
       return orderId;
     };

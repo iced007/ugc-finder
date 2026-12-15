@@ -30,6 +30,43 @@ export const expireAcceptWindow = internalMutation({
   },
 });
 
+/** Expires a price offer nobody answered in time (NP.3). No money is held. */
+export const expireOffer = internalMutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await ctx.db.get("orders", orderId);
+
+    // A counter moves offerExpiresAt later, so an older timer does nothing.
+    if (
+      order?.status !== "offered" ||
+      order.offerExpiresAt === undefined ||
+      order.offerExpiresAt > Date.now()
+    ) {
+      return;
+    }
+
+    await transition(ctx, orderId, "expired", "system");
+  },
+});
+
+/** Expires an agreed offer the brand did not pay in time (NP.3). */
+export const expirePayWindow = internalMutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, { orderId }) => {
+    const order = await ctx.db.get("orders", orderId);
+
+    if (
+      order?.status !== "awaiting_payment" ||
+      order.payDeadline === undefined ||
+      order.payDeadline > Date.now()
+    ) {
+      return;
+    }
+
+    await transition(ctx, orderId, "expired", "system");
+  },
+});
+
 /** Counts a delivered parcel as received once the grace period has passed. */
 export const autoReceive = internalMutation({
   args: { orderId: v.id("orders") },

@@ -5,6 +5,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 
 export const STATUS_LABELS: Record<Doc<"orders">["status"], string> = {
   draft: "Draft",
+  offered: "Price offer",
   awaiting_payment: "Waiting for brand payment",
   paid_in_escrow: "Paid, waiting for the creator",
   awaiting_shipment: "Accepted, waiting for shipment",
@@ -20,9 +21,11 @@ export const STATUS_LABELS: Record<Doc<"orders">["status"], string> = {
   delivered: "Video delivered",
   approved: "Video approved",
   paid_out: "Creator paid",
-  declined: "Declined, brand refunded",
+  // A declined or expired price offer held no money (NP.2), so these do not
+  // say "refunded"; a refund shows in the order's money totals.
+  declined: "Declined",
   cancelled: "Cancelled",
-  expired: "Expired, brand refunded",
+  expired: "Expired",
   disputed: "In dispute",
   refunded: "Brand refunded",
   removed_early: "Post removed early",
@@ -33,6 +36,7 @@ export type Tone = "neutral" | "progress" | "done" | "attention" | "stopped" | "
 
 export const STATUS_TONES: Record<Doc<"orders">["status"], Tone> = {
   draft: "neutral",
+  offered: "attention",
   awaiting_payment: "neutral",
   paid_in_escrow: "progress",
   awaiting_shipment: "progress",

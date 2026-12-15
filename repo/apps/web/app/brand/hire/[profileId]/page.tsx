@@ -43,7 +43,8 @@ export default async function HirePage({ params }: Props) {
         </p>
       </Card>
       <HireForm
-        briefs={briefs.map(({ _id, title }) => ({ _id, title }))}
+        briefs={briefs.map(({ _id, title, price }) => ({ _id, title, price }))}
+        creatorName={creator.displayName}
         price={creator.pricePerVideo}
         // getPublic returned a creator, so this is a real profile ID.
         profileId={profileId as Id<"creatorProfiles">}

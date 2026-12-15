@@ -8,6 +8,8 @@ import {
   BRIEF_TITLE_MAX_CHARS,
   DECLARED_VALUE_MAX_TAKA,
   MAX_REFERENCE_LINKS,
+  PRICE_MAX_TAKA,
+  PRICE_MIN_TAKA,
 } from "@/convex/lib/config";
 import { assertHttpsUrl, CATEGORIES } from "@/convex/lib/validation";
 
@@ -53,6 +55,7 @@ const httpsLink = z
   }, "Use a link that starts with https://.");
 
 const deadlineMessage = `Deadline must be ${BRIEF_MIN_LEAD_DAYS} to ${BRIEF_MAX_LEAD_DAYS} days from now.`;
+const priceMessage = `Price must be a whole number from ${PRICE_MIN_TAKA} to ${PRICE_MAX_TAKA} taka.`;
 const valueMessage = `Declared value must be a whole number from 1 to ${DECLARED_VALUE_MAX_TAKA} taka.`;
 
 export const briefSchema = z
@@ -93,6 +96,13 @@ export const briefSchema = z
       .int(valueMessage)
       .min(1, valueMessage)
       .max(DECLARED_VALUE_MAX_TAKA, valueMessage)
+      .optional(),
+    // The brand's starting offer; blank means each creator's own price.
+    price: z
+      .number({ error: priceMessage })
+      .int(priceMessage)
+      .min(PRICE_MIN_TAKA, priceMessage)
+      .max(PRICE_MAX_TAKA, priceMessage)
       .optional(),
   })
   .superRefine((brief, ctx) => {

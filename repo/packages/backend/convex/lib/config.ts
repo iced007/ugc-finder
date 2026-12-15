@@ -56,6 +56,10 @@ export const PLATFORM_FEE_PERCENT = 20;
 export const UPFRONT_PERCENT = 50;
 
 export const ACCEPT_WINDOW_HOURS = 24;
+/** Price offers (NP.2): hours to answer an offer or counter, counters per side, hours to pay an agreed offer. */
+export const OFFER_REPLY_HOURS = 24;
+export const OFFER_MAX_COUNTERS = 3;
+export const PAY_WINDOW_HOURS = 24;
 /** Days a brand may give for the first draft (`briefs.draftDays`). */
 export const DRAFT_DAYS_MIN = 1;
 export const DRAFT_DAYS_MAX = 30;

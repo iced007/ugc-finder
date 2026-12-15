@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
+import { OfferPanel } from "@/components/orders/OfferPanel";
 import { OrderNotes, useNewMessageCount } from "@/components/orders/OrderNotes";
 import { OrderTabs } from "@/components/orders/OrderTabs";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
@@ -52,6 +53,7 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
 const SHIPPED_PRODUCTS: string[] = ["keep", "return_required"];
 const BEFORE_SHIPMENT: string[] = [
   "draft",
+  "offered",
   "awaiting_payment",
   "paid_in_escrow",
 ];
@@ -466,8 +468,29 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
           </p>
         </section>
       )}
-      {order.status === "awaiting_payment" ? (
+      {order.status === "offered" ? (
+        <OfferPanel
+          countersLeft={order.countersLeft}
+          offerBy={order.offerBy}
+          offerExpiresAt={order.offerExpiresAt}
+          orderId={id}
+          otherName={order.displayName}
+          price={order.price}
+          viewer="brand"
+        />
+      ) : order.status === "awaiting_payment" ? (
         <section className={`${cardClass} space-y-4`}>
+          {order.payDeadline !== undefined && (
+            <p className="text-ink text-sm font-semibold">
+              {order.displayName} agreed to {taka(order.price)}. Pay by{" "}
+              {dateTimeFormat.format(order.payDeadline)}
+              <span className="text-ink-soft font-normal">
+                {" "}
+                ({dueText(order.payDeadline)})
+              </span>
+              , or the offer expires. Work starts as soon as you pay.
+            </p>
+          )}
           <div>
             <h2 className="text-ink text-sm font-semibold">Refund rules</h2>
             <ul className="text-ink-soft mt-2 list-disc space-y-1 pl-5 text-sm">

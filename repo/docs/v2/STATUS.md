@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
+**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: NP.1 to NP.5 brief price and price offers (not verified: signed-in checks of the brief form, hire form, both order pages and 360px layout; needs `npx convex dev` to push the schema), 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
 Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
 Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -413,3 +413,13 @@ Specs: `docs/v2/tasks/phase-11/task-11.N.md`; the phase decisions are at the top
 - [x] 11.9 Earnings in the app — totals, per-order lines, wallet history, payout details and withdraw from the minimum
 - [ ] 11.10 App identity and TestFlight build
 - [x] 11.11 Sign in with Apple — native Apple button with Clerk on both auth screens
+
+## Brief price and offers
+
+Spec: `docs/v2/tasks/brief-price.md`.
+
+- [x] NP.1 Brief price — optional briefs.price within the creator price limits, brief form field, list label
+- [x] NP.2 Offer status — offered status and rows, pay-window expiry, system start after payment, labels
+- [x] NP.3 Offer mutations — create as offer, accept, counter with cap, decline, withdraw, offer and pay timers, start on payment
+- [x] NP.4 Brand offer UI — price in the hire form, shared OfferPanel, pay-by time
+- [x] NP.5 Creator offer UI — answer offers on the order page, offer rows in the list, app hint

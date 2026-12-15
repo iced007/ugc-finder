@@ -1,10 +1,18 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { transition } from "./orderMachine";
-import { ACCEPT_WINDOW_HOURS, DRAFT_DAYS_DEFAULT } from "./lib/config";
+import {
+  ACCEPT_WINDOW_HOURS,
+  DRAFT_DAYS_DEFAULT,
+  OFFER_MAX_COUNTERS,
+  OFFER_REPLY_HOURS,
+  PAY_WINDOW_HOURS,
+  PRICE_MIN_TAKA,
+} from "./lib/config";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 import schema from "./schema";
@@ -44,12 +52,27 @@ async function setup() {
     }),
   }));
 
+  const brand = await asUser(t, brandId);
+  const args = { briefId, profileId, orderType: "post_on_page" as const };
+  /**
+   * An order agreed before price offers (NP.3): moved to awaiting_payment
+   * without agreedAt, so it keeps the creator's accept step after payment.
+   */
+  const legacyOrder = async () => {
+    const orderId = await brand.mutation(api.orders.create, args);
+    await t.run((ctx) =>
+      transition(ctx, orderId, "awaiting_payment", "creator"),
+    );
+    return orderId;
+  };
+
   return {
     t,
     addUser,
-    brand: await asUser(t, brandId),
+    brand,
     creator: await asUser(t, creatorId),
-    args: { briefId, profileId, orderType: "post_on_page" as const },
+    args,
+    legacyOrder,
   };
 }
 
@@ -67,12 +90,12 @@ describe("orders", () => {
         orderType: "post_on_page",
         price: 1000,
         platformFee: 200,
-        status: "awaiting_payment",
+        status: "offered",
         displayName: "Rima",
         canRate: false,
         handle: null,
         postedAt: null,
-        action: "Pay now",
+        action: null,
       },
     ]);
   });
@@ -151,7 +174,10 @@ describe("orders", () => {
         closed: null,
         orderType: "post_on_page",
         price: 1000,
-        status: "awaiting_payment",
+        status: "offered",
+        offerBy: "brand",
+        offerExpiresAt: expect.any(Number),
+        countersLeft: OFFER_MAX_COUNTERS,
         title: "Face wash review",
         product: "Face wash",
         goals: "Show daily use.",
@@ -170,8 +196,8 @@ describe("orders", () => {
   });
 
   test("the state machine rejects other moves and roles", async () => {
-    const { t, brand, args } = await setup();
-    const orderId = await brand.mutation(api.orders.create, args);
+    const { t, legacyOrder } = await setup();
+    const orderId = await legacyOrder();
 
     await expect(
       t.run((ctx) => transition(ctx, orderId, "paid_in_escrow", "creator")),
@@ -185,8 +211,8 @@ describe("orders", () => {
     ).rejects.toThrow("This order can't move from draft to awaiting_payment.");
   });
   test("the order's brand pays: escrow hold and accept deadline", async () => {
-    const { t, brand, args } = await setup();
-    const orderId = await brand.mutation(api.orders.create, args);
+    const { t, brand, legacyOrder } = await setup();
+    const orderId = await legacyOrder();
 
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
     const now = Date.now();
@@ -215,9 +241,9 @@ describe("orders", () => {
   });
 
   test("pay and cancel reject repeats, other brands and creators", async () => {
-    const { t, addUser, brand, creator, args } = await setup();
+    const { t, addUser, brand, creator, legacyOrder } = await setup();
     const other = await asUser(t, await addUser("brand"));
-    const orderId = await brand.mutation(api.orders.create, args);
+    const orderId = await legacyOrder();
 
     await expect(other.mutation(api.orders.pay, { orderId })).rejects.toThrow(
       "Order not found.",
@@ -268,7 +294,8 @@ describe("orders", () => {
       _id: orderId,
       price: 1000,
       platformFee: 200,
-      status: "awaiting_payment",
+      status: "offered",
+      offerBy: "brand",
       title: "Face wash review",
       displayName: "Rima",
       businessName: "",
@@ -292,14 +319,14 @@ describe("orders", () => {
   ])(
     "accepting a none order sets deliveryDeadline from draftDays when the brief deadline is %s",
     async (_name, deadlineDays) => {
-      const { t, brand, creator, args } = await setup();
+      const { t, brand, creator, args, legacyOrder } = await setup();
       await t.run((ctx) =>
         ctx.db.patch("briefs", args.briefId, {
           deadline: Date.now() + deadlineDays * DAY_MS,
           draftDays: 4,
         }),
       );
-      const orderId = await brand.mutation(api.orders.create, args);
+      const orderId = await legacyOrder();
       await brand.mutation(api.orders.pay, { orderId });
 
       vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
@@ -320,8 +347,8 @@ describe("orders", () => {
   );
 
   test("a brief without draftDays uses DRAFT_DAYS_DEFAULT", async () => {
-    const { t, brand, creator, args } = await setup();
-    const orderId = await brand.mutation(api.orders.create, args);
+    const { t, brand, creator, legacyOrder } = await setup();
+    const orderId = await legacyOrder();
     await brand.mutation(api.orders.pay, { orderId });
 
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
@@ -339,14 +366,14 @@ describe("orders", () => {
   });
 
   test("accepting a keep order waits for shipment", async () => {
-    const { t, brand, creator, args } = await setup();
+    const { t, brand, creator, args, legacyOrder } = await setup();
     await t.run((ctx) =>
       ctx.db.patch("briefs", args.briefId, {
         productType: "keep",
         declaredValue: 800,
       }),
     );
-    const orderId = await brand.mutation(api.orders.create, args);
+    const orderId = await legacyOrder();
     await brand.mutation(api.orders.pay, { orderId });
 
     await creator.mutation(api.orders.accept, { orderId });
@@ -357,8 +384,8 @@ describe("orders", () => {
   });
 
   test("declining refunds the brand in full", async () => {
-    const { t, brand, creator, args } = await setup();
-    const orderId = await brand.mutation(api.orders.create, args);
+    const { t, brand, creator, legacyOrder } = await setup();
+    const orderId = await legacyOrder();
     await brand.mutation(api.orders.pay, { orderId });
 
     await creator.mutation(api.orders.decline, { orderId });
@@ -378,9 +405,9 @@ describe("orders", () => {
   });
 
   test("accept and decline reject other callers, unpaid and late orders", async () => {
-    const { t, addUser, brand, creator, args } = await setup();
+    const { t, addUser, brand, creator, legacyOrder } = await setup();
     const other = await asUser(t, await addUser("creator"));
-    const orderId = await brand.mutation(api.orders.create, args);
+    const orderId = await legacyOrder();
 
     for (const fn of [api.orders.accept, api.orders.decline]) {
       await expect(creator.mutation(fn, { orderId })).rejects.toThrow(
@@ -412,8 +439,8 @@ describe("orders", () => {
   });
 
   test("getTimeline lists the moves and the money held", async () => {
-    const { brand, creator, args } = await setup();
-    const orderId = await brand.mutation(api.orders.create, args);
+    const { brand, creator, legacyOrder } = await setup();
+    const orderId = await legacyOrder();
     await brand.mutation(api.orders.pay, { orderId });
     await creator.mutation(api.orders.accept, { orderId });
 
@@ -422,7 +449,8 @@ describe("orders", () => {
       expect(timeline?._creationTime).toEqual(expect.any(Number));
       expect(timeline?.events).toStrictEqual(
         [
-          ["awaiting_payment", "brand"],
+          ["offered", "brand"],
+          ["awaiting_payment", "creator"],
           ["paid_in_escrow", "brand"],
           ["in_progress", "creator"],
         ].map(([to, actor]) => ({ to, actor, createdAt: expect.any(Number) })),
@@ -438,9 +466,9 @@ describe("orders", () => {
   });
 
   test("getTimeline shows the refund and hides orders from others", async () => {
-    const { t, addUser, brand, creator, args } = await setup();
+    const { t, addUser, brand, creator, legacyOrder } = await setup();
     const other = await asUser(t, await addUser("brand"));
-    const orderId = await brand.mutation(api.orders.create, args);
+    const orderId = await legacyOrder();
     await brand.mutation(api.orders.pay, { orderId });
     await creator.mutation(api.orders.decline, { orderId });
 
@@ -458,5 +486,231 @@ describe("orders", () => {
     expect(
       await brand.query(api.orders.getTimeline, { orderId: "bad-id" }),
     ).toBeNull();
+  });
+});
+
+// Price offers (NP.3, docs/v2/tasks/brief-price.md).
+describe("price offers", () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const read = (t: Awaited<ReturnType<typeof setup>>["t"], orderId: Id<"orders">) =>
+    t.run((ctx) => ctx.db.get("orders", orderId));
+
+  test("create offers the given price, else the brief's, else the creator's", async () => {
+    const { t, brand, args } = await setup();
+    const now = Date.now();
+
+    const given = await brand.mutation(api.orders.create, { ...args, price: 2500 });
+    expect(await read(t, given)).toMatchObject({
+      status: "offered",
+      price: 2500,
+      platformFee: 500,
+      offerBy: "brand",
+    });
+    const { offerExpiresAt } = (await read(t, given))!;
+    expect(offerExpiresAt).toBeGreaterThanOrEqual(now + OFFER_REPLY_HOURS * HOUR_MS);
+
+    await t.run((ctx) => ctx.db.patch("orders", given, { status: "cancelled" }));
+    await t.run((ctx) => ctx.db.patch("briefs", args.briefId, { price: 3000 }));
+    const fromBrief = await brand.mutation(api.orders.create, args);
+    expect((await read(t, fromBrief))?.price).toBe(3000);
+
+    await expect(
+      brand.mutation(api.orders.create, { ...args, price: PRICE_MIN_TAKA - 1 }),
+    ).rejects.toThrow("Price must be a whole number");
+  });
+
+  test("only the side whose turn it is accepts or counters", async () => {
+    const { t, addUser, brand, creator, args } = await setup();
+    const other = await asUser(t, await addUser("creator"));
+    const orderId = await brand.mutation(api.orders.create, args);
+
+    await expect(
+      brand.mutation(api.orders.acceptOffer, { orderId }),
+    ).rejects.toThrow("Waiting for the other side to reply.");
+    await expect(
+      brand.mutation(api.orders.counterOffer, { orderId, price: 1200 }),
+    ).rejects.toThrow("Waiting for the other side to reply.");
+    await expect(
+      other.mutation(api.orders.acceptOffer, { orderId }),
+    ).rejects.toThrow("Order not found.");
+    await expect(
+      creator.mutation(api.orders.counterOffer, { orderId, price: 1000 }),
+    ).rejects.toThrow("Enter a different price");
+
+    await creator.mutation(api.orders.counterOffer, { orderId, price: 1500 });
+    expect(await read(t, orderId)).toMatchObject({
+      status: "offered",
+      price: 1500,
+      platformFee: 300,
+      offerBy: "creator",
+      creatorCounters: 1,
+    });
+    expect(
+      (await creator.query(api.orders.getMine, { orderId }))?.countersLeft,
+    ).toBe(OFFER_MAX_COUNTERS - 1);
+    await expect(
+      creator.mutation(api.orders.acceptOffer, { orderId }),
+    ).rejects.toThrow("Waiting for the other side to reply.");
+  });
+
+  test("each side may counter OFFER_MAX_COUNTERS times", async () => {
+    const { t, brand, creator, args } = await setup();
+    const orderId = await brand.mutation(api.orders.create, args);
+
+    for (let round = 1; round <= OFFER_MAX_COUNTERS; round++) {
+      await creator.mutation(api.orders.counterOffer, { orderId, price: 2000 + round });
+      await brand.mutation(api.orders.counterOffer, { orderId, price: 1000 + round });
+    }
+    await expect(
+      creator.mutation(api.orders.counterOffer, { orderId, price: 1900 }),
+    ).rejects.toThrow(`You have used all ${OFFER_MAX_COUNTERS} counter-offers.`);
+
+    await creator.mutation(api.orders.acceptOffer, { orderId });
+    expect(await read(t, orderId)).toMatchObject({
+      status: "awaiting_payment",
+      price: 1000 + OFFER_MAX_COUNTERS,
+      brandCounters: OFFER_MAX_COUNTERS,
+      creatorCounters: OFFER_MAX_COUNTERS,
+    });
+  });
+
+  test("an agreed, paid offer starts work with no accept step", async () => {
+    const { t, brand, creator, args } = await setup();
+    const orderId = await brand.mutation(api.orders.create, args);
+    await creator.mutation(api.orders.counterOffer, { orderId, price: 1500 });
+    await brand.mutation(api.orders.acceptOffer, { orderId });
+
+    const agreed = (await read(t, orderId))!;
+    expect(agreed.payDeadline! - agreed.agreedAt!).toBeGreaterThanOrEqual(
+      PAY_WINDOW_HOURS * HOUR_MS - 100,
+    );
+
+    await brand.mutation(api.orders.pay, { orderId });
+    const order = (await read(t, orderId))!;
+    expect(order.status).toBe("in_progress");
+    expect(order.acceptDeadline).toBeUndefined();
+    expect(order.deliveryDeadline).toEqual(expect.any(Number));
+    const timeline = await brand.query(api.orders.getTimeline, { orderId });
+    expect(timeline?.events.map(({ to, actor }) => [to, actor])).toEqual([
+      ["offered", "brand"],
+      ["offered", "creator"],
+      ["awaiting_payment", "brand"],
+      ["paid_in_escrow", "brand"],
+      ["in_progress", "system"],
+    ]);
+    expect(timeline?.money).toMatchObject({ held: 1500, remaining: 1500 });
+  });
+
+  test("a keep order needs the creator's address to agree, then waits for shipment", async () => {
+    const { t, brand, creator, args } = await setup();
+    await t.run((ctx) =>
+      ctx.db.patch("briefs", args.briefId, { productType: "keep", declaredValue: 800 }),
+    );
+    const orderId = await brand.mutation(api.orders.create, args);
+    await t.run((ctx) =>
+      ctx.db.patch("creatorProfiles", args.profileId, { shippingAddress: undefined }),
+    );
+
+    for (const call of [
+      creator.mutation(api.orders.acceptOffer, { orderId }),
+      creator.mutation(api.orders.counterOffer, { orderId, price: 1500 }),
+    ]) {
+      await expect(call).rejects.toThrow("Add your phone and shipping address");
+    }
+
+    await t.run((ctx) =>
+      ctx.db.patch("creatorProfiles", args.profileId, { shippingAddress: "Mirpur, Dhaka" }),
+    );
+    await creator.mutation(api.orders.acceptOffer, { orderId });
+    await brand.mutation(api.orders.pay, { orderId });
+    expect((await read(t, orderId))?.status).toBe("awaiting_shipment");
+  });
+
+  test("the creator declines and the brand withdraws; nothing is held", async () => {
+    const { t, brand, creator, args } = await setup();
+    const declined = await brand.mutation(api.orders.create, args);
+
+    await expect(
+      brand.mutation(api.orders.declineOffer, { orderId: declined }),
+    ).rejects.toThrow("Only the creator can decline an offer.");
+    await creator.mutation(api.orders.declineOffer, { orderId: declined });
+    expect((await read(t, declined))?.status).toBe("declined");
+
+    const withdrawn = await brand.mutation(api.orders.create, args);
+    await expect(
+      creator.mutation(api.orders.withdrawOffer, { orderId: withdrawn }),
+    ).rejects.toThrow("Only the brand can withdraw an offer.");
+    await brand.mutation(api.orders.withdrawOffer, { orderId: withdrawn });
+    expect((await read(t, withdrawn))?.status).toBe("cancelled");
+    await expect(
+      creator.mutation(api.orders.acceptOffer, { orderId: withdrawn }),
+    ).rejects.toThrow("This offer is closed.");
+
+    const entries = await t.run((ctx) => ctx.db.query("ledgerEntries").collect());
+    expect(entries).toEqual([]);
+  });
+
+  describe("timers", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test("an unanswered offer expires; a counter restarts the clock", async () => {
+      vi.useFakeTimers();
+      const { t, brand, creator, args } = await setup();
+      const orderId = await brand.mutation(api.orders.create, args);
+
+      vi.advanceTimersByTime((OFFER_REPLY_HOURS - 1) * HOUR_MS);
+      await t.finishInProgressScheduledFunctions();
+      await creator.mutation(api.orders.counterOffer, { orderId, price: 1500 });
+
+      // The first timer comes due but the counter moved the deadline on.
+      vi.advanceTimersByTime(2 * HOUR_MS);
+      await t.finishInProgressScheduledFunctions();
+      expect((await read(t, orderId))?.status).toBe("offered");
+
+      vi.advanceTimersByTime(OFFER_REPLY_HOURS * HOUR_MS);
+      await t.finishInProgressScheduledFunctions();
+      expect((await read(t, orderId))?.status).toBe("expired");
+      await expect(
+        brand.mutation(api.orders.acceptOffer, { orderId }),
+      ).rejects.toThrow("This offer is closed.");
+    });
+
+    test("an agreed offer not paid in PAY_WINDOW_HOURS expires", async () => {
+      vi.useFakeTimers();
+      const { t, brand, creator, args } = await setup();
+      const orderId = await brand.mutation(api.orders.create, args);
+      await creator.mutation(api.orders.acceptOffer, { orderId });
+
+      vi.advanceTimersByTime(PAY_WINDOW_HOURS * HOUR_MS + 1);
+      await t.finishInProgressScheduledFunctions();
+      expect((await read(t, orderId))?.status).toBe("expired");
+    });
+
+    test("pay is refused after payDeadline, before the timer runs", async () => {
+      const { t, brand, creator, args } = await setup();
+      const orderId = await brand.mutation(api.orders.create, args);
+      await creator.mutation(api.orders.acceptOffer, { orderId });
+
+      await t.run((ctx) =>
+        ctx.db.patch("orders", orderId, { payDeadline: Date.now() - 1 }),
+      );
+      await expect(brand.mutation(api.orders.pay, { orderId })).rejects.toThrow(
+        "The time to pay has run out.",
+      );
+    });
+
+    test("a reply after offerExpiresAt is refused before the timer runs", async () => {
+      const { t, brand, creator, args } = await setup();
+      const orderId = await brand.mutation(api.orders.create, args);
+
+      await t.run((ctx) =>
+        ctx.db.patch("orders", orderId, { offerExpiresAt: Date.now() - 1 }),
+      );
+      await expect(
+        creator.mutation(api.orders.acceptOffer, { orderId }),
+      ).rejects.toThrow("This offer has expired.");
+    });
   });
 });

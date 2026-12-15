@@ -109,6 +109,7 @@ function BriefFields() {
   const [productType, setProductType] = useState<ProductType>("none");
   const [category, setCategory] = useState("");
   const [declaredValue, setDeclaredValue] = useState("");
+  const [price, setPrice] = useState("");
   const [links, setLinks] = useState<{ id: number; url: string }[]>([]);
   const [nextLinkId, setNextLinkId] = useState(0);
   const [deadline, setDeadline] = useState("");
@@ -158,6 +159,7 @@ function BriefFields() {
       declaredValue: needsDeclaredValue(productType)
         ? Number(declaredValue)
         : undefined,
+      price: price.trim() === "" ? undefined : Number(price),
     });
     const days = draftDaysSchema.safeParse(
       draftDays.trim() === "" ? NaN : Number(draftDays),
@@ -372,6 +374,21 @@ function BriefFields() {
             Counted from when the creator starts work.
           </span>
           <FieldError message={errors.draftDays} />
+        </label>
+        <label className="block">
+          <span className={labelClass}>Your price (৳, optional)</span>
+          <input
+            aria-describedby="price-help"
+            className={`mt-2 min-w-0 ${inputClass}`}
+            inputMode="numeric"
+            onChange={(event) => setPrice(event.target.value)}
+            value={price}
+          />
+          <span className="text-ink-soft mt-1 block text-sm" id="price-help">
+            Creators see this as your offer. Leave blank to pay each creator
+            their own price.
+          </span>
+          <FieldError message={errors.price} />
         </label>
       </section>
 

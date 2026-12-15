@@ -9,8 +9,10 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/Button";
 import { Money } from "@/components/ui/Money";
-import { PLATFORM_FEE_PERCENT } from "@/convex/lib/config";
+import { inputClass } from "@/components/ui/Field";
+import { OFFER_REPLY_HOURS, PLATFORM_FEE_PERCENT } from "@/convex/lib/config";
 import { userMessage } from "@/lib/userError";
+import { parseOfferPrice } from "@/lib/validation/offer";
 
 const ORDER_TYPES = [
   {
@@ -24,8 +26,10 @@ const ORDER_TYPES = [
 type OrderType = (typeof ORDER_TYPES)[number]["id"];
 
 type Props = {
-  briefs: { _id: Id<"briefs">; title: string }[];
+  briefs: { _id: Id<"briefs">; title: string; price?: number }[];
+  /** The creator's own price per video. */
   price: number;
+  creatorName: string;
   profileId: Id<"creatorProfiles">;
 };
 
@@ -36,11 +40,17 @@ const optionClass =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-(--radius-card) border border-line bg-card p-4 has-checked:border-primary has-checked:bg-primary-soft";
 const radioClass = "size-4 shrink-0 accent-primary";
 
-export function HireForm({ briefs, price, profileId }: Props) {
+/** The offer a brief starts from: its own price, else the creator's (NP.4). */
+const startingOffer = (brief: Props["briefs"][number] | undefined, price: number) =>
+  String(brief?.price ?? price);
+
+export function HireForm({ briefs, price, creatorName, profileId }: Props) {
   const create = useMutation(api.orders.create);
   const router = useRouter();
 
   const [briefId, setBriefId] = useState(briefs[0]?._id);
+  const [offerText, setOfferText] = useState(startingOffer(briefs[0], price));
+  const [offerError, setOfferError] = useState<string | null>(null);
   const [orderType, setOrderType] = useState<OrderType>("post_on_page");
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -70,19 +80,27 @@ export function HireForm({ briefs, price, profileId }: Props) {
       return;
     }
 
+    const parsed = parseOfferPrice(offerText);
+    if (parsed.price === null) {
+      setOfferError(parsed.error);
+      return;
+    }
+    setOfferError(null);
+
     setServerError(null);
     setSending(true);
     try {
-      await create({ briefId, profileId, orderType });
+      await create({ briefId, profileId, orderType, price: parsed.price });
       // Stays pending until the list page replaces this form.
       router.push("/brand/briefs");
     } catch (error) {
-      setServerError(userMessage(error, "Could not send your order."));
+      setServerError(userMessage(error, "Could not send your offer."));
       setSending(false);
     }
   }
 
-  const fee = Math.round((price * PLATFORM_FEE_PERCENT) / 100);
+  const offer = parseOfferPrice(offerText).price;
+  const fee = offer === null ? null : Math.round((offer * PLATFORM_FEE_PERCENT) / 100);
 
   return (
     <form className="mt-6 space-y-6" onSubmit={handleSubmit}>
@@ -96,11 +114,21 @@ export function HireForm({ briefs, price, profileId }: Props) {
                   checked={briefId === brief._id}
                   className={radioClass}
                   name="briefId"
-                  onChange={() => setBriefId(brief._id)}
+                  onChange={() => {
+                    setBriefId(brief._id);
+                    setOfferText(startingOffer(brief, price));
+                    setOfferError(null);
+                  }}
                   type="radio"
                 />
                 <span className="min-w-0 text-sm break-words">
                   {brief.title}
+                  {brief.price !== undefined && (
+                    <span className="text-ink-soft">
+                      {" "}
+                      · Offer <Money amount={brief.price} />
+                    </span>
+                  )}
                 </span>
               </label>
             ))}
@@ -123,27 +151,44 @@ export function HireForm({ briefs, price, profileId }: Props) {
             ))}
           </div>
         </fieldset>
+        <label className="block">
+          <span className={legendClass}>Your offer (৳)</span>
+          <input
+            aria-describedby="offer-help"
+            className={`mt-2 min-w-0 ${inputClass}`}
+            inputMode="numeric"
+            onChange={(event) => setOfferText(event.target.value)}
+            value={offerText}
+          />
+          <span className="text-ink-soft mt-1 block text-sm" id="offer-help">
+            {creatorName}&apos;s price: <Money amount={price} />.{" "}
+            {offer !== null && offer < price
+              ? "Your offer is lower, so they may counter or decline. "
+              : ""}
+            They have {OFFER_REPLY_HOURS} hours to accept, counter or decline.
+            You pay only once you both agree.
+          </span>
+          {offerError && (
+            <span className="text-danger mt-1 block text-sm">{offerError}</span>
+          )}
+        </label>
       </section>
 
       <section className={cardClass}>
         <h2 className={legendClass}>Estimate (the server confirms it)</h2>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
           <dt className="text-ink-soft">Price</dt>
-          <dd>
-            <Money amount={price} />
-          </dd>
+          <dd>{offer === null ? "–" : <Money amount={offer} />}</dd>
           <dt className="text-ink-soft">
             Platform fee ({PLATFORM_FEE_PERCENT}%)
           </dt>
-          <dd>
-            <Money amount={fee} />
-          </dd>
+          <dd>{fee === null ? "–" : <Money amount={fee} />}</dd>
         </dl>
       </section>
 
       <div className="flex flex-col items-start gap-3">
         <Button className="w-full sm:w-auto" disabled={sending} type="submit">
-          {sending ? "Sending…" : "Send order"}
+          {sending ? "Sending…" : "Send offer"}
         </Button>
         {serverError && (
           <p

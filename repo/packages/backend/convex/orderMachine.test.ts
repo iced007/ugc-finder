@@ -43,12 +43,19 @@ type Setup = {
 const ROWS: [OrderStatus, OrderStatus, OrderActor[], OrderType?, ProductType?][] = [
   ["draft", "awaiting_payment", ["brand"]],
   ["draft", "cancelled", ["brand"]],
+  ["draft", "offered", ["brand"]],
+  ["offered", "offered", ["brand", "creator"]],
+  ["offered", "awaiting_payment", ["brand", "creator"]],
+  ["offered", "declined", ["creator"]],
+  ["offered", "expired", ["system"]],
+  ["offered", "cancelled", ["brand"]],
+  ["awaiting_payment", "expired", ["system"]],
   ["awaiting_payment", "cancelled", ["brand"]],
   ["awaiting_payment", "paid_in_escrow", ["brand", "system"]],
-  ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "none"],
-  ["paid_in_escrow", "in_progress", ["creator"], "post_on_page", "reimbursed"],
-  ["paid_in_escrow", "awaiting_shipment", ["creator"], "post_on_page", "keep"],
-  ["paid_in_escrow", "awaiting_shipment", ["creator"], "post_on_page", "return_required"],
+  ["paid_in_escrow", "in_progress", ["creator", "system"], "post_on_page", "none"],
+  ["paid_in_escrow", "in_progress", ["creator", "system"], "post_on_page", "reimbursed"],
+  ["paid_in_escrow", "awaiting_shipment", ["creator", "system"], "post_on_page", "keep"],
+  ["paid_in_escrow", "awaiting_shipment", ["creator", "system"], "post_on_page", "return_required"],
   ["paid_in_escrow", "declined", ["creator"]],
   ["paid_in_escrow", "expired", ["system"]],
   ["awaiting_shipment", "shipped", ["brand"]],
@@ -121,7 +128,11 @@ async function createOrder({
       }),
     });
     // Orders past checkout hold their price, as the ledger would after 4.4.
-    if (status !== "draft" && status !== "awaiting_payment") {
+    if (
+      status !== "draft" &&
+      status !== "offered" &&
+      status !== "awaiting_payment"
+    ) {
       await ctx.db.insert("ledgerEntries", {
         orderId,
         type: "hold",
@@ -389,6 +400,49 @@ describe("order state machine", () => {
         "removed_early",
         actor,
       );
+    }
+  });
+
+  test("a campaign order has no offer or pay-window rows", async () => {
+    await expectRejected({ status: "draft", campaign: true }, "offered", "brand");
+    await expectRejected(
+      { status: "awaiting_payment", campaign: true },
+      "expired",
+      "system",
+    );
+  });
+
+  test("offer moves save the new price and write no ledger entries", async () => {
+    const { move, order, totals } = await createOrder({ status: "draft" });
+
+    await move("offered", "brand", { offerBy: "brand", offerExpiresAt: 1 });
+    await move("offered", "creator", {
+      price: 1500,
+      platformFee: 300,
+      offerBy: "creator",
+      creatorCounters: 1,
+    });
+    expect(await order()).toMatchObject({
+      status: "offered",
+      price: 1500,
+      platformFee: 300,
+      offerBy: "creator",
+      creatorCounters: 1,
+    });
+
+    await move("awaiting_payment", "brand", { agreedAt: 2, payDeadline: 3 });
+    await move("expired", "system");
+    expect(await totals()).toMatchObject({
+      held: 0,
+      released: 0,
+      fees: 0,
+      refunded: 0,
+    });
+
+    for (const to of ["declined", "cancelled"] as const) {
+      const offer = await createOrder({ status: "offered" });
+      await offer.move(to, to === "declined" ? "creator" : "brand");
+      expect(await offer.totals()).toMatchObject({ held: 0, refunded: 0 });
     }
   });
 

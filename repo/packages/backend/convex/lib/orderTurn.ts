@@ -10,6 +10,8 @@ export type DeadlineField =
   | "acceptDeadline"
   | "deliveryDeadline"
   | "autoApproveAt"
+  | "offerExpiresAt"
+  | "payDeadline"
   | "liveUntil";
 
 /** 0 Start, 1 Making, 2 Review, 3 Posting, 4 Done. */
@@ -31,6 +33,7 @@ const step = (
 
 const TURNS: Record<OrderStatus, OrderTurn> = {
   draft: step("brand", "Pay now", 0),
+  offered: step("creator", "Answer offer", 0, "offerExpiresAt"),
   awaiting_payment: step("brand", "Pay now", 0),
   paid_in_escrow: step("creator", "Accept or decline", 0, "acceptDeadline"),
   awaiting_shipment: step("brand", "Add tracking", 1),
@@ -55,15 +58,23 @@ const TURNS: Record<OrderStatus, OrderTurn> = {
 };
 
 /**
- * Whose turn an order is, its button label, stage and deadline field. A
- * campaign order (`payModel` set) is accepted from "See offer", and only
- * `system` confirms its post, so `posted` waits on no one.
+ * Whose turn an order is, its button label, stage and deadline field. A price
+ * offer waits on the side that did not make it (`offerBy`), and an agreed
+ * offer must be paid by `payDeadline` (NP.2). A campaign order (`payModel`
+ * set) is accepted from "See offer", and only `system` confirms its post, so
+ * `posted` waits on no one.
  */
 export function orderTurn(
-  order: Pick<Doc<"orders">, "status" | "payModel">,
+  order: Pick<Doc<"orders">, "status" | "payModel" | "offerBy" | "payDeadline">,
 ): OrderTurn {
   const base = TURNS[order.status];
 
+  if (order.status === "offered" && order.offerBy === "creator") {
+    return { ...base, turn: "brand" };
+  }
+  if (order.status === "awaiting_payment" && order.payDeadline !== undefined) {
+    return { ...base, deadline: "payDeadline" };
+  }
   if (order.payModel === undefined) {
     return base;
   }

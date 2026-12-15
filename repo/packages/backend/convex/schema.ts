@@ -3,6 +3,8 @@ import { v } from "convex/values";
 
 export const orderStatus = v.union(
   v.literal("draft"),
+  // A direct hire's price offer, before payment (NP.2).
+  v.literal("offered"),
   v.literal("awaiting_payment"),
   v.literal("paid_in_escrow"),
   v.literal("awaiting_shipment"),
@@ -191,6 +193,9 @@ export default defineSchema({
     category: v.optional(v.string()),
     // Days for the first draft, counted from the start of work (Timers 01).
     draftDays: v.optional(v.number()),
+    // The brand's starting offer in whole taka (NP.1); none means the
+    // creator's own price. Campaign briefs never set it.
+    price: v.optional(v.number()),
   }).index("by_brand", ["brandId"]),
   orders: defineTable({
     briefId: v.id("briefs"),
@@ -217,6 +222,15 @@ export default defineSchema({
     // both sides were warned that it is late.
     stepDueAt: v.optional(v.number()),
     stepOverdue: v.optional(v.boolean()),
+    // Price offers (NP.2): who made the current offer, when the other side's
+    // reply is due, counters used per side (missing means 0), when both
+    // agreed, and when an agreed order must be paid.
+    offerBy: v.optional(v.union(v.literal("brand"), v.literal("creator"))),
+    offerExpiresAt: v.optional(v.number()),
+    brandCounters: v.optional(v.number()),
+    creatorCounters: v.optional(v.number()),
+    agreedAt: v.optional(v.number()),
+    payDeadline: v.optional(v.number()),
     // Timers 01 (T.4): the creator's request for more time, open only while
     // the order is still in `forStatus` since `requestedAt`.
     extensionRequest: v.optional(

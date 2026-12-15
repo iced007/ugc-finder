@@ -48,6 +48,8 @@ Known gaps that are deliberate for now, with the reason and a way to close each 
 
 ## BRANDS CANNOT SET PRICE FOR THEIR BRIEFS
 
+Spec: [tasks/brief-price.md](tasks/brief-price.md) (NP.1 to NP.5). Owner decisions 2026-12-16: optional brief price as the brand's offer, per-hire price, both sides negotiate before payment (3 counters each, 24 h to reply, 24 h to pay), website only.
+
 
 
 

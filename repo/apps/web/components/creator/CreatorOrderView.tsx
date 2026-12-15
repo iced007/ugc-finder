@@ -4,6 +4,7 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { DeliveryPanel } from "@/components/orders/DeliveryPanel";
+import { OfferPanel } from "@/components/orders/OfferPanel";
 import { OrderNotes, useNewMessageCount } from "@/components/orders/OrderNotes";
 import { OrderTabs } from "@/components/orders/OrderTabs";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
@@ -45,6 +46,7 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
 const SHIPPED_PRODUCTS: string[] = ["keep", "return_required"];
 const BEFORE_SHIPMENT: string[] = [
   "draft",
+  "offered",
   "awaiting_payment",
   "paid_in_escrow",
 ];
@@ -312,6 +314,11 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
     statusLine = "Waiting for the brand to ship the product";
   } else if (order.status === "declined") {
     statusLine = "You declined this order";
+  } else if (
+    order.status === "awaiting_payment" &&
+    order.payDeadline !== undefined
+  ) {
+    statusLine = `Price agreed. The brand pays by ${dateTimeFormat.format(order.payDeadline)}; work starts once they do.`;
   }
 
   // A campaign offer is the next step until accepted, then part of the details.
@@ -448,7 +455,17 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
     <>
       {offerIsStep && offerCard}
 
-      {order.status === "paid_in_escrow" ? (
+      {order.status === "offered" ? (
+        <OfferPanel
+          countersLeft={order.countersLeft}
+          offerBy={order.offerBy}
+          offerExpiresAt={order.offerExpiresAt}
+          orderId={id}
+          otherName={order.businessName}
+          price={order.price}
+          viewer="creator"
+        />
+      ) : order.status === "paid_in_escrow" ? (
         <section className={`${cardClass} space-y-4`}>
           {order.acceptDeadline !== undefined && (
             <p className="text-ink text-sm font-semibold">

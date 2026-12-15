@@ -12,6 +12,8 @@ import {
   DRAFT_DAYS_MAX,
   DRAFT_DAYS_MIN,
   MAX_REFERENCE_LINKS,
+  PRICE_MAX_TAKA,
+  PRICE_MIN_TAKA,
 } from "./lib/config";
 import { isBrandProfileComplete } from "./lib/brandProfile";
 import { requireRole } from "./lib/roles";
@@ -62,6 +64,8 @@ export const create = mutation({
     category: v.optional(v.string()),
     // Optional so older callers still work; the brief form always sends it.
     draftDays: v.optional(v.number()),
+    // The brand's starting offer (NP.1); none means the creator's own price.
+    price: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const user = await requireRole(ctx, ["brand"]);
@@ -135,6 +139,19 @@ export const create = mutation({
     ) {
       throw new ConvexError(
         `Days for the first draft must be a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`,
+      );
+    }
+
+    if (
+      args.price !== undefined &&
+      !(
+        Number.isInteger(args.price) &&
+        args.price >= PRICE_MIN_TAKA &&
+        args.price <= PRICE_MAX_TAKA
+      )
+    ) {
+      throw new ConvexError(
+        `Price must be a whole number from ${PRICE_MIN_TAKA} to ${PRICE_MAX_TAKA} taka.`,
       );
     }
 

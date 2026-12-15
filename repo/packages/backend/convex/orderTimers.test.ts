@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import { ACCEPT_WINDOW_HOURS, AUTO_APPROVE_DAYS } from "./lib/config";
+import { transition } from "./orderMachine";
 import schema from "./schema";
 import { asUser } from "./test/identity";
 
@@ -53,6 +54,9 @@ async function setup(productType: "none" | "keep" = "none", price = 1000) {
     profileId,
     orderType: "post_on_page",
   });
+  // An order agreed before price offers (NP.3): no agreedAt, so it keeps the
+  // creator's accept step after payment.
+  await t.run((ctx) => transition(ctx, orderId, "awaiting_payment", "creator"));
   await brand.mutation(api.orders.pay, { orderId });
 
   /** Moves the clock on and lets any timer that came due finish. */

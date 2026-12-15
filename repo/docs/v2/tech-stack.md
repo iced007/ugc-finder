@@ -85,6 +85,7 @@ Every business number lives in one place, never inline.
 | `BRIEF_MIN_LEAD_DAYS` / `BRIEF_MAX_LEAD_DAYS` | 3 / 60 | Phase 3 |
 | `DECLARED_VALUE_MAX_TAKA` | 50000 | Phase 3 |
 | `ACCEPT_WINDOW_HOURS` | 24 | Phase 4; B.14 |
+| `OFFER_REPLY_HOURS` / `OFFER_MAX_COUNTERS` / `PAY_WINDOW_HOURS` | 24 / 3 (per side) / 24 | planned, NP.2 (`docs/v2/tasks/brief-price.md`) |
 | `AUTO_APPROVE_DAYS` | 2 (48 hours; reminders at about 24 and 40 hours) | Phase 5; planned value, Flow 01 (F.2) |
 | `MAX_FREE_REVISIONS` | 1 | Phase 5; planned value, Flow 01 (F.2) |
 | `PLATFORM_FEE_PERCENT` | 20 | Phase 3 |
@@ -170,8 +171,8 @@ All IDs are Convex IDs. Money fields are integer taka. Timestamps are millisecon
 | `creatorProfiles` | `userId`, `displayName`, `bio`, `categories[]`, `pricePerVideo`, `socialAccounts[]` (`platform`, `pageUrl`, `followerCount`, `avgViews`; at least one, each platform once, link on its platform), `approvedByAdmin`, `contactPhone?`, `shippingAddress?`, `payoutMethod?` (`bkash`, `nagad`, `rocket`), `payoutNumber?` (set by `wallet.setPayout`; the wallet returns it masked), `photoKey?` (R2, BP.8; not private, but served only through signed URLs) (private: only the owner's `getMine`, admin queries, and `shipments.getForOrder` for that order's brand from accept to receipt) | `by_user` | built. Phase 2 adds `by_approved` and a search index on `displayName` |
 | `brandProfiles` | `userId`, `businessName`, `category`, `facebookPageUrl?`, `instagramUrl?`, `tiktokUrl?`, `youtubeUrl?` (at least one link; each on its platform), `brandEmail?`, `contactPhone?` (private: only the owner's `getMine` and admin queries), `logoKey?` (R2, BP.7) | `by_user` | built |
 | `sampleVideos` | `creatorId` (users), `title?`, `key`, `contentType`, `sizeBytes`, `durationSeconds`, `status` (`pending`, `ready`), `reviewStatus?` (`pending`, `approved`, `declined`; missing means approved), `createdAt` | `by_creator`, `by_status_and_createdAt`, `by_review` | planned, Phase 2 |
-| `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?`, `draftDays?` (planned, T.1: days for the first draft, `DRAFT_DAYS_MIN` to `DRAFT_DAYS_MAX`; none means `DRAFT_DAYS_DEFAULT`) | `by_brand` | built |
-| `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed`, `stepDueAt?` and `stepOverdue?` (planned, T.3: when the current revision or post step is due, and true once both sides were warned), `extensionRequest?` (planned, T.4: the creator's open request, `{ hours, note?, forStatus, requestedAt }`) | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
+| `briefs` | `brandId`, `title`, `product`, `goals`, `tone`, `requirements`, `referenceLinks[]`, `deadline`, `templateId?`, `productType` (`none`, `reimbursed`, `keep`, `return_required`), `declaredValue?`, `draftDays?` (planned, T.1: days for the first draft, `DRAFT_DAYS_MIN` to `DRAFT_DAYS_MAX`; none means `DRAFT_DAYS_DEFAULT`), `price?` (planned, NP.1: the brand's starting offer in whole taka, `PRICE_MIN_TAKA` to `PRICE_MAX_TAKA`; none means the creator's `pricePerVideo`; not used by campaigns) | `by_brand` | built |
+| `orders` | `briefId`, `brandId`, `creatorId`, `orderType`, `price`, `platformFee`, `status`, `acceptDeadline?`, `deliveryDeadline?`, `autoApproveAt?`, `revisionsUsed`, `stepDueAt?` and `stepOverdue?` (planned, T.3: when the current revision or post step is due, and true once both sides were warned), `extensionRequest?` (planned, T.4: the creator's open request, `{ hours, note?, forStatus, requestedAt }`), planned NP.2 price offers: `offerBy?` (`brand`, `creator`: who made the current offer), `offerExpiresAt?`, `brandCounters?`, `creatorCounters?` (missing means 0), `agreedAt?`, `payDeadline?` | `by_brand`, `by_creator`, `by_status`, `by_brief` | built |
 | `orderEvents` | `orderId`, `from`, `to` (order statuses), `actor` (`brand`, `creator`, `admin`, `system`), `createdAt` | `by_order`, `by_actor` | built. Planned (6.4): `by_actor` for the admin activity log |
 | `shipments` | `orderId`, `courier` (`pathao`, `steadfast`, `redx`), `trackingNumber`, `recipientPhone?` (Pathao only), `trackingLink?` (Steadfast only), `stage` (`picked_up`, `in_transit`, `out_for_delivery`, `delivered`), `stages[]` (`stage`, `at`), `shippedAt`, `autoReceiveAt?`, `problemReportedAt?`, `receivedAt?` | `by_order` | built |
 | `ledgerEntries` | `orderId`, `type` (`hold`, `release`, `fee`, `refund`), `amount` (whole taka), `createdAt` | `by_order`, `by_type` | built. Planned (6.2): `by_type` for the admin ledger view |
@@ -278,19 +279,25 @@ All status changes go through one module, `convex/orderMachine.ts` (started in 3
 
 ### Statuses
 
-Main: `draft`, `awaiting_payment`, `paid_in_escrow`, `awaiting_shipment`, `shipped`, `received`, `in_progress`, `draft_submitted`, `revision_requested`, `draft_approved`, `posted`, `live_period`, `completed`, `delivered`, `approved`, `paid_out`.
+Main: `draft`, `offered` (planned, NP.2), `awaiting_payment`, `paid_in_escrow`, `awaiting_shipment`, `shipped`, `received`, `in_progress`, `draft_submitted`, `revision_requested`, `draft_approved`, `posted`, `live_period`, `completed`, `delivered`, `approved`, `paid_out`.
 Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early`.
 
 ### Transitions
 
 | From | To | Who | Condition and effect |
 | --- | --- | --- | --- |
-| `draft` | `awaiting_payment` | brand | Brief and creator chosen |
-| `draft`, `awaiting_payment` | `cancelled` | brand | No money held |
+| `draft` | `awaiting_payment` | brand | Brief and creator chosen. Campaign orders, and direct hires before NP.3 |
+| `draft` | `offered` | brand | **planned (NP.2)** Direct hire: the brand's offer price. Sets `offerBy`, `offerExpiresAt` |
+| `offered` | `offered` | brand or creator | **planned (NP.2)** Counter by the side whose turn it is, under `OFFER_MAX_COUNTERS`. New `price` and `platformFee`; flips `offerBy`; new `offerExpiresAt` |
+| `offered` | `awaiting_payment` | brand or creator | **planned (NP.2)** The side whose turn it is accepts. Sets `agreedAt` and `payDeadline` |
+| `offered` | `declined` | creator | **planned (NP.2)** No money held |
+| `offered` | `expired` | system | **planned (NP.2)** `offerExpiresAt` passed. No money held |
+| `awaiting_payment` | `expired` | system | **planned (NP.2)** Agreed offers only: `payDeadline` passed. No money held |
+| `draft`, `offered`, `awaiting_payment` | `cancelled` | brand | No money held (`offered`: the brand withdraws) |
 | `awaiting_payment` | `paid_in_escrow` | brand | Simulated checkout, only when SSLCommerz env vars are unset. Ledger `hold` = `price`. Sets `acceptDeadline` |
 | `awaiting_payment` | `paid_in_escrow` | system | **planned (P.2)** SSLCommerz payment validated (P.2): `VALID` or `VALIDATED`, our `tran_id`, `BDT`, `amount` = `price`, `risk_level` not `1`. Ledger `hold` = `price`. Sets `acceptDeadline` and schedules `expireAcceptWindow`, as the simulated checkout does |
-| `paid_in_escrow` | `in_progress` | creator | Accepts, product type `none` or `reimbursed`. Sets `deliveryDeadline` |
-| `paid_in_escrow` | `awaiting_shipment` | creator | Accepts, product type `keep` or `return_required` |
+| `paid_in_escrow` | `in_progress` | creator; system (planned, NP.2) | Accepts, product type `none` or `reimbursed`. Sets `deliveryDeadline`. `system` right after payment when `agreedAt` is set |
+| `paid_in_escrow` | `awaiting_shipment` | creator; system (planned, NP.2) | Accepts, product type `keep` or `return_required`. `system` right after payment when `agreedAt` is set |
 | `paid_in_escrow` | `declined` | creator | Ledger `refund` of the full hold |
 | `paid_in_escrow` | `expired` | auto | `acceptWindowHours` passed. Full refund |
 | `awaiting_shipment` | `shipped` | brand | Adds courier and tracking number |
@@ -323,6 +330,10 @@ Side: `declined`, `cancelled`, `expired`, `disputed`, `refunded`, `removed_early
 **planned (F.3)** Post reports. A brand may report a `posted` order, or a `live_period` order before `liveUntil`. A waiting report clears `autoApproveAt` and stops both payments. Admin approval moves the order to `removed_early`. Admin rejection moves a `posted` order to `live_period` at once (`system`), and completes a live order past `liveUntil` at once.
 
 Timers. `draft_submitted` to `draft_approved`, `delivered` to `approved` (then `paid_out`) and `posted` to `live_period` wait `AUTO_APPROVE_DAYS` from when they start, stored in `orders.autoApproveAt`. **planned (F.3)** `live_period` to `completed` runs at `liveUntil` and no longer needs insights or `autoApproveAt`. Each scheduled handler rechecks the status, its time and that no report is waiting, so a dispute (status `disputed`), a report or an earlier move makes it do nothing.
+
+### Price offers (planned, NP.2 to NP.5)
+
+A direct hire starts as an `offered` order at the price the brand enters in the hire form (prefilled with `briefs.price`, or the creator's `pricePerVideo`). Nothing is held while it is `offered` or `awaiting_payment`. The side that did not make the current offer (`offerBy`) accepts, counters (at most `OFFER_MAX_COUNTERS` times per side) or declines (creator) / withdraws (brand) within `OFFER_REPLY_HOURS`. On acceptance the brand has `PAY_WINDOW_HOURS` to pay. Payment of an agreed order (`agreedAt` set) starts work at once, as `system`, with no `acceptDeadline`; the creator's accept step stays for orders paid without `agreedAt`. For `keep` and `return_required` briefs the creator needs phone and shipping address to accept or counter. This replaces the pay-first hire of tasks 3.2a and 3.2b for direct hires; campaign orders are unchanged. Spec: `docs/v2/tasks/brief-price.md`.
 
 ### Money rules
 

@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 
 import { api } from "./_generated/api";
-import { DRAFT_DAYS_MAX } from "./lib/config";
+import { DRAFT_DAYS_MAX, PRICE_MAX_TAKA, PRICE_MIN_TAKA } from "./lib/config";
 import schema from "./schema";
 import { asUser } from "./test/identity";
 
@@ -162,6 +162,28 @@ describe("briefs", () => {
       await expect(
         brand.mutation(api.briefs.create, { ...validBrief(), draftDays }),
       ).rejects.toThrow("Days for the first draft");
+    }
+  });
+
+  test("price is saved, optional, and checked against the creator price limits", async () => {
+    const { t, brand } = await setup();
+
+    const withPrice = await brand.mutation(api.briefs.create, {
+      ...validBrief(),
+      price: 3000,
+    });
+    const withoutPrice = await brand.mutation(api.briefs.create, validBrief());
+
+    await t.run(async (ctx) => {
+      expect((await ctx.db.get("briefs", withPrice))?.price).toBe(3000);
+      expect((await ctx.db.get("briefs", withoutPrice))?.price).toBeUndefined();
+    });
+    expect((await brand.query(api.briefs.listMine, {}))?.[1]?.price).toBe(3000);
+
+    for (const price of [PRICE_MIN_TAKA - 1, PRICE_MAX_TAKA + 1, 2500.5]) {
+      await expect(
+        brand.mutation(api.briefs.create, { ...validBrief(), price }),
+      ).rejects.toThrow("Price must be a whole number");
     }
   });
 

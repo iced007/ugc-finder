@@ -34,8 +34,16 @@ function closedLabel(order: Order) {
   return `Cancelled by ${{ brand: "the brand", creator: "you", admin: "JORA" }[by]}`;
 }
 
-/** The date an open order turns on: posted, accept by, post by or due. */
+/** The date an open order turns on: reply by, pay by, posted, accept by, post by or due. */
 function dateText(order: Order) {
+  if (order.status === "offered") {
+    return order.offerBy === "creator" || order.offerExpiresAt === undefined
+      ? "Waiting for the brand"
+      : `Reply by ${formatDate(order.offerExpiresAt)}`;
+  }
+  if (order.status === "awaiting_payment" && order.payDeadline !== undefined) {
+    return `Brand pays by ${formatDate(order.payDeadline)}`;
+  }
   if (order.postedAt !== null) {
     return `Posted ${formatDate(order.postedAt)}`;
   }
@@ -55,6 +63,8 @@ function actionFor(order: Order) {
   const step = orderTurn({
     status: order.status,
     payModel: order.isCampaign ? "fixed_bonus" : undefined,
+    offerBy: order.offerBy,
+    payDeadline: order.payDeadline,
   });
   return order.open && step.turn === "creator" ? step.label : null;
 }
@@ -91,7 +101,9 @@ function OrderCard({ order, primary }: { order: Order; primary: boolean }) {
         </div>
         {order.status === "awaiting_payment" && (
           <p className="text-ink-soft mt-2 text-sm">
-            You can accept or decline once the brand has paid.
+            {order.agreedAt !== undefined
+              ? "Price agreed. Work starts once the brand pays."
+              : "You can accept or decline once the brand has paid."}
           </p>
         )}
       </div>

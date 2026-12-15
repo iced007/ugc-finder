@@ -22,7 +22,13 @@ type Order = NonNullable<FunctionReturnType<typeof api.orders.listForCreator>>[n
 /** The date an open order turns on, as on the website. */
 function dateText(order: Order) {
   if (order.postedAt !== null) return `Posted ${formatDate(order.postedAt)}`;
-  if (order.status === "awaiting_payment") return "You can accept or decline once the brand has paid.";
+  // Price offers are answered on the website only (NP.5).
+  if (order.status === "offered") return "Answer this offer on jora.bd";
+  if (order.status === "awaiting_payment") {
+    return order.agreedAt !== undefined
+      ? "Price agreed. Work starts once the brand pays."
+      : "You can accept or decline once the brand has paid.";
+  }
   if (order.orderType === "deliver_to_brand") return `Due ${formatDate(order.deadline)}`;
   const postBy = order.status === "draft_approved" ? order.stepDueAt : undefined;
   return `Post by ${formatDate(postBy ?? order.deadline)}`;

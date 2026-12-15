@@ -226,7 +226,10 @@ export const deleteMine = mutation({
         .collect()),
     ];
     const unpaid = orders.filter(
-      ({ status }) => status === "draft" || status === "awaiting_payment",
+      ({ status }) =>
+        status === "draft" ||
+        status === "offered" ||
+        status === "awaiting_payment",
     );
 
     if (

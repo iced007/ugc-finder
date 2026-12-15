@@ -88,6 +88,12 @@ export default async function BriefsPage() {
                       <h2 className={titleClass}>{brief.title}</h2>
                       <p className="text-ink-soft text-sm">
                         Due {formatDate(brief.deadline)} · No orders yet
+                        {brief.price !== undefined && (
+                          <>
+                            {" "}
+                            · Offer <Money amount={brief.price} />
+                          </>
+                        )}
                       </p>
                     </div>
                   </li>
