@@ -91,7 +91,7 @@ export function Footer() {
       <div className="mx-auto w-full max-w-6xl px-5 pt-12 sm:px-8 sm:pt-18">
         <div className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
           <div className="flex flex-col gap-5">
-            <Link className="inline-flex self-start" href="/">
+            <Link className="inline-flex min-h-11 items-center self-start" href="/">
               <Logo className="h-9 w-auto sm:h-10" tone="dark" />
             </Link>
             <p className="max-w-[40ch] text-[15px] leading-6 text-canvas/78">
