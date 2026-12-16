@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "rea
 
 import { api } from "@jora/backend/convex/_generated/api";
 import { PROFILE_IMAGE_MAX_BYTES, PROOF_CONTENT_TYPES } from "@jora/backend/convex/lib/config";
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, fonts, radius, spacing, type } from "@/lib/theme";
 
 const MAX_MB = PROFILE_IMAGE_MAX_BYTES / (1024 * 1024);
 
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 16 },
   avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primarySoft },
   initials: { alignItems: "center", justifyContent: "center" },
-  initialsText: { fontSize: 32, fontWeight: "700", color: colors.primary },
+  initialsText: { fontSize: 32, fontWeight: "700", fontFamily: fonts.title, color: colors.primary },
   button: {
     minHeight: spacing.tap,
     paddingHorizontal: 16,

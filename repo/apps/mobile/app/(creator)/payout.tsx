@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, fonts, radius, spacing, type } from "@/lib/theme";
 import { PAYOUT_LABELS, payoutSchema } from "@/lib/validation/payout";
 
 /** The payout number form, with the website's fields and rules. */
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   backText: { ...type.button, color: colors.primary },
   title: { ...type.h1, color: colors.ink },
   body: { ...type.body, color: colors.ink },
-  strong: { ...type.body, fontWeight: "600", color: colors.ink },
+  strong: { ...type.body, fontWeight: "600", fontFamily: fonts.semibold, color: colors.ink },
   meta: { ...type.label, color: colors.inkSoft },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: {
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   },
   choiceOn: { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primarySoft },
   choiceText: { ...type.body, color: colors.ink },
-  choiceTextOn: { fontWeight: "600" },
+  choiceTextOn: { fontWeight: "600", fontFamily: fonts.semibold },
   input: {
     ...type.body,
     minHeight: spacing.tap,

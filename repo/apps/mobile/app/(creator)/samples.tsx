@@ -313,7 +313,7 @@ export default function Samples() {
 
   if (samples === undefined) {
     return (
-      <SafeAreaView edges={["top", "left", "right"]} style={[styles.screen, styles.padded]}>
+      <SafeAreaView edges={["left", "right"]} style={[styles.screen, styles.padded]}>
         <Text accessibilityRole="header" style={styles.title}>
           Samples
         </Text>
@@ -324,7 +324,7 @@ export default function Samples() {
 
   if (samples === null) {
     return (
-      <SafeAreaView edges={["top", "left", "right"]} style={[styles.screen, styles.padded]}>
+      <SafeAreaView edges={["left", "right"]} style={[styles.screen, styles.padded]}>
         <Text accessibilityRole="header" style={styles.title}>
           Samples
         </Text>
@@ -395,7 +395,7 @@ export default function Samples() {
   }
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
+    <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <FlatList
         contentContainerStyle={styles.list}
         data={items}

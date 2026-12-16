@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, fonts, radius, spacing, type } from "@/lib/theme";
 
 export type ChipTone = "attention" | "done" | "stopped" | "neutral";
 
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   },
   thumbIcon: { ...type.h3, color: colors.primary },
   text: { flex: 1, gap: 2 },
-  title: { ...type.body, fontWeight: "600", color: colors.ink },
+  title: { ...type.body, fontWeight: "600", fontFamily: fonts.semibold, color: colors.ink },
   meta: { ...type.label, color: colors.inkSoft },
   chip: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4 },
   chipText: { ...type.caption },

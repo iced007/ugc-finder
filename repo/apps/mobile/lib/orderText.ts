@@ -67,9 +67,9 @@ export const STATUS_TONES: Record<OrderStatus, Tone> = {
 
 export const TONE_COLORS: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: colors.sand, fg: colors.inkSoft },
-  progress: { bg: colors.primarySoft, fg: colors.primary },
-  done: { bg: "#E3F2E8", fg: "#1E6B3A" },
-  attention: { bg: "#FCF1DC", fg: "#7A5300" },
+  progress: { bg: colors.progressSoft, fg: colors.progress },
+  done: { bg: colors.doneSoft, fg: colors.done },
+  attention: { bg: colors.attentionSoft, fg: colors.attention },
   stopped: { bg: colors.sand, fg: colors.inkSoft },
   live: { bg: colors.liveSoft, fg: colors.live },
 };

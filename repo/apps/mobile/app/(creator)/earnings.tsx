@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { formatTaka } from "@/lib/money";
 import { PAYOUT_LABELS } from "@/lib/validation/payout";
 import { formatDate, SIMULATED_PAYMENT_NOTE, TONE_COLORS, type Tone } from "@/lib/orderText";
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, fonts, radius, spacing, type } from "@/lib/theme";
 
 type EarningRow = NonNullable<FunctionReturnType<typeof api.earnings.getMine>>["orders"][number];
 
@@ -56,7 +56,7 @@ export default function Earnings() {
 
   if (earnings === undefined || wallet === undefined || earnings === null || wallet === null) {
     return (
-      <SafeAreaView edges={["top", "left", "right"]} style={[styles.screen, styles.padded]}>
+      <SafeAreaView edges={["left", "right"]} style={[styles.screen, styles.padded]}>
         <Text accessibilityRole="header" style={styles.title}>
           Earnings
         </Text>
@@ -101,7 +101,7 @@ export default function Earnings() {
   }
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
+    <SafeAreaView edges={["left", "right"]} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={styles.title}>
           Earnings
@@ -270,11 +270,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   label: { ...type.label, color: colors.inkSoft },
-  total: { fontSize: 34, lineHeight: 40, fontWeight: "800", color: colors.ink },
+  // Money is Inter with tabular figures (brand.md); 700 is the heaviest Inter loaded.
+  total: { fontSize: 34, lineHeight: 40, fontWeight: "800", fontFamily: fonts.bold, color: colors.ink },
   meta: { ...type.label, color: colors.inkSoft },
   body: { ...type.body, color: colors.ink },
-  strong: { ...type.body, fontWeight: "600", color: colors.ink },
-  amount: { ...type.body, fontWeight: "600", color: colors.ink },
+  strong: { ...type.body, fontWeight: "600", fontFamily: fonts.semibold, color: colors.ink },
+  amount: { ...type.body, fontWeight: "600", fontFamily: fonts.semibold, color: colors.ink },
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: spacing.tap },
   lineText: { flex: 1 },
   lineEnd: { flexDirection: "row", alignItems: "center", gap: 8 },

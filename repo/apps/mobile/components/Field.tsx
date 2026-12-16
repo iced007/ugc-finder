@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
   },
   multiline: { minHeight: 112, paddingTop: 12, textAlignVertical: "top" },
   hint: { ...type.label, color: colors.inkSoft },
-  error: { ...type.label, color: "#B3261E" },
+  error: { ...type.label, color: colors.danger },
 });

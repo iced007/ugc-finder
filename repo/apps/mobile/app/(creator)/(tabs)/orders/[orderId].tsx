@@ -32,7 +32,7 @@ import {
   TONE_COLORS,
   type OrderStatus,
 } from "@/lib/orderText";
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, fonts, radius, spacing, type } from "@/lib/theme";
 
 // Which step shows when, copied from the website's CreatorOrderView.
 const SHIPPED_PRODUCTS: string[] = ["keep", "return_required"];
@@ -138,6 +138,8 @@ export default function OrderPage() {
     setBusy(kind);
     try {
       await (kind === "accept" ? accept({ orderId: id }) : decline({ orderId: id }));
+      // The Matched moment plays over the order once the creator says yes.
+      if (kind === "accept") router.push({ pathname: "/orders/matched/[orderId]", params: { orderId: id } });
     } catch (caught) {
       console.error(caught);
       setError(
@@ -189,6 +191,20 @@ export default function OrderPage() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+      {/* The order opens as a sheet (orders/_layout.tsx): swipe down or Close. */}
+      <View style={styles.sheetHead}>
+        <View style={styles.grabber} />
+        <Pressable
+          accessibilityLabel="Close"
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.close, pressed && styles.closePressed]}
+        >
+          <View style={styles.closeCircle}>
+            <Text style={styles.closeX}>✕</Text>
+          </View>
+        </Pressable>
+      </View>
       <Card>
         <Text style={styles.meta}>{order.businessName}</Text>
         <Text accessibilityRole="header" style={styles.title}>
@@ -290,7 +306,20 @@ export default function OrderPage() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.gutter, gap: 12, paddingBottom: 40 },
+  content: { padding: spacing.gutter, paddingTop: 8, gap: 12, paddingBottom: 40 },
+  sheetHead: { height: 44, alignItems: "center", justifyContent: "flex-start" },
+  grabber: { width: 36, height: 5, borderRadius: 3, backgroundColor: "#C9C4BD" },
+  close: { position: "absolute", right: -8, top: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  closePressed: { transform: [{ scale: 0.97 }] },
+  closeCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.segment,
+  },
+  closeX: { fontSize: 13, lineHeight: 16, fontWeight: "700", fontFamily: fonts.bold, color: colors.inkSoft },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.gutter },
   card: {
     backgroundColor: colors.card,
@@ -304,8 +333,8 @@ const styles = StyleSheet.create({
   title: { ...type.h2, color: colors.ink },
   meta: { ...type.label, color: colors.inkSoft },
   body: { ...type.body, color: colors.ink },
-  strong: { fontWeight: "700" },
-  strongBody: { ...type.body, fontWeight: "600", color: colors.ink },
+  strong: { fontWeight: "700", fontFamily: fonts.bold },
+  strongBody: { ...type.body, fontWeight: "600", fontFamily: fonts.semibold, color: colors.ink },
   chip: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   chipText: { ...type.label },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },

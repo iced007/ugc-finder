@@ -1,9 +1,13 @@
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
+import { PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, useFonts } from "@expo-google-fonts/plus-jakarta-sans";
 import { useConvexAuth, useQuery } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { api } from "@jora/backend/convex/_generated/api";
@@ -15,6 +19,9 @@ if (!key) {
   throw new Error("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY is not set. See apps/mobile/.env.example.");
 }
 const publishableKey: string = key;
+
+// Keep the splash screen up until the brand fonts are ready (they ship inside the app).
+void SplashScreen.preventAutoHideAsync();
 
 type GateState = "loading" | "signedOut" | "onboarding" | "creator" | "webOnly";
 
@@ -67,6 +74,24 @@ function Screens() {
 }
 
 export default function RootLayout() {
+  // The names match `fonts` in lib/theme.ts.
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  // If loading fails, go on with the system font rather than a blank screen.
+  const fontsReady = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (fontsReady) void SplashScreen.hideAsync();
+  }, [fontsReady]);
+
+  if (!fontsReady) return null;
+
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>

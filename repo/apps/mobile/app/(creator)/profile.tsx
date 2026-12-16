@@ -23,7 +23,7 @@ import {
 import { CATEGORIES, PLATFORMS, type Category, type Platform } from "@jora/backend/convex/lib/validation";
 import { Field } from "@/components/Field";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, fonts, radius, spacing, type } from "@/lib/theme";
 import {
   PAY_MODEL_CHOICES,
   PLATFORM_LABELS,
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   chipText: { ...type.label, color: colors.inkSoft, textTransform: "capitalize" },
-  chipTextOn: { color: colors.primary, fontWeight: "600" },
+  chipTextOn: { color: colors.primary, fontWeight: "600", fontFamily: fonts.semibold },
   card: {
     gap: 12,
     padding: spacing.card,
@@ -363,9 +363,9 @@ const styles = StyleSheet.create({
   },
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   remove: { minHeight: spacing.tap, justifyContent: "center", paddingHorizontal: 8 },
-  removeText: { ...type.label, color: "#B3261E", fontWeight: "600" },
+  removeText: { ...type.label, color: "#B3261E", fontWeight: "600", fontFamily: fonts.semibold },
   error: { ...type.label, color: "#B3261E" },
-  saved: { ...type.label, color: colors.primary, fontWeight: "600" },
+  saved: { ...type.label, color: colors.primary, fontWeight: "600", fontFamily: fonts.semibold },
   primary: {
     minHeight: spacing.cta,
     alignItems: "center",

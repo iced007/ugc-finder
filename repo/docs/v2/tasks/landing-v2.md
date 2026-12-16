@@ -195,3 +195,37 @@ Decisions behind this phase (read once; each spec repeats what it needs):
 
 **STATUS line:** `LV.6 Footer with links and the river scene — link columns, hidden links for unbuilt pages, lazy one-colour Buriganga SVG`
 **Out of scope:** About, Contact and legal pages; social accounts; the `waiting` branch.
+
+---
+
+## LV.7 How it works as a circle selector
+
+**Dropped (owner, 2026-12-16).** Built once and then removed: the pinned ring suits a video more than a page section. Do not build it. How it works stays as in LV.3.
+
+**Goal:** from 1024px, How it works pins and shows one step at a time inside a large ring that draws round as the reader scrolls (owner, 2026-12-15).
+
+**Reads:** docs/v2/brand.md Colour and "Where motion happens" (the second exception); every file under Files.
+
+**Build:**
+- HowStory.tsx, desktop frame only: keep the sticky frame, section height and scroll progress as they are. Replace the two-column layout with the heading top-left and, centred, a thin `line` ring (about 460px, smaller on short screens) holding a `canvas` inner circle (about 240px) with the active step's picture, scaled to fit inside it, not cropped.
+- On the ring: the active step's title at the top with a small navy dot; "0N / 04" on the right; the step's line under the inner circle; a "Scroll" cue at the bottom until step 2. A navy arc draws round the ring with scroll progress (scroll sets it directly, no timer). Four tick buttons on the ring at the step starts, at least 44px tap area, `aria-current` on the active one; a click uses the existing smooth scroll to that step.
+- Pictures cross-fade in the inner circle (0.3s opacity, nothing else). Under `prefers-reduced-motion` they swap with no fade and the arc jumps step by step.
+- Screen readers: the ring, arc and counter are `aria-hidden`; the active title is real text; the four steps stay in an ordered list. The closing line stays under the ring.
+- HowPictures.tsx: only what is needed to draw a picture at the inner circle's size (for example a `size` prop).
+- brand.md: rewrite the second exception to describe the ring. This replaces the per-step circles on desktop from LV.3 and L.3; phones and short screens keep the still cards with their own circles.
+- The section stays kantha; the reference's dark look is not copied.
+
+**Files:** components/landing/HowStory.tsx, components/landing/HowPictures.tsx, docs/v2/brand.md, docs/v2/STATUS.md
+**Data:** none · **Config:** none · **Allowed new dependencies:** none · **Manual steps:** none
+**Stop and ask if:** a picture can't be read at the inner circle's size; the change needs HowItWorks.tsx or the cards.
+
+**Acceptance:**
+- At 1440×900 the section pins; scrolling moves the arc round, the counter goes 01 to 04 and the picture changes inside the circle; the page unpins after step 4.
+- Scrolling back reverses it. The scroll speed is never changed and nothing snaps.
+- Clicking a tick scrolls to that step. Tab reaches the ticks with a visible focus ring.
+- With reduced motion on, nothing fades; the arc jumps per step.
+- At 360px and on a 1280×600 screen the still cards show as before, with no horizontal scroll.
+- `npm run typecheck` and `npm run lint` pass.
+
+**STATUS line:** `LV.7 How it works as a circle selector — pinned ring with a scroll-drawn arc, step counter, picture in the centre circle, tick buttons`
+**Out of scope:** the phone cards, new pictures, a dark section, buttons inside the ring, scroll snapping.

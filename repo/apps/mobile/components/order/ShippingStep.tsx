@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ActionSheetIOS, ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatDateTime, type OrderStatus } from "@/lib/orderText";
-import { colors, radius, spacing, type } from "@/lib/theme";
+import { colors, fonts, radius, spacing, type } from "@/lib/theme";
 
 type Props = { orderId: Id<"orders">; status: OrderStatus };
 
@@ -158,7 +158,7 @@ export const stepStyles = StyleSheet.create({
   title: { ...type.h3, color: colors.ink },
   meta: { ...type.label, color: colors.inkSoft },
   body: { ...type.body, color: colors.ink },
-  strong: { ...type.body, fontWeight: "600", color: colors.ink },
+  strong: { ...type.body, fontWeight: "600", fontFamily: fonts.semibold, color: colors.ink },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   rowLabel: { ...type.label, color: colors.inkSoft },
   rowValue: { ...type.label, color: colors.ink, flexShrink: 1, textAlign: "right" },

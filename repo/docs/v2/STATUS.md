@@ -4,7 +4,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: NP.1 to NP.5 brief price and price offers (not verified: signed-in checks of the brief form, hire form, both order pages and 360px layout; needs `npx convex dev` to push the schema), W.4 payout recorded once (all verified by tests), SH.1 security headers (not verified: signed-in pages, uploads and playback with no report-only CSP warnings; live curl checks after deploy; owner's cPanel HTTPS redirect), 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
+**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon; also set the canvas launch screen); 11.12a to 11.12i not verified (test account has no orders and is not approved): Orders badge, Needs you card, order rows and Live pulse with Reduce Motion, order sheet, chat thread send, Briefs list; 11.12c not verified: Welcome intro (needs a signed-out run), Matched after a real accept (names, amount, Message); 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: NP.1 to NP.5 brief price and price offers (not verified: signed-in checks of the brief form, hire form, both order pages and 360px layout; needs `npx convex dev` to push the schema), W.4 payout recorded once (all verified by tests), SH.1 security headers (not verified: signed-in pages, uploads and playback with no report-only CSP warnings; live curl checks after deploy; owner's cPanel HTTPS redirect), 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
 Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
 Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
@@ -387,6 +387,7 @@ Specs: `docs/v2/tasks/landing-v2.md`; the decisions are at the top of that file.
 - [x] LV.4 Your money waits for the post — example tracker with scroll-filled dots, no amounts, replaces creator cards
 - [x] LV.5 Dark ending — night sign-up section with marigold and outline buttons, night footer
 - [x] LV.6 Footer with links and the river scene — link columns, hidden links for unbuilt pages, lazy one-colour Buriganga SVG
+- [ ] LV.7 How it works as a circle selector — dropped by the owner 2026-12-16; the LV.3 How it works stays
 
 ## SEO: search visibility
 
@@ -420,6 +421,15 @@ Specs: `docs/v2/tasks/phase-11/task-11.N.md`; the phase decisions are at the top
 - [x] 11.9 Earnings in the app — totals, per-order lines, wallet history, payout details and withdraw from the minimum
 - [ ] 11.10 App identity and TestFlight build
 - [x] 11.11 Sign in with Apple — native Apple button with Clerk on both auth screens
+- [x] 11.12a Native tab bar and tokens — Liquid Glass NativeTabs with SF Symbols, Profile and Payout pushed over the tabs, canvas colour tokens
+- [x] 11.12b Rows, Home and timeline — canvas order rows with Live pulse, Home greeting and pill, thread-red timeline
+- [x] 11.12c Welcome and Matched — night Welcome intro once per install, Matched moment after accepting
+- [x] 11.12d Brand fonts — Plus Jakarta Sans titles and Inter text, loaded at start behind the splash screen
+- [x] 11.12e Board shell — five tabs, collapsing large title, glass ⋯ menu
+- [x] 11.12f Home board — Needs you card, Held for you, grouped orders
+- [x] 11.12g Orders board — Active/Done switch, grouped rows, order as a sheet
+- [x] 11.12h Profile tab — avatar, handle and settings rows
+- [x] 11.12i Briefs and Chat tabs — open briefs from campaigns, order notes as chats
 
 ## Brief price and offers
 
