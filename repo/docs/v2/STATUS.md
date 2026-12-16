@@ -4,9 +4,9 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon; also set the canvas launch screen); 11.12a to 11.12i not verified (test account has no orders and is not approved): Orders badge, Needs you card, order rows and Live pulse with Reduce Motion, order sheet, chat thread send, Briefs list; 11.12c not verified: Welcome intro (needs a signed-out run), Matched after a real accept (names, amount, Message); 11.10 App identity and TestFlight (paused: owner to confirm bundle ID and icon); 11.6 to 11.9 and 11.11 not verified: all Simulator and sign-in Acceptance items (11.11 also needs 11.10's bundle ID, the Apple capability and Apple in Clerk); 11.5a to 11.5c not verified: Simulator checks; 11.3 and 11.4 not verified: Simulator runs and all sign-in checks; 11.2b waits for main merged into `waiting`; 7.2c Mobile and states: creator pages also open; PB.0 waits for owner approval of `payments-bkash.md`. Last done: NP.1 to NP.5 brief price and price offers (not verified: signed-in checks of the brief form, hire form, both order pages and 360px layout; needs `npx convex dev` to push the schema), W.4 payout recorded once (all verified by tests), SH.1 security headers (not verified: signed-in pages, uploads and playback with no report-only CSP warnings; live curl checks after deploy; owner's cPanel HTTPS redirect), 11.11 Apple sign-in, 11.9 earnings, 11.8 order work, 11.7 orders, 11.6 samples, 11.5c photo, 11.5b profile form, 11.5a Creator home, 11.4 Sign-in and creator gate, 11.3 Expo scaffold, 11.2 Deploy files (not verified: `convex deploy --dry-run`, it targets prod and needs a prompt), 11.1 Monorepo (all verified), 11.0 iOS docs (all verified), LV.6 footer (not verified: typecheck, lint, 360px and 1280px browser check), S.1 and S.2 SEO (`docs/v2/tasks/seo.md`), F.5, B.14, M.6 to M.9. Not verified: Rich Results Test (S.2, after deploy).\
-Not verified (needs sign-in): home and orders skeletons on Slow 4G (M.6); brand profile field shake (M.7); earnings pop-in (M.8); profile save label roll (M.9).\
-Also open: V.4 to V.15 signed-in checks. Older checks: git history up to 34c9fe8.
+**Current focus:** Next: QA.2 A failed sample upload does not leave a stuck row (`docs/v2/tasks/qa-01.md`).\
+Last done: QA.1. Not verified (needs sign-in): the four dev order pages (split, paid steps, no "You receive", "Send your video") and 360px.\
+Older unverified checks: git history of this file.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
 Specs for finished phases stay in the old folder as history: `docs/tasks/phase-0.md`, `docs/tasks/phase-1.md`, `docs/tasks/phase-bugs-01.md`.
@@ -440,3 +440,17 @@ Spec: `docs/v2/tasks/brief-price.md`.
 - [x] NP.3 Offer mutations — create as offer, accept, counter with cap, decline, withdraw, offer and pay timers, start on payment
 - [x] NP.4 Brand offer UI — price in the hire form, shared OfferPanel, pay-by time
 - [x] NP.5 Creator offer UI — answer offers on the order page, offer rows in the list, app hint
+
+## QA 01: fixes from the agent test run
+
+Specs: `docs/v2/tasks/qa-01.md`. Any order, except QA.7a before QA.7b; QA.3, QA.4 and QA.7b change the schema.
+
+- [x] QA.1 Order money after a dispute — dispute-settled step, refund split spelled out, creator net shown to brand
+- [ ] QA.2 A failed sample upload does not leave a stuck row
+- [ ] QA.3 Post reports with a reason; clearer report and dispute copy
+- [ ] QA.4 Campaign applications: honest status and a clear end
+- [ ] QA.5 Brief, hire and shipping forms
+- [ ] QA.6a Creator profile: public link and payout number
+- [ ] QA.6b Onboarding, profile badge and brand name
+- [ ] QA.7a Upload the original while the preview records
+- [ ] QA.7b Clean up deliveries that never finished

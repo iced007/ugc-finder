@@ -8,7 +8,11 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { api } from "@/convex/_generated/api";
 import { UPFRONT_PERCENT } from "@/convex/lib/config";
 import { formatDate } from "@/lib/formatDate";
-import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
+import {
+  isPartRefund,
+  refundSplitText,
+  SIMULATED_PAYMENT_NOTE,
+} from "@/lib/orderStatus";
 
 type Timeline = NonNullable<
   FunctionReturnType<typeof api.orders.getTimeline>
@@ -55,7 +59,12 @@ function stepsFor(order: Timeline): Step[] {
     post !== null ||
     at("draft_approved") !== undefined ||
     status === "draft_approved";
-  const firstPaid = money.released > 0;
+  // Only the report-window release: a dispute settlement releases money too.
+  const firstPaid =
+    money.released > 0 &&
+    (at("live_period") !== undefined ||
+      status === "live_period" ||
+      status === "completed");
   const restPaid = status === "completed";
   // A waiting report or a dispute stops both payments until an admin decides.
   const paused = status === "disputed" || post?.reportWaiting === true;
@@ -69,7 +78,7 @@ function stepsFor(order: Timeline): Step[] {
   const upcoming = (time: number | undefined) =>
     paused ? "Paused" : dated(time);
 
-  return [
+  const steps: Step[] = [
     {
       label: "Hired",
       tone: hired ? "order" : "todo",
@@ -96,6 +105,32 @@ function stepsFor(order: Timeline): Step[] {
           : `${formatDate(post.postedAt)} · ${PLATFORMS[post.platform]}`,
       live: status === "live_period",
     },
+  ];
+
+  // An admin's dispute decision closed the order: one step for where it went.
+  if (status === "refunded") {
+    const brand = viewer === "brand";
+    return [
+      ...steps,
+      {
+        label: "Dispute settled",
+        tone: "order",
+        note: (
+          <>
+            {dated(at("refunded"))}
+            {at("refunded") !== undefined && " · "}
+            <Money amount={money.refunded} /> back to{" "}
+            {brand ? "you" : "the brand"} · <Money amount={money.released} />{" "}
+            paid to {brand ? "the creator" : "you"} ·{" "}
+            <Money amount={money.fees} /> JORA fee
+          </>
+        ),
+      },
+    ];
+  }
+
+  return [
+    ...steps,
     {
       label: "First part paid",
       tone: firstPaid ? "paid" : "todo",
@@ -126,6 +161,9 @@ function outlook(order: Timeline) {
   const { status, post, money, viewer } = order;
   const brand = viewer === "brand";
 
+  if (isPartRefund(status, money)) {
+    return refundSplitText(money, viewer);
+  }
   if (ENDED.includes(status)) {
     return money.refunded > 0 ? (
       <>

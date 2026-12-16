@@ -9,8 +9,10 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { LoadingState } from "@/components/ui/States";
 import {
   actorLabel,
+  isPartRefund,
+  refundSplitText,
   SIMULATED_PAYMENT_NOTE,
-  STATUS_LABELS,
+  statusLabel,
   STATUS_TONES,
 } from "@/lib/orderStatus";
 
@@ -47,14 +49,14 @@ export function OrderTimeline({ orderId, status }: Props) {
       detail: dateTimeFormat.format(timeline._creationTime),
     },
     ...events.map((event) => ({
-      label: STATUS_LABELS[event.to],
+      label: statusLabel(event.to, money),
       detail: `${dateTimeFormat.format(event.createdAt)} · ${actorLabel(event.actor)}`,
     })),
   ];
 
   // Orders from before status history have only their current status.
   if (events.length === 0) {
-    lines.push({ label: STATUS_LABELS[status] });
+    lines.push({ label: statusLabel(status, money) });
   }
 
   // The last line is where the order stands now.
@@ -99,6 +101,11 @@ export function OrderTimeline({ orderId, status }: Props) {
               </div>
             ))}
           </dl>
+          {isPartRefund(status, money) && (
+            <p className="text-ink break-words">
+              {refundSplitText(money, timeline.viewer)}
+            </p>
+          )}
           <p className="text-ink-soft text-xs">{SIMULATED_PAYMENT_NOTE}</p>
         </div>
       )}

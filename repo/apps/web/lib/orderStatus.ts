@@ -31,6 +31,47 @@ export const STATUS_LABELS: Record<Doc<"orders">["status"], string> = {
   removed_early: "Post removed early",
 };
 
+type MoneyTotals = {
+  held: number;
+  released: number;
+  refunded: number;
+  fees: number;
+};
+
+/** A dispute decision that refunded only part of the hold. */
+export function isPartRefund(
+  status: Doc<"orders">["status"],
+  money: MoneyTotals | undefined,
+) {
+  return (
+    status === "refunded" &&
+    money !== undefined &&
+    money.refunded > 0 &&
+    money.released + money.fees > 0
+  );
+}
+
+/** The status label, telling a partial refund apart from a full one. */
+export function statusLabel(
+  status: Doc<"orders">["status"],
+  money: MoneyTotals | undefined,
+) {
+  return isPartRefund(status, money)
+    ? "Settled, part refunded"
+    : STATUS_LABELS[status];
+}
+
+/** Where the hold went after a partial refund. */
+export function refundSplitText(
+  money: MoneyTotals,
+  viewer: "brand" | "creator",
+) {
+  const taka = (amount: number) => `৳${amount.toLocaleString("en-US")}`;
+  const brand = viewer === "brand";
+
+  return `${taka(money.held)} − ${taka(money.refunded)} back to ${brand ? "you" : "the brand"} = ${taka(money.held - money.refunded)}. JORA fee ${taka(money.fees)}. ${brand ? "Creator gets" : "You get"} ${taka(money.released)}.`;
+}
+
 /** Status chip tones from docs/v2/tasks/brand-jora.md, "Status tones". */
 export type Tone = "neutral" | "progress" | "done" | "attention" | "stopped" | "live";
 

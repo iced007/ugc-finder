@@ -22,7 +22,7 @@ import { EXTENSION_CHOICES_HOURS } from "@/convex/lib/config";
 import { dueText } from "@/lib/dueText";
 import {
   SIMULATED_PAYMENT_NOTE,
-  STATUS_LABELS,
+  statusLabel,
   STATUS_TONES,
 } from "@/lib/orderStatus";
 import { userMessage } from "@/lib/userError";
@@ -79,6 +79,15 @@ type PaymentReturn = "success" | "failed" | "cancelled";
 function isPaymentReturn(value: string | null): value is PaymentReturn {
   return value === "success" || value === "failed" || value === "cancelled";
 }
+
+// Closed without the full payment, so no "Creator gets" line.
+const UNPAID_ENDS: string[] = [
+  "declined",
+  "expired",
+  "cancelled",
+  "refunded",
+  "removed_early",
+];
 
 // Orders the brand can rate (7.5b).
 const FINISHED: string[] = ["completed", "paid_out"];
@@ -321,6 +330,8 @@ function CreatorAvatar({
 
 export function BrandOrderView({ orderId }: { orderId: string }) {
   const order = useQuery(api.orders.getMine, { orderId });
+  // For the money totals, which tell a partial refund from a full one.
+  const timeline = useQuery(api.orders.getTimeline, { orderId });
   const latestPayment = useQuery(api.payments.latestForOrder, { orderId });
   const startCheckout = useAction(api.payments.startCheckout);
   const cancel = useMutation(api.orders.cancel);
@@ -419,7 +430,7 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
       <h2 className="text-ink font-semibold">{order.title}</h2>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <StatusChip tone={STATUS_TONES[order.status]}>
-          {STATUS_LABELS[order.status]}
+          {statusLabel(order.status, timeline?.money)}
         </StatusChip>
         <span className="flex min-w-0 items-center gap-2">
           {order.creatorProfileId !== null && (
@@ -434,6 +445,12 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
           <Money amount={order.price} />
         </span>
       </div>
+      {!UNPAID_ENDS.includes(order.status) && (
+        <p className="text-ink-soft mt-1 text-sm">
+          Creator gets <Money amount={order.price - order.platformFee} /> after
+          JORA&apos;s fee
+        </p>
+      )}
     </section>
   );
 
@@ -567,7 +584,7 @@ export function BrandOrderView({ orderId }: { orderId: string }) {
             {order.status === "paid_in_escrow" &&
             order.acceptDeadline !== undefined
               ? `${taka(order.price)} on hold for this order. ${order.displayName} has until ${dateTimeFormat.format(order.acceptDeadline)} to accept.`
-              : STATUS_LABELS[order.status]}
+              : statusLabel(order.status, timeline?.money)}
           </p>
         </section>
       )}

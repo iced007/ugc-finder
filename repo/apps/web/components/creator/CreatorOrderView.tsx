@@ -24,7 +24,7 @@ import { CAMPAIGN_CREATOR_TERMS } from "@/lib/campaignText";
 import { dueText } from "@/lib/dueText";
 import {
   SIMULATED_PAYMENT_NOTE,
-  STATUS_LABELS,
+  statusLabel,
   STATUS_TONES,
 } from "@/lib/orderStatus";
 import { userMessage } from "@/lib/userError";
@@ -67,6 +67,15 @@ const FROM_POSTING: string[] = [
   "removed_early",
 ];
 
+// Closed without the full payment, so no "You receive" line.
+const UNPAID_ENDS: string[] = [
+  "declined",
+  "expired",
+  "cancelled",
+  "refunded",
+  "removed_early",
+];
+
 const PAY_MODEL_LABELS = {
   fixed_bonus: "Fixed price",
   pay_per_view: "Pay per view",
@@ -94,8 +103,10 @@ function StepClock({
   status,
   dueAt,
   overdue,
+  orderType,
 }: {
   orderId: Id<"orders">;
+  orderType: string;
   status: string;
   dueAt: number;
   overdue: boolean;
@@ -126,7 +137,10 @@ function StepClock({
   return (
     <section className={`${cardClass} space-y-3`}>
       <p className="text-ink text-sm font-semibold">
-        {STEP_DUE_LABELS[status]} {dateTimeFormat.format(dueAt)}
+        {status === "in_progress" && orderType === "deliver_to_brand"
+          ? "Send your video by"
+          : STEP_DUE_LABELS[status]}{" "}
+        {dateTimeFormat.format(dueAt)}
         <span className="text-ink-soft font-normal"> ({dueText(dueAt)})</span>
       </p>
       {overdue && (
@@ -259,6 +273,8 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
   const order = useQuery(api.orders.getMine, { orderId });
   // Campaign orders only (10.5); null for a direct-hire order.
   const offer = useQuery(api.campaignOrders.getOffer, { orderId });
+  // For the money totals, which tell a partial refund from a full one.
+  const timeline = useQuery(api.orders.getTimeline, { orderId });
   const accept = useMutation(api.orders.accept);
   const decline = useMutation(api.orders.decline);
 
@@ -306,7 +322,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
     }
   }
 
-  let statusLine = STATUS_LABELS[order.status];
+  let statusLine = statusLabel(order.status, timeline?.money);
 
   if (order.status === "in_progress" && order.deliveryDeadline !== undefined) {
     statusLine = `Due ${dateTimeFormat.format(order.deliveryDeadline)}`;
@@ -391,12 +407,14 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
       <h2 className="text-ink mt-2 text-lg font-semibold">{order.title}</h2>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <StatusChip tone={STATUS_TONES[order.status]}>{statusLine}</StatusChip>
-        <span className="text-ink">
-          You receive{" "}
-          <span className="font-semibold">
-            <Money amount={order.price - order.platformFee} />
+        {!UNPAID_ENDS.includes(order.status) && (
+          <span className="text-ink">
+            You receive{" "}
+            <span className="font-semibold">
+              <Money amount={order.price - order.platformFee} />
+            </span>
           </span>
-        </span>
+        )}
       </div>
     </section>
   );
@@ -408,10 +426,14 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-ink-soft">Order type</dt>
           <dd>{ORDER_TYPE_LABELS[order.orderType]}</dd>
-          <dt className="text-ink-soft">You receive</dt>
-          <dd>
-            <Money amount={order.price - order.platformFee} />
-          </dd>
+          {!UNPAID_ENDS.includes(order.status) && (
+            <>
+              <dt className="text-ink-soft">You receive</dt>
+              <dd>
+                <Money amount={order.price - order.platformFee} />
+              </dd>
+            </>
+          )}
         </dl>
         <p className="text-ink-soft mt-2 text-xs">{SIMULATED_PAYMENT_NOTE}</p>
         <div className="border-line mt-3 space-y-3 border-t pt-3 text-sm">
@@ -537,6 +559,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
           <StepClock
             dueAt={order.deliveryDeadline}
             orderId={id}
+            orderType={order.orderType}
             overdue={false}
             status={order.status}
           />
@@ -547,6 +570,7 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
           <StepClock
             dueAt={order.stepDueAt}
             orderId={id}
+            orderType={order.orderType}
             overdue={order.stepOverdue}
             status={order.status}
           />
