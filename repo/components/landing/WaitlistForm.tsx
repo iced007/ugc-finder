@@ -112,6 +112,11 @@ export function WaitlistForm({ initialRole }: { initialRole?: Role }) {
       <Button loading={pending} size="lg" type="submit" variant="marigold" className="focus-visible:outline-primary!">
         Join the waitlist
       </Button>
+      <p className="-mt-2 text-xs leading-relaxed text-ink-soft">
+        By joining, you agree that JORA may email you about your waitlist spot, early access and
+        product updates. We won&apos;t share your email with anyone else, and you can unsubscribe at
+        any time.
+      </p>
     </form>
   );
 }
