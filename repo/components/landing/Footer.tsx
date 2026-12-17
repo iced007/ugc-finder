@@ -20,7 +20,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Company",
     links: [
       { label: "About", href: null },
-      { label: "Contact", href: null },
+      { label: "Contact", href: "mailto:hello@jora.bd" },
       // Sign-in is closed on the waiting site.
       { label: "Sign in", href: null },
     ],

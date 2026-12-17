@@ -114,8 +114,12 @@ export function WaitlistForm({ initialRole }: { initialRole?: Role }) {
       </Button>
       <p className="-mt-2 text-xs leading-relaxed text-ink-soft">
         By joining, you agree that JORA may email you about your waitlist spot, early access and
-        product updates. We won&apos;t share your email with anyone else, and you can unsubscribe at
-        any time.
+        product updates. We won&apos;t share your email with anyone else. To stop hearing from us,
+        email{" "}
+        <a className="font-medium underline underline-offset-2 hover:text-ink" href="mailto:hello@jora.bd">
+          hello@jora.bd
+        </a>
+        .
       </p>
     </form>
   );
