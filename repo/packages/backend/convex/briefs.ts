@@ -89,11 +89,11 @@ export const create = mutation({
     }
 
     const title = requiredText(args.title, "Title", BRIEF_TITLE_MAX_CHARS);
-    const product = requiredText(
-      args.product,
-      "Product",
-      BRIEF_TITLE_MAX_CHARS,
-    );
+    // Nothing is shipped for "none", so there is no product to name.
+    const product =
+      args.productType === "none" && args.product.trim() === ""
+        ? ""
+        : requiredText(args.product, "Product", BRIEF_TITLE_MAX_CHARS);
     const tone = requiredText(args.tone, "Tone", BRIEF_TITLE_MAX_CHARS);
     const goals = requiredText(args.goals, "Goals", BRIEF_TEXT_MAX_CHARS);
     const requirements = requiredText(

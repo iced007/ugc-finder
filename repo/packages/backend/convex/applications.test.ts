@@ -284,4 +284,38 @@ describe("applications", () => {
       unapproved.as.mutation(api.applications.apply, applyArgs(campaignId)),
     ).rejects.toThrow("must be approved");
   });
+
+  test("listMine returns the offer's order and its status", async () => {
+    const { t, addCampaign, addCreator } = await setup();
+    const campaignId = await addCampaign();
+    const creator = await addCreator(true);
+    const applicationId = await creator.as.mutation(
+      api.applications.apply,
+      applyArgs(campaignId),
+    );
+
+    const orderId = await t.run(async (ctx) => {
+      const campaign = await ctx.db.get("campaigns", campaignId);
+      const brandId = campaign!.brandId;
+      const orderId = await ctx.db.insert("orders", {
+        briefId: campaign!.briefId,
+        brandId,
+        creatorId: creator.userId,
+        orderType: "post_on_page",
+        price: 999,
+        platformFee: 200,
+        status: "awaiting_payment",
+        revisionsUsed: 0,
+      });
+      await ctx.db.patch("applications", applicationId, {
+        status: "accepted",
+        orderId,
+      });
+      return orderId;
+    });
+
+    expect(await creator.as.query(api.applications.listMine)).toMatchObject([
+      { status: "accepted", orderId, orderStatus: "awaiting_payment" },
+    ]);
+  });
 });

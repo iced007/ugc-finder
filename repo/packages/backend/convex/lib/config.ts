@@ -26,6 +26,11 @@ export const SAMPLE_PENDING_MAX_AGE_SECONDS = 3600;
 export const SAMPLE_CLEANUP_INTERVAL_MINUTES = 60;
 export const SAMPLE_CLEANUP_BATCH_SIZE = 50;
 
+// Same rule for deliveries: more than UPLOAD_URL_TTL_SECONDS.
+export const DELIVERY_PENDING_MAX_AGE_SECONDS = 3600;
+export const DELIVERY_CLEANUP_INTERVAL_MINUTES = 60;
+export const DELIVERY_CLEANUP_BATCH_SIZE = 50;
+
 export const DIRECTORY_PAGE_SIZE = 12;
 export const DIRECTORY_SCAN_LIMIT = 500;
 // Most approved creator pages listed in sitemap.xml (S.2).

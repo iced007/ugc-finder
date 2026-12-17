@@ -270,16 +270,23 @@ function ReportCard({ report }: { report: Report }) {
           {report.postUrl}
         </a>
       </div>
+      {report.reason && (
+        <p className="text-sm whitespace-pre-line">
+          <span className="font-semibold">What is wrong:</span> {report.reason}
+        </p>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {(
           [
-            ["Posted", when(report.postedAt)],
             [
-              "Live until",
+              "Posted",
               report.liveUntil === undefined
-                ? "Not live yet (first part not paid)"
-                : when(report.liveUntil),
+                ? `${when(report.postedAt)}, first payment on hold`
+                : when(report.postedAt),
             ],
+            ...(report.liveUntil === undefined
+              ? []
+              : [["Live until", when(report.liveUntil)]]),
             ["Reported", when(report.removedAt)],
             ["On hold", <Money amount={report.held} key="held" />],
           ] as [string, ReactNode][]

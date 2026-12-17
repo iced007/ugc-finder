@@ -4,7 +4,7 @@ import { useAction } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useState, type ChangeEvent } from "react";
 
-import { buttonClass } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { api } from "@/convex/_generated/api";
 import {
@@ -57,7 +57,7 @@ function putFile(
     const fail = () =>
       reject(
         new UploadError(
-          "The upload failed. Check your connection, delete the unfinished sample below and try again.",
+          "The upload failed. Check your connection and try again.",
         ),
       );
 
@@ -93,10 +93,13 @@ function messageFor(error: unknown): string {
 export function SampleUploader({ atLimit }: { atLimit: boolean }) {
   const createUploadUrl = useAction(api.sampleActions.createUploadUrl);
   const confirmUpload = useAction(api.sampleActions.confirmUpload);
+  const deleteSample = useAction(api.sampleActions.deleteSample);
   // Null when idle.
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  // Kept after a failed upload, so it can be sent again.
+  const [chosenFile, setChosenFile] = useState<File | null>(null);
   const busy = percent !== null;
 
   async function upload(file: File) {
@@ -119,35 +122,48 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
       );
     }
 
+    setChosenFile(file);
     const { sampleId, uploadUrl } = await createUploadUrl({
       contentType: file.type,
       sizeBytes: file.size,
       durationSeconds,
       title,
     });
-    await putFile(uploadUrl, file, setPercent);
-    await confirmUpload({ sampleId });
+    try {
+      await putFile(uploadUrl, file, setPercent);
+      await confirmUpload({ sampleId });
+    } catch (error) {
+      // Not awaited: offline, it is sent on reconnect and would hold the error.
+      deleteSample({ sampleId }).catch(console.error);
+      throw error;
+    }
   }
 
-  async function handleChange(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
-
+  async function start(file: File) {
     setError(null);
     setPercent(0);
 
     try {
       await upload(file);
       setTitle("");
+      setChosenFile(null);
     } catch (error) {
       console.error(error);
       setError(messageFor(error));
     } finally {
       setPercent(null);
-      // So that choosing the same file again starts a new upload.
-      input.value = "";
     }
+  }
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setChosenFile(null);
+    void start(file);
+    // So that choosing the same file again starts a new upload.
+    input.value = "";
   }
 
   // Stays visible at the limit while the last upload runs or has an error.
@@ -207,6 +223,16 @@ export function SampleUploader({ atLimit }: { atLimit: boolean }) {
         <p role="alert" className="text-danger mt-3 text-sm">
           {error}
         </p>
+      )}
+      {error && chosenFile && (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button disabled={atLimit} onClick={() => void start(chosenFile)}>
+            Try again
+          </Button>
+          <p className="text-ink-soft min-w-0 text-sm [overflow-wrap:anywhere]">
+            {chosenFile.name}
+          </p>
+        </div>
       )}
     </section>
   );

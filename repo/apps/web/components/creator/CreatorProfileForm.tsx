@@ -5,6 +5,7 @@ import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 
+import { PayoutNumberForm } from "@/components/creator/PayoutNumberForm";
 import { Button } from "@/components/ui/Button";
 import { inputClass } from "@/components/ui/Field";
 import { SuccessMessage } from "@/components/ui/SuccessMessage";
@@ -96,7 +97,25 @@ export function CreatorProfileForm() {
       {profile !== null && (
         <PhotoPicker name={profile.displayName} profileId={profile._id} />
       )}
+      {profile !== null && (
+        <section className="border-line bg-card rounded-(--radius-card) border p-5 sm:p-6">
+          <h2 className="text-ink text-xl font-bold">Your public page</h2>
+          {profile.approvedByAdmin ? (
+            <Link
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+              href={`/creators/${profile._id}`}
+            >
+              Open your public page
+            </Link>
+          ) : (
+            <p className="text-ink-soft mt-2 text-sm">
+              Not public yet: waiting for approval
+            </p>
+          )}
+        </section>
+      )}
       <ProfileFormFields profile={profile} username={me.username} />
+      {profile !== null && <PayoutNumberForm />}
     </div>
   );
 }

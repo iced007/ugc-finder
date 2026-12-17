@@ -4,8 +4,8 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: QA.2 A failed sample upload does not leave a stuck row (`docs/v2/tasks/qa-01.md`).\
-Last done: QA.1. Not verified (needs sign-in): the four dev order pages (split, paid steps, no "You receive", "Send your video") and 360px.\
+**Current focus:** Next: PB.0 Docs for the bKash sandbox.\
+Last done: QA.2 to QA.7b. Not verified (needs sign-in): sample upload checks (QA.2), post report and dispute screens (QA.3), campaign labels and form (QA.4), brief, hire and ship forms (QA.5), payout number and profile link (QA.6a), username and badge (QA.6b), Slow 4G upload times (QA.7a).\
 Older unverified checks: git history of this file.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -446,11 +446,11 @@ Spec: `docs/v2/tasks/brief-price.md`.
 Specs: `docs/v2/tasks/qa-01.md`. Any order, except QA.7a before QA.7b; QA.3, QA.4 and QA.7b change the schema.
 
 - [x] QA.1 Order money after a dispute — dispute-settled step, refund split spelled out, creator net shown to brand
-- [ ] QA.2 A failed sample upload does not leave a stuck row
-- [ ] QA.3 Post reports with a reason; clearer report and dispute copy
-- [ ] QA.4 Campaign applications: honest status and a clear end
-- [ ] QA.5 Brief, hire and shipping forms
-- [ ] QA.6a Creator profile: public link and payout number
-- [ ] QA.6b Onboarding, profile badge and brand name
-- [ ] QA.7a Upload the original while the preview records
-- [ ] QA.7b Clean up deliveries that never finished
+- [x] QA.2 Failed sample uploads — pending row deleted on failure, no review chip on unfinished rows
+- [x] QA.3 Post report reason — removalReason saved and shown to admin, report and dispute copy fixed
+- [x] QA.4 Campaign application states — order-aware labels, not-picked notice, platform required
+- [x] QA.5 Brief, hire and ship forms — product only when shipped, required labels, order-page names for hire options, phone prefill
+- [x] QA.6a Creator profile — public page link, payout number on profile and earnings
+- [x] QA.6b Onboarding and badge — one-click username, badge names what is missing, no business-name prefill
+- [x] QA.7a Upload during preview — original uploads while the preview records, pending delivery cancelled on failure (Slow 4G times not measured: needs sign-in)
+- [x] QA.7b Delivery cleanup — cron removes pending deliveries older than an hour and their files

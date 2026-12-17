@@ -396,7 +396,9 @@ export default defineSchema({
     createdAt: v.number(),
     previewContentType: v.optional(v.string()),
     previewSizeBytes: v.optional(v.number()),
-  }).index("by_order", ["orderId"]),
+  })
+    .index("by_order", ["orderId"])
+    .index("by_status_and_createdAt", ["status", "createdAt"]),
   disputes: defineTable({
     orderId: v.id("orders"),
     openedBy: v.id("users"),
@@ -439,6 +441,8 @@ export default defineSchema({
     insightsKeys: v.optional(v.array(v.string())),
     insightsAt: v.optional(v.number()),
     removalKeys: v.optional(v.array(v.string())),
+    // What the brand said is wrong. Older reports have none.
+    removalReason: v.optional(v.string()),
     // When the brand reported it removed.
     removedAt: v.optional(v.number()),
     // An admin decides on a removal report.
@@ -485,7 +489,9 @@ export default defineSchema({
       v.literal("extension_requested"),
       v.literal("extension_answered"),
       v.literal("payout"),
+      v.literal("application_rejected"),
     ),
+    campaignId: v.optional(v.id("campaigns")),
     orderId: v.optional(v.id("orders")),
     status: v.optional(orderStatus),
     actor: v.optional(orderActor),

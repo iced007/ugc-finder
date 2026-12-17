@@ -645,6 +645,7 @@ export const listCreators = query({
           categories: profile.categories,
           pricePerVideo: profile.pricePerVideo,
           socialAccounts: profile.socialAccounts,
+          hasUnfinished: ready.length < samples.length,
           samples: ready.map((sample) => ({
             _id: sample._id,
             reviewStatus: sample.reviewStatus ?? "approved",

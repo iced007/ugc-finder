@@ -61,7 +61,14 @@ const valueMessage = `Declared value must be a whole number from 1 to ${DECLARED
 export const briefSchema = z
   .object({
     title: requiredText("Title", BRIEF_TITLE_MAX_CHARS),
-    product: requiredText("Product", BRIEF_TITLE_MAX_CHARS),
+    // Empty is fine when nothing is shipped; the check is below.
+    product: z
+      .string()
+      .trim()
+      .max(
+        BRIEF_TITLE_MAX_CHARS,
+        `Product must be 1 to ${BRIEF_TITLE_MAX_CHARS} characters.`,
+      ),
     tone: requiredText("Tone", BRIEF_TITLE_MAX_CHARS),
     goals: requiredText("Goals", BRIEF_TEXT_MAX_CHARS),
     requirements: requiredText("Requirements", BRIEF_TEXT_MAX_CHARS),
@@ -106,6 +113,14 @@ export const briefSchema = z
       .optional(),
   })
   .superRefine((brief, ctx) => {
+    if (brief.productType !== "none" && brief.product === "") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["product"],
+        message: `Product must be 1 to ${BRIEF_TITLE_MAX_CHARS} characters.`,
+      });
+    }
+
     const needed = needsDeclaredValue(brief.productType);
 
     if (needed !== (brief.declaredValue !== undefined)) {

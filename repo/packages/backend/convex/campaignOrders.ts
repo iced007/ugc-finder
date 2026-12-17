@@ -6,6 +6,7 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { missingName } from "./lib/accounts";
 import { checkTerms, holdFor } from "./lib/campaignTerms";
 import { ORDER_TEXT_MAX_CHARS } from "./lib/config";
+import { notify } from "./lib/notify";
 import { platformFeeFor } from "./lib/orderRules";
 import { requireRole } from "./lib/roles";
 import { isOpenStatus, transition } from "./orderMachine";
@@ -277,6 +278,10 @@ export const reject = mutation({
     await ctx.db.patch("applications", application._id, {
       status: "rejected",
       ...(note === "" ? {} : { rejectNote: note }),
+    });
+    await notify(ctx, application.creatorId, {
+      kind: "application_rejected",
+      campaignId: campaign._id,
     });
   },
 });

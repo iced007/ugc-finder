@@ -125,9 +125,7 @@ export function CampaignForm() {
   // Read once; the server checks the dates again on save.
   const [openedAt] = useState(() => Date.now());
   const [title, setTitle] = useState("");
-  const [platforms, setPlatforms] = useState<("instagram" | "facebook")[]>([
-    "instagram",
-  ]);
+  const [platforms, setPlatforms] = useState<("instagram" | "facebook")[]>([]);
   const [model, setModel] = useState<PayModelId>("fixed_bonus");
   const [numbers, setNumbers] = useState(EMPTY_NUMBERS);
   const [hasTarget, setHasTarget] = useState(false);
@@ -387,6 +385,9 @@ export function CampaignForm() {
         </label>
         <fieldset>
           <legend className={labelClass}>Platforms</legend>
+          <p className="text-ink-soft mt-1 text-sm">
+            Only creators with that account connected can apply.
+          </p>
           <div className="mt-2 flex flex-wrap gap-3">
             {PLATFORMS.map((item) => {
               const disabled = item.id === "facebook" && !FACEBOOK_ENABLED;
@@ -404,9 +405,13 @@ export function CampaignForm() {
                     type="checkbox"
                   />
                   <span>
-                    <span className="text-ink block font-semibold">{item.label}</span>
+                    <span className="text-ink block font-semibold">
+                      {item.label}
+                    </span>
                     {disabled && (
-                      <span className="text-ink-soft block text-sm">Coming soon</span>
+                      <span className="text-ink-soft block text-sm">
+                        Coming soon
+                      </span>
                     )}
                   </span>
                 </label>
@@ -423,7 +428,11 @@ export function CampaignForm() {
           <span className={`block ${labelClass}`} id="campaign-slots-label">
             Creators who can apply
           </span>
-          <div aria-labelledby="campaign-slots-label" className="mt-2 flex" role="group">
+          <div
+            aria-labelledby="campaign-slots-label"
+            className="mt-2 flex"
+            role="group"
+          >
             <button
               aria-label="Fewer creators"
               className={`rounded-l-(--radius-control) ${stepClass}`}
@@ -450,7 +459,8 @@ export function CampaignForm() {
             </button>
           </div>
           <span className={hintClass}>
-            From {CAMPAIGN_MIN_SLOTS} to {CAMPAIGN_MAX_SLOTS}. You can hire any of them.
+            From {CAMPAIGN_MIN_SLOTS} to {CAMPAIGN_MAX_SLOTS}. You can hire any
+            of them.
           </span>
           <FieldError message={errors.slots} />
         </div>
@@ -481,7 +491,10 @@ export function CampaignForm() {
             {PAY_MODELS.map((item) => {
               const selected = model === item.id;
               return (
-                <label className={`flex-[1_1_240px] ${choiceClass(selected)}`} key={item.id}>
+                <label
+                  className={`flex-[1_1_240px] ${choiceClass(selected)}`}
+                  key={item.id}
+                >
                   <input
                     checked={selected}
                     className="sr-only"
@@ -496,11 +509,17 @@ export function CampaignForm() {
                     aria-hidden="true"
                     className={`mt-1 flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 ${selected ? "border-primary" : "border-field"}`}
                   >
-                    {selected && <span className="bg-primary size-2 rounded-full" />}
+                    {selected && (
+                      <span className="bg-primary size-2 rounded-full" />
+                    )}
                   </span>
                   <span>
-                    <span className="text-ink block font-semibold">{item.label}</span>
-                    <span className="text-ink-soft block text-sm">{item.hint}</span>
+                    <span className="text-ink block font-semibold">
+                      {item.label}
+                    </span>
+                    <span className="text-ink-soft block text-sm">
+                      {item.hint}
+                    </span>
                   </span>
                 </label>
               );
@@ -568,15 +587,28 @@ export function CampaignForm() {
 
       <div className="flex flex-col gap-3">
         {serverError && (
-          <p className="text-danger max-w-full text-sm break-words" role="alert">
+          <p
+            className="text-danger max-w-full text-sm break-words"
+            role="alert"
+          >
             {serverError}
           </p>
         )}
         <div className="flex flex-wrap gap-3">
-          <Button className="w-full sm:w-auto" disabled={saving} size="lg" type="submit">
+          <Button
+            className="w-full sm:w-auto"
+            disabled={saving}
+            size="lg"
+            type="submit"
+          >
             {saving ? "Saving…" : "Create campaign"}
           </Button>
-          <Button className="w-full sm:w-auto" href="/brand/campaigns" size="lg" variant="secondary">
+          <Button
+            className="w-full sm:w-auto"
+            href="/brand/campaigns"
+            size="lg"
+            variant="secondary"
+          >
             Cancel
           </Button>
         </div>
@@ -592,7 +624,9 @@ const STATUS_CHIPS = {
   cancelled: { label: "Cancelled", tone: "stopped" },
 } as const;
 
-type CampaignRow = NonNullable<FunctionReturnType<typeof api.campaigns.listMine>>[number];
+type CampaignRow = NonNullable<
+  FunctionReturnType<typeof api.campaigns.listMine>
+>[number];
 
 const CONFIRM_TEXT = {
   close:
@@ -672,11 +706,13 @@ export function CampaignList({
           <div className="min-w-0 flex-[1_1_240px]">
             <h3>
               <a
-                className="text-ink hover:bg-canvas rounded-(--radius-control) -mx-2 flex min-h-11 w-fit max-w-full items-center px-2 text-lg leading-snug font-bold"
+                className="text-ink hover:bg-canvas -mx-2 flex min-h-11 w-fit max-w-full items-center rounded-(--radius-control) px-2 text-lg leading-snug font-bold"
                 href={`#${cardId}`}
                 onClick={() => show(true)}
               >
-                <span className="min-w-0 [overflow-wrap:anywhere]">{campaign.title}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {campaign.title}
+                </span>
               </a>
             </h3>
             <p className="text-ink-soft text-sm">
@@ -684,7 +720,10 @@ export function CampaignList({
                 .map((item) => item.label)
                 .join(" and ")}
               {" · "}
-              {PAY_MODELS.find((item) => item.id === campaign.defaultPayModel)?.label}
+              {
+                PAY_MODELS.find((item) => item.id === campaign.defaultPayModel)
+                  ?.label
+              }
               {" · Apply by "}
               {formatDate(campaign.applyBy)}
             </p>
@@ -704,15 +743,24 @@ export function CampaignList({
             size="lg"
             variant="secondary"
           >
-            {expanded ? "Hide" : "See"} {isOpenStatus ? "applications" : "details"}
+            {expanded ? "Hide" : "See"}{" "}
+            {isOpenStatus ? "applications" : "details"}
           </Button>
         </div>
         {expanded && (
-          <div className="border-line space-y-5 border-t p-4 sm:px-6" id={panelId}>
+          <div
+            className="border-line space-y-5 border-t p-4 sm:px-6"
+            id={panelId}
+          >
             <p className="text-ink-soft text-sm">
               Up to{" "}
-              <Money amount={holdFor(campaign.defaultPayModel, campaign.defaultTerms)} /> per
-              creator
+              <Money
+                amount={holdFor(
+                  campaign.defaultPayModel,
+                  campaign.defaultTerms,
+                )}
+              />{" "}
+              per creator
             </p>
             <CampaignOrders campaignId={campaign._id} />
             {isOpenStatus && (
@@ -784,7 +832,9 @@ export function CampaignList({
         <ul className="space-y-3.5">{open.map(card)}</ul>
       )}
       {past.length === 0 ? (
-        <p className="text-ink-soft text-[15px]">Past campaigns show here once they close.</p>
+        <p className="text-ink-soft text-[15px]">
+          Past campaigns show here once they close.
+        </p>
       ) : (
         <section className="space-y-3.5">
           <h2 className="text-xl font-bold">Past campaigns</h2>

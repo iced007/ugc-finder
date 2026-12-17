@@ -7,7 +7,6 @@ import { DRAFT_DAYS_MAX, PRICE_MAX_TAKA, PRICE_MIN_TAKA } from "./lib/config";
 import schema from "./schema";
 import { asUser } from "./test/identity";
 
-
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
 const inDays = (days: number) => Date.now() + days * 24 * 60 * 60 * 1000;
@@ -65,11 +64,33 @@ describe("briefs", () => {
     });
   });
 
+  test("a none brief saves with no product; a keep brief needs one", async () => {
+    const { brand } = await setup();
+
+    const id = await brand.mutation(api.briefs.create, {
+      ...validBrief(),
+      product: "  ",
+    });
+    expect(
+      await brand.query(api.briefs.getMine, { briefId: id }),
+    ).toMatchObject({ product: "" });
+    await expect(
+      brand.mutation(api.briefs.create, {
+        ...validBrief(),
+        product: "",
+        productType: "keep",
+        declaredValue: 800,
+      }),
+    ).rejects.toThrow("Product must be");
+  });
+
   test("create rejects a creator and a brand without a complete profile", async () => {
     const { t, addUser } = await setup();
     const noProfile = await addUser("brand");
     const creator = await addUser("creator");
-    const noLinkId = await t.run((ctx) => ctx.db.insert("users", { role: "brand" }));
+    const noLinkId = await t.run((ctx) =>
+      ctx.db.insert("users", { role: "brand" }),
+    );
     await t.run((ctx) =>
       ctx.db.insert("brandProfiles", {
         userId: noLinkId,
@@ -155,7 +176,9 @@ describe("briefs", () => {
 
     await t.run(async (ctx) => {
       expect((await ctx.db.get("briefs", withDays))?.draftDays).toBe(5);
-      expect((await ctx.db.get("briefs", withoutDays))?.draftDays).toBeUndefined();
+      expect(
+        (await ctx.db.get("briefs", withoutDays))?.draftDays,
+      ).toBeUndefined();
     });
 
     for (const draftDays of [0, 2.5, DRAFT_DAYS_MAX + 1]) {

@@ -442,12 +442,14 @@ export function CreatorOrderView({ orderId }: { orderId: string }) {
             ["Goals", order.goals],
             ["Tone", order.tone],
             ["Requirements", order.requirements],
-          ].map(([label, text]) => (
-            <div key={label}>
-              <h3 className="font-semibold">{label}</h3>
-              <p className="text-ink-soft whitespace-pre-line">{text}</p>
-            </div>
-          ))}
+          ]
+            .filter(([, text]) => text !== "")
+            .map(([label, text]) => (
+              <div key={label}>
+                <h3 className="font-semibold">{label}</h3>
+                <p className="text-ink-soft whitespace-pre-line">{text}</p>
+              </div>
+            ))}
           {order.referenceLinks.length > 0 && (
             <div>
               <h3 className="font-semibold">Reference links</h3>

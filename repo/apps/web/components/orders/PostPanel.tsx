@@ -20,6 +20,7 @@ import {
   MAX_PROOF_IMAGES,
   PROOF_CONTENT_TYPES,
   PROOF_MAX_BYTES,
+  ORDER_TEXT_MAX_CHARS,
 } from "@/convex/lib/config";
 import { SIMULATED_PAYMENT_NOTE } from "@/lib/orderStatus";
 import type { Platform } from "@/convex/lib/validation";
@@ -439,12 +440,16 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
   const timeline = useQuery(api.orders.getTimeline, { orderId });
   const [step, setStep] = useState<"closed" | "choose" | "confirm">("closed");
   const [files, setFiles] = useState<File[]>([]);
+  const [reason, setReason] = useState("");
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sending = progress !== null;
 
   function review() {
-    const problem = screenshotProblem(files);
+    const problem =
+      reason.trim() === ""
+        ? "Say what is wrong with the post."
+        : screenshotProblem(files);
     setError(problem);
     if (problem === null) setStep("confirm");
   }
@@ -454,7 +459,7 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
     try {
       const keys = await upload("removal", files, setProgress);
       setProgress("Sending your report…");
-      await reportRemoval({ orderId, keys });
+      await reportRemoval({ orderId, keys, reason });
     } catch (caught) {
       console.error(caught);
       setError(messageFor(caught));
@@ -480,6 +485,20 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
       <p className="text-ink text-sm leading-6">
         Is the post missing, wrong or removed? Add a screenshot that shows it.
       </p>
+      <label className="block">
+        <span className="text-ink text-sm font-semibold">
+          What is wrong with the post? (Required)
+        </span>
+        <textarea
+          className="border-line bg-card text-ink mt-2 block w-full rounded-(--radius-control) border p-3 text-base disabled:opacity-50 sm:text-sm"
+          disabled={sending || step === "confirm"}
+          maxLength={ORDER_TEXT_MAX_CHARS}
+          onChange={(event) => setReason(event.currentTarget.value)}
+          required
+          rows={3}
+          value={reason}
+        />
+      </label>
       <ScreenshotPicker
         disabled={sending || step === "confirm"}
         files={files}
@@ -490,6 +509,9 @@ function RemovalReport({ orderId }: { orderId: Id<"orders"> }) {
       />
       {step === "confirm" && timeline && (
         <div className="space-y-1">
+          <p className="text-ink text-sm [overflow-wrap:anywhere] whitespace-pre-line">
+            You reported: {reason.trim()}
+          </p>
           <p className="text-ink text-sm">
             An admin will review this, and payment is on hold until then. If
             approved, everything still on hold ({taka(timeline.money.remaining)}

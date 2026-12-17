@@ -282,6 +282,10 @@ describe("campaignOrders", () => {
       applicationId,
       note: "  Not the right fit.  ",
     });
+    const notices = await creator.as.query(api.notifications.listMine);
+    expect(notices?.items).toMatchObject([
+      { kind: "application_rejected", campaignTitle: expect.any(String) },
+    ]);
 
     const application = await t.run(async (ctx) =>
       ctx.db.get("applications", applicationId),

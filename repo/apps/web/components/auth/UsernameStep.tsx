@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import { type ReactNode, useState } from "react";
 
 import { Field, FormShell } from "@/components/auth/AuthForm";
@@ -8,9 +8,12 @@ import { api } from "@/convex/_generated/api";
 import { usernameSchema } from "@/lib/validation/auth";
 
 function UsernameForm() {
+  const convex = useConvex();
   const setUsername = useMutation(api.users.setUsername);
   const [username, setValue] = useState("");
   const [pending, setPending] = useState(false);
+  // True while Continue waits for the availability answer.
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const check = usernameSchema.safeParse(username);
@@ -38,21 +41,25 @@ function UsernameForm() {
       return;
     }
 
-    if (!available) {
-      setError(
-        available === false
-          ? "That username is already taken."
-          : "Still checking the username. Try again.",
-      );
-      return;
-    }
-
     setPending(true);
 
     try {
+      let free = available;
+      if (free === undefined) {
+        // Still checking: ask once and carry on without a second click.
+        setChecking(true);
+        free = await convex.query(api.users.isUsernameAvailable, { username });
+        setChecking(false);
+      }
+      if (!free) {
+        setError("That username is already taken.");
+        setPending(false);
+        return;
+      }
       await setUsername({ username });
     } catch (error) {
       console.error(error);
+      setChecking(false);
       setError("We couldn't save your username. Please try again.");
       setPending(false);
     }
@@ -64,8 +71,10 @@ function UsernameForm() {
       error={error}
       onSubmit={submit}
       pending={pending}
-      pendingLabel="Saving…"
-      submitLabel="Continue"
+      pendingLabel={checking ? "Checking…" : "Saving…"}
+      submitLabel={
+        check.success && available === undefined ? "Checking…" : "Continue"
+      }
       title="Pick a username"
     >
       <Field
@@ -95,7 +104,7 @@ export function UsernameStep({ children }: { children: ReactNode }) {
 
   if (me === undefined) {
     return (
-      <p className="text-sm text-ink-soft" role="status">
+      <p className="text-ink-soft text-sm" role="status">
         Loading…
       </p>
     );

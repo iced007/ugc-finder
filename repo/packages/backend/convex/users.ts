@@ -130,6 +130,16 @@ export const profileStatus = query({
       role: v.optional(
         v.union(v.literal("creator"), v.literal("brand"), v.literal("admin")),
       ),
+      // The first thing still to do, when the status is "incomplete".
+      missing: v.optional(
+        v.union(
+          v.literal("role"),
+          v.literal("brand_profile"),
+          v.literal("creator_profile"),
+          v.literal("social_account"),
+          v.literal("sample"),
+        ),
+      ),
     }),
     v.null(),
   ),
@@ -147,11 +157,18 @@ export const profileStatus = query({
     }
 
     const { role } = user;
-    const incomplete = { status: "incomplete" as const, role };
+    const incomplete = (
+      missing:
+        | "role"
+        | "brand_profile"
+        | "creator_profile"
+        | "social_account"
+        | "sample",
+    ) => ({ status: "incomplete" as const, role, missing });
     const complete = { status: "complete" as const, role };
 
     if (role === undefined) {
-      return incomplete;
+      return incomplete("role");
     }
 
     // Admins have no profile to fill in.
@@ -164,7 +181,9 @@ export const profileStatus = query({
         .query("brandProfiles")
         .withIndex("by_user", (q) => q.eq("userId", userId))
         .unique();
-      return isBrandProfileComplete(brand) ? complete : incomplete;
+      return isBrandProfileComplete(brand)
+        ? complete
+        : incomplete("brand_profile");
     }
 
     const creator = await ctx.db
@@ -172,8 +191,11 @@ export const profileStatus = query({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
 
+    if (creator === null) {
+      return incomplete("creator_profile");
+    }
     if (!isCreatorProfileComplete(creator)) {
-      return incomplete;
+      return incomplete("social_account");
     }
 
     const readySample = await ctx.db
@@ -183,7 +205,7 @@ export const profileStatus = query({
       .first();
 
     if (readySample === null) {
-      return incomplete;
+      return incomplete("sample");
     }
 
     return creator.approvedByAdmin

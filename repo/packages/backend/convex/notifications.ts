@@ -113,6 +113,16 @@ export const listMine = query({
           : null;
         const brief = order ? await ctx.db.get("briefs", order.briefId) : null;
 
+        const campaign = row.campaignId
+          ? await ctx.db.get("campaigns", row.campaignId)
+          : null;
+        const brand = campaign
+          ? await ctx.db
+              .query("brandProfiles")
+              .withIndex("by_user", (q) => q.eq("userId", campaign.brandId))
+              .unique()
+          : null;
+
         return {
           _id: row._id,
           kind: row.kind,
@@ -125,6 +135,8 @@ export const listMine = query({
           readAt: row.readAt,
           createdAt: row.createdAt,
           briefTitle: brief?.title ?? null,
+          campaignTitle: campaign?.title ?? null,
+          businessName: brand?.businessName ?? null,
         };
       }),
     );

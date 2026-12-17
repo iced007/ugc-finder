@@ -3,7 +3,13 @@
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { z } from "zod";
 
 import { buttonClass } from "@/components/ui/Button";
@@ -103,6 +109,7 @@ function putFile(
   uploadUrl: string,
   file: Blob,
   onProgress: (percent: number) => void,
+  signal: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
@@ -128,6 +135,11 @@ function putFile(
     };
     request.onerror = fail;
     request.onabort = fail;
+    signal.addEventListener("abort", () => request.abort(), { once: true });
+    if (signal.aborted) {
+      fail();
+      return;
+    }
     request.open("PUT", uploadUrl);
     request.setRequestHeader("Content-Type", file.type);
     // Signed into the URL, which therefore cannot overwrite an existing file.
@@ -151,14 +163,18 @@ function UploadForm({
   sendLabel: string;
 }) {
   const createUploadUrl = useAction(api.deliveryActions.createUploadUrl);
+  const createPreviewUploadUrl = useAction(
+    api.deliveryActions.createPreviewUploadUrl,
+  );
   const confirmUpload = useAction(api.deliveryActions.confirmUpload);
+  const cancelUpload = useAction(api.deliveryActions.cancelUpload);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
-  // Null until the preview starts.
+  // Null until sending starts. The original uploads while the preview is made.
   const [progress, setProgress] = useState<{
-    stage: "preview" | "upload";
-    percent: number;
+    preview: number;
+    upload: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Read when the file is chosen, so sending can start the preview at once,
@@ -217,49 +233,86 @@ function UploadForm({
       );
     }
 
-    setProgress({ stage: "preview", percent: 0 });
-    const preview = await makePreview(file, `${APP_NAME} preview`, (percent) =>
-      setProgress({ stage: "preview", percent }),
-    );
-    if (preview.size > PREVIEW_MAX_BYTES) {
-      throw new UploadError(
-        "The preview came out too large. Trim the video and try again.",
-      );
-    }
-
-    setProgress({ stage: "upload", percent: 0 });
-    const { deliveryId, uploadUrl, previewUploadUrl } = await createUploadUrl({
+    setProgress({ preview: 0, upload: 0 });
+    // Only the original is signed now, so it can upload during the preview.
+    const { deliveryId, uploadUrl } = await createUploadUrl({
       orderId,
       contentType: file.type,
       sizeBytes: file.size,
       durationSeconds,
-      previewContentType: preview.type,
-      previewSizeBytes: preview.size,
       notes: notes.data,
     });
 
-    // One bar for both files, weighted by size.
-    const total = file.size + preview.size;
-    const sent = { original: 0, preview: 0 };
-    const report = () =>
-      setProgress({
-        stage: "upload",
-        percent: Math.round(
-          (sent.original * file.size + sent.preview * preview.size) / total,
+    const controller = new AbortController();
+    // Weighted by size; the preview's size is known only once it is made.
+    const sent = { original: 0, preview: 0, previewSize: 0 };
+    const report = () => {
+      const total = file.size + sent.previewSize;
+      setProgress((current) => ({
+        preview: current?.preview ?? 0,
+        upload: Math.round(
+          (sent.original * file.size + sent.preview * sent.previewSize) / total,
         ),
-      });
-    await Promise.all([
-      putFile(uploadUrl, file, (percent) => {
-        sent.original = percent;
-        report();
-      }),
-      putFile(previewUploadUrl, preview, (percent) => {
-        sent.preview = percent;
-        report();
-      }),
-    ]);
-    setProgress({ stage: "upload", percent: 100 });
-    await confirmUpload({ deliveryId });
+      }));
+    };
+
+    try {
+      const original = putFile(
+        uploadUrl,
+        file,
+        (percent) => {
+          sent.original = percent;
+          report();
+        },
+        controller.signal,
+      );
+      const previewed = (async () => {
+        const preview = await makePreview(
+          file,
+          `${APP_NAME} preview`,
+          (percent) =>
+            setProgress((current) => ({
+              preview: percent,
+              upload: current?.upload ?? 0,
+            })),
+        );
+        // The preview cannot be stopped, so it is dropped here if sending
+        // has already failed.
+        if (controller.signal.aborted) throw new UploadError("Cancelled.");
+        if (preview.size > PREVIEW_MAX_BYTES) {
+          throw new UploadError(
+            "The preview came out too large. Trim the video and try again.",
+          );
+        }
+        const { previewUploadUrl } = await createPreviewUploadUrl({
+          deliveryId,
+          previewContentType: preview.type,
+          previewSizeBytes: preview.size,
+        });
+        sent.previewSize = preview.size;
+        await putFile(
+          previewUploadUrl,
+          preview,
+          (percent) => {
+            sent.preview = percent;
+            report();
+          },
+          controller.signal,
+        );
+      })();
+      // Failures show where both are awaited below.
+      original.catch(() => {});
+      previewed.catch(() => {});
+      await Promise.all([original, previewed]);
+
+      setProgress({ preview: 100, upload: 100 });
+      await confirmUpload({ deliveryId });
+    } catch (error) {
+      controller.abort();
+      // Not awaited: offline, the call would wait and hold back the error.
+      cancelUpload({ deliveryId }).catch(console.error);
+      throw error;
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -319,23 +372,19 @@ function UploadForm({
       {progress !== null && (
         <div>
           <progress
-            aria-label={
-              progress.stage === "preview"
-                ? "Preview progress"
-                : "Upload progress"
-            }
+            aria-label="Upload progress"
             className="accent-primary h-2 w-full"
             max={100}
-            value={progress.percent}
+            value={progress.upload}
           />
           <p className="text-ink-soft mt-1 text-sm">
-            {progress.stage === "preview"
-              ? `Preparing preview… ${progress.percent}%. Keep this page open.`
-              : progress.percent < 100
-                ? `Uploading… ${progress.percent}%. Keep this page open.`
+            {progress.preview < 100
+              ? `Preparing preview ${progress.preview}% · Uploading ${progress.upload}%. Keep this page open.`
+              : progress.upload < 100
+                ? `Uploading… ${progress.upload}%. Keep this page open.`
                 : "Checking the upload…"}
           </p>
-          {progress.stage === "preview" && (
+          {progress.preview < 100 && (
             <p className="text-ink-soft mt-1 text-sm leading-6">
               We are adding a watermark so the brand can review your video
               without getting a clean copy before it is approved. This takes
@@ -426,12 +475,14 @@ function DisputeReminder({
   onRequestChanges,
   onDispute,
   onDismiss,
+  children,
 }: {
   remaining: number;
   maxFree: number;
   onRequestChanges: () => void;
   onDispute: () => void;
   onDismiss: () => void;
+  children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -458,11 +509,11 @@ function DisputeReminder({
     >
       <div className="space-y-4 p-5">
         <p className="text-sm leading-6" id="dispute-reminder">
-          You have {remaining} remaining{" "}
-          {remaining === 1 ? "renewal" : "renewals"} for this project. Are you
-          sure to open a dispute? Disputes can take longer than renewals since
-          it involves manual steps and overseeing from the admin team.
+          You have {remaining} free change{" "}
+          {remaining === 1 ? "request" : "requests"} left. A dispute pauses the
+          order until an admin decides.
         </p>
+        {children}
         <div className="flex flex-col gap-2">
           <button
             className={primaryButton}
@@ -605,7 +656,15 @@ function ReviewActions({
           <button
             className={secondaryButton}
             disabled={busy}
-            onClick={() => show(step === "approve" ? "choose" : "reason")}
+            onClick={() =>
+              show(
+                step === "approve"
+                  ? "choose"
+                  : used < maxFree
+                    ? "remind"
+                    : "reason",
+              )
+            }
             type="button"
           >
             Go back
@@ -700,10 +759,29 @@ function ReviewActions({
         <DisputeReminder
           maxFree={maxFree}
           onDismiss={() => show("choose")}
-          onDispute={() => show("reason")}
+          onDispute={checkReason}
           onRequestChanges={() => show("feedback")}
           remaining={maxFree - used}
-        />
+        >
+          <label className="block">
+            <span className="text-ink text-sm font-semibold">
+              Reason for the dispute (Required)
+            </span>
+            <textarea
+              className={textareaClass}
+              maxLength={ORDER_TEXT_MAX_CHARS}
+              onChange={(event) => setReason(event.currentTarget.value)}
+              required
+              rows={3}
+              value={reason}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="text-danger text-sm break-words">
+              {error}
+            </p>
+          )}
+        </DisputeReminder>
       )}
       {step === "approve" &&
         confirmRow(
@@ -728,7 +806,7 @@ function ReviewActions({
         )}
       {step === "reason" &&
         textStep(
-          "Reason for the dispute",
+          "Reason for the dispute (Required)",
           reason,
           setReason,
           "Continue",

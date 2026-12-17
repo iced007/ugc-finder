@@ -10,6 +10,24 @@ const LABELS = {
   pending_review: "Please wait to be verified",
 } as const;
 
+// What is missing, and the page that fixes it.
+const MISSING = {
+  role: { label: "Choose your role", href: "/onboarding" },
+  brand_profile: {
+    label: "Complete your brand profile",
+    href: "/brand/profile",
+  },
+  creator_profile: {
+    label: "Complete your profile",
+    href: "/creator/profile",
+  },
+  social_account: {
+    label: "Add a social account",
+    href: "/creator/profile",
+  },
+  sample: { label: "Add a sample video", href: "/creator/samples" },
+} as const;
+
 const BADGE =
   "inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium";
 
@@ -25,7 +43,11 @@ export function ProfileBadge({ linked = false }: ProfileBadgeProps) {
     return null;
   }
 
-  const label = LABELS[profile.status];
+  const missing =
+    profile.status === "incomplete" && profile.missing
+      ? MISSING[profile.missing]
+      : null;
+  const label = missing?.label ?? LABELS[profile.status];
   const pulse =
     profile.status === "incomplete" ? "motion-safe:animate-pulse" : "";
   const content = (
@@ -50,7 +72,10 @@ export function ProfileBadge({ linked = false }: ProfileBadgeProps) {
     <Link
       aria-label={label}
       className={`${BADGE} text-ink-soft hover:text-ink min-h-11`}
-      href={profile.role ? `/${profile.role}/profile` : "/onboarding"}
+      href={
+        missing?.href ??
+        (profile.role ? `/${profile.role}/profile` : "/onboarding")
+      }
     >
       {content}
     </Link>

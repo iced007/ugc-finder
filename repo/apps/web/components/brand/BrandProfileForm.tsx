@@ -108,7 +108,6 @@ export function BrandProfileForm() {
       <BrandProfileFields
         accountEmail={account?.email ?? ""}
         profile={profile}
-        username={me.username}
       />
     </div>
   );
@@ -262,16 +261,14 @@ function LogoPicker({ name }: { name: string }) {
 function BrandProfileFields({
   accountEmail,
   profile,
-  username,
 }: {
   accountEmail: string;
   profile: SavedProfile | null;
-  username?: string;
 }) {
   const upsertMine = useMutation(api.brandProfiles.upsertMine);
 
   const [businessName, setBusinessName] = useState(
-    profile?.businessName ?? username ?? "",
+    profile?.businessName ?? "",
   );
   const [links, setLinks] = useState<Record<LinkField, string>>({
     facebookPageUrl: profile?.facebookPageUrl ?? "",
@@ -331,13 +328,18 @@ function BrandProfileFields({
       <section className={cardClass}>
         <h2 className={headingClass}>About</h2>
         <div className="mt-5 space-y-5">
-          <label className="block">
-            <span className="text-ink text-sm font-semibold">
+          <div>
+            <label
+              className="text-ink text-sm font-semibold"
+              htmlFor="business-name"
+            >
               Business name
-            </span>
+            </label>
             <input
               className={`mt-2 ${inputClass}`}
+              id="business-name"
               onChange={(event) => setBusinessName(event.target.value)}
+              placeholder="Your shop or company name"
               value={businessName}
             />
             {errors.businessName && (
@@ -345,7 +347,7 @@ function BrandProfileFields({
                 {errors.businessName}
               </span>
             )}
-          </label>
+          </div>
           <fieldset>
             <legend className="text-ink text-sm font-semibold">
               What you sell

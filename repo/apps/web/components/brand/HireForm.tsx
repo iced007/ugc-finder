@@ -15,12 +15,22 @@ import { userMessage } from "@/lib/userError";
 import { parseOfferPrice } from "@/lib/validation/offer";
 
 const ORDER_TYPES = [
+  // The names the order pages use.
   {
     id: "post_on_page",
-    label: "Post on your page",
+    label: "Post on creator's page",
+    hint: "The creator posts it on their own page. You do not get the file.",
   },
-  { id: "deliver_to_brand", label: "Video file for your ads" },
-  { id: "both", label: "Both" },
+  {
+    id: "deliver_to_brand",
+    label: "Video file delivery",
+    hint: "The creator sends you the video file to use in your ads.",
+  },
+  {
+    id: "both",
+    label: "Post and video file",
+    hint: "The creator posts it and sends you the video file too.",
+  },
 ] as const;
 
 type OrderType = (typeof ORDER_TYPES)[number]["id"];
@@ -41,8 +51,10 @@ const optionClass =
 const radioClass = "size-4 shrink-0 accent-primary";
 
 /** The offer a brief starts from: its own price, else the creator's (NP.4). */
-const startingOffer = (brief: Props["briefs"][number] | undefined, price: number) =>
-  String(brief?.price ?? price);
+const startingOffer = (
+  brief: Props["briefs"][number] | undefined,
+  price: number,
+) => String(brief?.price ?? price);
 
 export function HireForm({ briefs, price, creatorName, profileId }: Props) {
   const create = useMutation(api.orders.create);
@@ -100,7 +112,8 @@ export function HireForm({ briefs, price, creatorName, profileId }: Props) {
   }
 
   const offer = parseOfferPrice(offerText).price;
-  const fee = offer === null ? null : Math.round((offer * PLATFORM_FEE_PERCENT) / 100);
+  const fee =
+    offer === null ? null : Math.round((offer * PLATFORM_FEE_PERCENT) / 100);
 
   return (
     <form className="mt-6 space-y-6" onSubmit={handleSubmit}>
@@ -146,7 +159,12 @@ export function HireForm({ briefs, price, creatorName, profileId }: Props) {
                   onChange={() => setOrderType(type.id)}
                   type="radio"
                 />
-                <span className="text-sm">{type.label}</span>
+                <span className="text-sm">
+                  <span className="text-ink block font-medium">
+                    {type.label}
+                  </span>
+                  <span className="text-ink-soft block">{type.hint}</span>
+                </span>
               </label>
             ))}
           </div>
@@ -184,6 +202,11 @@ export function HireForm({ briefs, price, creatorName, profileId }: Props) {
           </dt>
           <dd>{fee === null ? "–" : <Money amount={fee} />}</dd>
         </dl>
+        {offer !== null && fee !== null && (
+          <p className="text-ink mt-3 text-sm font-semibold">
+            Creator gets <Money amount={offer - fee} /> after JORA&apos;s fee
+          </p>
+        )}
       </section>
 
       <div className="flex flex-col items-start gap-3">

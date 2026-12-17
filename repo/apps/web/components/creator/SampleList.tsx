@@ -56,8 +56,8 @@ function SampleCard({ sample }: { sample: Sample }) {
   return (
     <li className="border-line bg-card flex min-w-0 flex-col rounded-(--radius-card) border p-3">
       {sample.status === "pending" ? (
-        <p className="bg-canvas text-ink-soft flex aspect-[9/16] items-center justify-center rounded-(--radius-control) text-sm font-semibold">
-          Processing…
+        <p className="bg-canvas text-ink-soft flex aspect-[9/16] items-center justify-center rounded-(--radius-control) p-3 text-center text-sm font-semibold">
+          Uploading… keep this page open
         </p>
       ) : (
         <SignedVideo sampleId={sample._id} />
@@ -72,14 +72,16 @@ function SampleCard({ sample }: { sample: Sample }) {
       >
         {formatDate(sample.createdAt)} · {Math.round(sample.durationSeconds)} s
       </p>
-      <div className="mt-2">
-        {/* The creator's words; admins keep ReviewBadge's. */}
-        {sample.reviewStatus === "pending" ? (
-          <StatusChip tone="attention">In review</StatusChip>
-        ) : (
-          <ReviewBadge status={sample.reviewStatus} />
-        )}
-      </div>
+      {sample.status !== "pending" && (
+        <div className="mt-2">
+          {/* The creator's words; admins keep ReviewBadge's. */}
+          {sample.reviewStatus === "pending" ? (
+            <StatusChip tone="attention">In review</StatusChip>
+          ) : (
+            <ReviewBadge status={sample.reviewStatus} />
+          )}
+        </div>
+      )}
       <div className="mt-auto pt-3">
         {confirming ? (
           <>

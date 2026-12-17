@@ -257,6 +257,9 @@ export const listMine = query({
     return await Promise.all(
       applications.map(async (application) => {
         const campaign = await ctx.db.get("campaigns", application.campaignId);
+        const order = application.orderId
+          ? await ctx.db.get("orders", application.orderId)
+          : null;
 
         return {
           _id: application._id,
@@ -266,6 +269,10 @@ export const listMine = query({
             campaign === null ? null : await brandName(ctx, campaign.brandId),
           campaignStatus: campaign?.status ?? null,
           status: application.status,
+          applyBy: campaign?.applyBy ?? null,
+          orderId: order?._id ?? null,
+          orderStatus: order?.status ?? null,
+          rejectNote: application.rejectNote ?? null,
           pitch: application.pitch,
           createdAt: application.createdAt,
         };

@@ -13,32 +13,55 @@ export const createUploadUrl = action({
     contentType: v.string(),
     sizeBytes: v.number(),
     durationSeconds: v.number(),
-    previewContentType: v.string(),
-    previewSizeBytes: v.number(),
     notes: v.optional(v.string()),
   },
   handler: async (
     ctx,
     args,
-  ): Promise<{
-    deliveryId: Id<"deliveries">;
-    uploadUrl: string;
-    previewUploadUrl: string;
-  }> => {
-    // Checks the role, order and files. The keys need the new row's ID, so the
-    // row is created before the URLs are signed.
-    const {
-      deliveryId,
-      key,
-      previewKey,
-    }: { deliveryId: Id<"deliveries">; key: string; previewKey: string } =
+  ): Promise<{ deliveryId: Id<"deliveries">; uploadUrl: string }> => {
+    // Checks the role, order and file. The key needs the new row's ID, so the
+    // row is created before the URL is signed. Only the original is signed
+    // here, so it can upload while the browser makes the preview.
+    const { deliveryId, key }: { deliveryId: Id<"deliveries">; key: string } =
       await ctx.runMutation(internal.deliveries.insertPending, args);
-    const [uploadUrl, previewUploadUrl] = await Promise.all([
-      presignPut(key, args.contentType, args.sizeBytes),
-      presignPut(previewKey, args.previewContentType, args.previewSizeBytes),
-    ]);
 
-    return { deliveryId, uploadUrl, previewUploadUrl };
+    return {
+      deliveryId,
+      uploadUrl: await presignPut(key, args.contentType, args.sizeBytes),
+    };
+  },
+});
+
+/** Signs the preview's upload once the browser has made it. */
+export const createPreviewUploadUrl = action({
+  args: {
+    deliveryId: v.id("deliveries"),
+    previewContentType: v.string(),
+    previewSizeBytes: v.number(),
+  },
+  handler: async (ctx, args): Promise<{ previewUploadUrl: string }> => {
+    // Throws unless this is the calling creator's pending upload.
+    const { previewKey }: { previewKey: string } = await ctx.runMutation(
+      internal.deliveries.setPreview,
+      args,
+    );
+
+    return {
+      previewUploadUrl: await presignPut(
+        previewKey,
+        args.previewContentType,
+        args.previewSizeBytes,
+      ),
+    };
+  },
+});
+
+/** Drops the caller's pending upload after it failed, with its files. */
+export const cancelUpload = action({
+  args: { deliveryId: v.id("deliveries") },
+  handler: async (ctx, { deliveryId }): Promise<null> => {
+    await ctx.runMutation(internal.deliveries.cancelPending, { deliveryId });
+    return null;
   },
 });
 

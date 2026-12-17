@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useState } from "react";
 
@@ -28,15 +29,40 @@ const PLATFORM_LABELS: Record<Campaign["platforms"][number], string> = {
   facebook: "Facebook",
 };
 
-const APPLICATION_STATUS: Record<
-  Application["status"],
-  { label: string; tone: "attention" | "done" | "stopped" | "neutral" }
-> = {
-  applied: { label: "Waiting", tone: "attention" },
-  accepted: { label: "Accepted", tone: "done" },
-  rejected: { label: "Not picked", tone: "stopped" },
-  withdrawn: { label: "Withdrawn", tone: "neutral" },
+type Label = {
+  label: string;
+  tone: "attention" | "done" | "stopped" | "neutral";
 };
+
+/** Where an application stands, following its order once there is an offer. */
+function applicationLabel(application: Application, now: number): Label {
+  switch (application.status) {
+    case "applied":
+      return application.applyBy !== null && application.applyBy > now
+        ? { label: "Waiting", tone: "attention" }
+        : { label: "Brand is choosing", tone: "attention" };
+    case "rejected":
+      return { label: "Not picked", tone: "stopped" };
+    case "withdrawn":
+      return { label: "Withdrawn", tone: "neutral" };
+    case "accepted":
+      switch (application.orderStatus) {
+        case "awaiting_payment":
+          return {
+            label: "Offer: waiting for brand payment",
+            tone: "attention",
+          };
+        case "paid_in_escrow":
+          return { label: "Offer: accept it", tone: "attention" };
+        case "declined":
+        case "cancelled":
+        case "expired":
+          return { label: "Offer ended", tone: "neutral" };
+        default:
+          return { label: "Hired", tone: "done" };
+      }
+  }
+}
 
 function ApplyForm({
   campaignId,
@@ -190,7 +216,8 @@ function CampaignCard({
               <>
                 {/* maxEarning is the most in total, not a rate. */}
                 up to <Money amount={campaign.maxEarning} />
-                {campaign.defaultPayModel === "pay_per_view" && ", paid by views"}
+                {campaign.defaultPayModel === "pay_per_view" &&
+                  ", paid by views"}
               </>
             )}{" "}
             · Apply by {formatDate(campaign.applyBy)}
@@ -201,7 +228,9 @@ function CampaignCard({
                 ? "No places left"
                 : `${campaign.placesLeft} ${campaign.placesLeft === 1 ? "place" : "places"} left`}
             </StatusChip>
-            {campaign.applied ? <StatusChip tone="attention">Applied</StatusChip> : null}
+            {campaign.applied ? (
+              <StatusChip tone="attention">Applied</StatusChip>
+            ) : null}
           </div>
         </div>
         {!campaign.applied && !full && !open && (
@@ -220,8 +249,9 @@ function CampaignCard({
         <>
           <p className="text-ink-soft mt-3 text-sm">
             {campaign.product}
-            {campaign.category !== null && ` · ${campaign.category}`} · Paid over{" "}
-            {campaign.payDays} days · Earn up to <Money amount={campaign.maxEarning} />
+            {campaign.category !== null && ` · ${campaign.category}`} · Paid
+            over {campaign.payDays} days · Earn up to{" "}
+            <Money amount={campaign.maxEarning} />
           </p>
           <ApplyForm campaignId={campaign._id} onDone={() => onOpen(false)} />
         </>
@@ -268,7 +298,9 @@ function OpenCampaigns() {
             primary={
               openId === null &&
               campaign ===
-                result.campaigns.find((row) => !row.applied && row.placesLeft > 0)
+                result.campaigns.find(
+                  (row) => !row.applied && row.placesLeft > 0,
+                )
             }
           />
         ))}
@@ -301,7 +333,8 @@ function ApplicationRow({ application }: { application: Application }) {
   const withdraw = useMutation(api.applications.withdraw);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const status = APPLICATION_STATUS[application.status];
+  const [now] = useState(() => Date.now());
+  const status = applicationLabel(application, now);
 
   async function onWithdraw() {
     setPending(true);
@@ -316,11 +349,11 @@ function ApplicationRow({ application }: { application: Application }) {
 
   return (
     <li className="border-line bg-card min-w-0 rounded-(--radius-card) border p-5 [overflow-wrap:anywhere]">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 text-lg leading-snug font-bold">{application.title}</h3>
-        <StatusChip className="shrink-0" tone={status.tone}>
-          {status.label}
-        </StatusChip>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h3 className="min-w-0 text-lg leading-snug font-bold">
+          {application.title}
+        </h3>
+        <StatusChip tone={status.tone}>{status.label}</StatusChip>
       </div>
       <p className="text-ink-soft mt-2 text-sm">
         {application.businessName !== null && `${application.businessName} · `}
@@ -329,6 +362,19 @@ function ApplicationRow({ application }: { application: Application }) {
       <blockquote className="mt-2 text-[15px] leading-normal whitespace-pre-line">
         “{application.pitch}”
       </blockquote>
+      {application.status === "rejected" && application.rejectNote !== null && (
+        <p className="text-ink-soft mt-2 text-sm whitespace-pre-line">
+          Brand&apos;s note: {application.rejectNote}
+        </p>
+      )}
+      {application.orderStatus === "paid_in_escrow" && (
+        <Link
+          className="mt-1 inline-flex min-h-11 items-center font-semibold underline"
+          href={`/creator/orders/${application.orderId}`}
+        >
+          Open the offer
+        </Link>
+      )}
       {error !== null && (
         <p className="text-danger mt-2 text-sm" role="alert">
           {error}

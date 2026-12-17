@@ -10,7 +10,6 @@ import { transition } from "./orderMachine";
 import schema from "./schema";
 import { asUser } from "./test/identity";
 
-
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -303,7 +302,11 @@ describe("live period", () => {
       ...base,
       endLivePeriod: () => vi.setSystemTime(liveUntil),
       insights: { orderId, keys: [`orders/${orderId}/insights/a.png`] },
-      removal: { orderId, keys: [`orders/${orderId}/removal/a.png`] },
+      removal: {
+        orderId,
+        keys: [`orders/${orderId}/removal/a.png`],
+        reason: "The post is gone.",
+      },
       money: () => t.run((ctx) => ledgerTotals(ctx, orderId)),
       lastEntries: () =>
         t.run(async (ctx) =>
@@ -504,6 +507,7 @@ describe("removal decisions", () => {
     await brand.mutation(internal.posts.saveRemoval, {
       orderId,
       keys: [`orders/${orderId}/removal/a.png`],
+      reason: "The post is gone.",
     });
     const adminId = await t.run((ctx) =>
       ctx.db.insert("users", { role: "admin" }),
@@ -577,7 +581,7 @@ describe("removal decisions", () => {
     // Nothing beyond these: no user IDs and no storage keys.
     expect(Object.keys(reports![0]).sort().join(" ")).toBe(
       "businessName displayName held insightsCount liveUntil orderId " +
-        "platform postUrl postedAt proofCount removalCount removedAt title",
+        "platform postUrl postedAt proofCount reason removalCount removedAt title",
     );
   });
 
@@ -617,6 +621,7 @@ describe("removal decisions", () => {
       brand.mutation(internal.posts.saveRemoval, {
         orderId,
         keys: [`orders/${orderId}/removal/b.png`],
+        reason: "The post is gone.",
       }),
     ).rejects.toThrow("This post can't be reported now.");
   });
@@ -660,6 +665,7 @@ describe("reports on posted orders", () => {
       removal: {
         orderId: base.orderId,
         keys: [`orders/${base.orderId}/removal/a.png`],
+        reason: "The post is gone.",
       },
       money: () => t.run((ctx) => ledgerTotals(ctx, base.orderId)),
     };
@@ -731,6 +737,20 @@ describe("reports on posted orders", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect((await order())?.status).toBe("completed");
     expect((await money()).remaining).toBe(0);
+  });
+
+  test("a report needs a reason, which is saved", async () => {
+    const { brand, removal, posts } = await setupPostedReport();
+
+    await expect(
+      brand.mutation(internal.posts.saveRemoval, { ...removal, reason: "  " }),
+    ).rejects.toThrow("Say what is wrong");
+
+    await brand.mutation(internal.posts.saveRemoval, {
+      ...removal,
+      reason: " Wrong product ",
+    });
+    expect((await posts())[0].removalReason).toBe("Wrong product");
   });
 
   test("creators and other brands cannot report", async () => {

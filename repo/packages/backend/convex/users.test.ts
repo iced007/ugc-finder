@@ -6,7 +6,6 @@ import { api } from "./_generated/api";
 import schema from "./schema";
 import { asUser as signedInAs } from "./test/identity";
 
-
 // Includes _generated (convex-test uses it to find the functions root).
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -127,6 +126,7 @@ describe("profileStatus", () => {
 
     expect(await asUser.query(api.users.profileStatus, {})).toEqual({
       status: "incomplete",
+      missing: "role",
     });
   });
 
@@ -150,7 +150,7 @@ describe("profileStatus", () => {
   });
 
   test("a creator needs a profile, a ready sample and approval", async () => {
-    const { t, userId, status } = await setupRole("creator");
+    const { t, userId, asUser, status } = await setupRole("creator");
     const addSample = (creatorId: typeof userId, state: "pending" | "ready") =>
       t.run((ctx) =>
         ctx.db.insert("sampleVideos", {
@@ -164,7 +164,15 @@ describe("profileStatus", () => {
         }),
       );
 
+    const missing = async () => {
+      const result = await asUser.query(api.users.profileStatus, {});
+      return result !== null && "missing" in result
+        ? result.missing
+        : undefined;
+    };
+
     expect(await status()).toBe("incomplete");
+    expect(await missing()).toBe("creator_profile");
     const profileId = await t.run((ctx) =>
       ctx.db.insert("creatorProfiles", {
         userId,
@@ -172,12 +180,24 @@ describe("profileStatus", () => {
         bio: "Food videos",
         categories: ["food"],
         pricePerVideo: 1000,
-        socialAccounts: [
-          { platform: "instagram", pageUrl: "https://instagram.com/test", followerCount: 1000, avgViews: 500 },
-        ],
+        socialAccounts: [],
         approvedByAdmin: false,
       }),
     );
+    expect(await missing()).toBe("social_account");
+    await t.run((ctx) =>
+      ctx.db.patch("creatorProfiles", profileId, {
+        socialAccounts: [
+          {
+            platform: "instagram",
+            pageUrl: "https://instagram.com/test",
+            followerCount: 1000,
+            avgViews: 500,
+          },
+        ],
+      }),
+    );
+    expect(await missing()).toBe("sample");
 
     // Neither an unfinished upload nor another creator's sample counts.
     await addSample(userId, "pending");

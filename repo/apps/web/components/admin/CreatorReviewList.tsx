@@ -211,7 +211,9 @@ function CreatorCard({
       )}
 
       {creator.samples.length === 0 ? (
-        <p className="text-ink-soft mt-3 text-sm">No samples yet.</p>
+        <p className="text-ink-soft mt-3 text-sm">
+          {creator.hasUnfinished ? "Upload not finished" : "No samples yet."}
+        </p>
       ) : (
         <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {creator.samples.map((sample) => (

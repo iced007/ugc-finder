@@ -19,7 +19,12 @@ export const instant = false;
 
 function NewBriefButton({ variant }: { variant: "primary" | "secondary" }) {
   return (
-    <Button className="shrink-0" href="/brand/briefs/new" size="lg" variant={variant}>
+    <Button
+      className="shrink-0"
+      href="/brand/briefs/new"
+      size="lg"
+      variant={variant}
+    >
       New brief
     </Button>
   );
@@ -43,24 +48,41 @@ export default async function BriefsPage() {
   const briefsWithOrders = await Promise.all(
     briefs.map(async (brief) => ({
       ...brief,
-      orders:
+      // Newest offer first; the query returns them oldest first.
+      orders: (
         (await fetchQuery(
           api.orders.listForBrief,
           { briefId: brief._id },
           { token },
-        )) ?? [],
+        )) ?? []
+      ).toReversed(),
     })),
   );
 
   // One card per order; a brief with no order yet keeps a card of its own.
   type Brief = (typeof briefsWithOrders)[number];
   const rows = briefsWithOrders.flatMap(
-    (brief): { brief: Brief; order: Brief["orders"][number] | null }[] =>
+    (
+      brief,
+    ): {
+      brief: Brief;
+      order: Brief["orders"][number] | null;
+      earlier: boolean;
+    }[] =>
       brief.orders.length === 0
-        ? [{ brief, order: null }]
-        : brief.orders.map((order) => ({ brief, order })),
+        ? [{ brief, order: null, earlier: false }]
+        : brief.orders.map((order, index) => ({
+            brief,
+            order,
+            // An older offer that ended without a hire.
+            earlier:
+              index > 0 &&
+              (order.status === "declined" || order.status === "expired"),
+          })),
   );
-  const firstAction = rows.findIndex(({ order }) => order?.action || order?.canRate);
+  const firstAction = rows.findIndex(
+    ({ order }) => order?.action || order?.canRate,
+  );
 
   return (
     <DashboardShell role="brand">
@@ -69,7 +91,9 @@ export default async function BriefsPage() {
           Briefs
         </h1>
         {briefs.length > 0 && (
-          <NewBriefButton variant={firstAction === -1 ? "primary" : "secondary"} />
+          <NewBriefButton
+            variant={firstAction === -1 ? "primary" : "secondary"}
+          />
         )}
       </div>
       {briefs.length === 0 ? (
@@ -80,7 +104,7 @@ export default async function BriefsPage() {
       ) : (
         <>
           <ul className="mt-7 flex flex-col gap-3.5">
-            {rows.map(({ brief, order }, index) => {
+            {rows.map(({ brief, order, earlier }, index) => {
               if (order === null) {
                 return (
                   <li className={cardClass} key={brief._id}>
@@ -109,11 +133,14 @@ export default async function BriefsPage() {
 
               return (
                 // Without an action the title link covers the whole card.
-                <li className={`${cardClass} ${action ? "" : "hover:bg-canvas"}`} key={order._id}>
+                <li
+                  className={`${cardClass} ${action ? "" : "hover:bg-canvas"} ${earlier ? "opacity-60" : ""}`}
+                  key={order._id}
+                >
                   <div className="min-w-0 flex-[1_1_240px]">
                     <h2>
                       <Link
-                        className={`${titleClass} ${action ? "hover:bg-canvas rounded-(--radius-control) -mx-2 w-fit max-w-full px-2" : "after:absolute after:inset-0"}`}
+                        className={`${titleClass} ${action ? "hover:bg-canvas -mx-2 w-fit max-w-full rounded-(--radius-control) px-2" : "after:absolute after:inset-0"}`}
                         href={href}
                       >
                         <span className="min-w-0">{brief.title}</span>
@@ -125,12 +152,19 @@ export default async function BriefsPage() {
                         : `Posted ${formatDate(order.postedAt)}`}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                      <StatusChip tone={STATUS_TONES[order.status]}>
-                        {STATUS_LABELS[order.status]}
-                      </StatusChip>
+                      {earlier ? (
+                        <StatusChip tone="neutral">
+                          Earlier offer:{" "}
+                          {STATUS_LABELS[order.status].toLowerCase()}
+                        </StatusChip>
+                      ) : (
+                        <StatusChip tone={STATUS_TONES[order.status]}>
+                          {STATUS_LABELS[order.status]}
+                        </StatusChip>
+                      )}
                       <span className="text-[15px] break-words">
-                        {order.handle ? `@${order.handle}` : order.displayName} ·{" "}
-                        <Money amount={order.price} />
+                        {order.handle ? `@${order.handle}` : order.displayName}{" "}
+                        · <Money amount={order.price} />
                       </span>
                     </div>
                   </div>

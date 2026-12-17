@@ -127,14 +127,22 @@ function ErrorLine({ text }: { text: string | null }) {
   ) : null;
 }
 
-function ShipForm({ orderId }: { orderId: Id<"orders"> }) {
+function ShipForm({
+  orderId,
+  shipToPhone,
+}: {
+  orderId: Id<"orders">;
+  shipToPhone: string;
+}) {
   const markShipped = useMutation(api.shipments.markShipped);
   const cancel = useMutation(api.shipments.cancelBeforeShipping);
   const { busy, error, run } = useRunner();
 
   const [courier, setCourier] = useState<CourierId>("pathao");
   const [trackingNumber, setTrackingNumber] = useState("");
-  const [recipientPhone, setRecipientPhone] = useState("");
+  // Starts as the Ship-to phone until the brand types another.
+  const [typedPhone, setTypedPhone] = useState<string | null>(null);
+  const recipientPhone = typedPhone ?? shipToPhone;
   const [trackingLink, setTrackingLink] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [confirming, setConfirming] = useState(false);
@@ -228,7 +236,7 @@ function ShipForm({ orderId }: { orderId: Id<"orders"> }) {
               className={inputClass}
               id="recipientPhone"
               inputMode="tel"
-              onChange={(event) => setRecipientPhone(event.target.value)}
+              onChange={(event) => setTypedPhone(event.target.value)}
               placeholder="01XXXXXXXXX"
               type="tel"
               value={recipientPhone}
@@ -530,7 +538,7 @@ export function ShipmentPanel({ orderId, status, viewer }: Props) {
     return viewer === "brand" ? (
       <div className="space-y-4">
         {shipTo}
-        <ShipForm orderId={orderId} />
+        <ShipForm orderId={orderId} shipToPhone={data?.shipTo?.phone ?? ""} />
       </div>
     ) : null;
   }

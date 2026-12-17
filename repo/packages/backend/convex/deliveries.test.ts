@@ -8,6 +8,7 @@ import { deliveryAccess } from "./deliveries";
 import {
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
+  DELIVERY_PENDING_MAX_AGE_SECONDS,
   MAX_FREE_REVISIONS,
   ORDER_TEXT_MAX_CHARS,
   PREVIEW_MAX_BYTES,
@@ -15,7 +16,6 @@ import {
 } from "./lib/config";
 import schema from "./schema";
 import { asUser } from "./test/identity";
-
 
 const modules = import.meta.glob(["./**/*.{ts,js}", "!./**/*.{test,d}.ts"]);
 
@@ -77,9 +77,8 @@ async function setup() {
       contentType: "video/mp4",
       sizeBytes: 5_000_000,
       durationSeconds: 30,
-      previewContentType: "video/webm",
-      previewSizeBytes: 1_000_000,
     },
+    preview: { previewContentType: "video/webm", previewSizeBytes: 1_000_000 },
   };
 }
 
@@ -87,32 +86,28 @@ describe("deliveries", () => {
   test("insertPending takes the order creator's file at in_progress", async () => {
     const { creator, rows, orderId, file } = await setup();
 
-    const { deliveryId, key, previewKey } = await creator.mutation(
+    const { deliveryId, key } = await creator.mutation(
       internal.deliveries.insertPending,
       {
         ...file,
         sizeBytes: DELIVERY_MAX_BYTES,
         durationSeconds: DELIVERY_MAX_SECONDS,
-        previewSizeBytes: PREVIEW_MAX_BYTES,
         notes: ` ${"a".repeat(ORDER_TEXT_MAX_CHARS)} `,
       },
     );
 
     expect(key).toBe(`orders/${orderId}/${deliveryId}/original.mp4`);
-    expect(previewKey).toBe(`orders/${orderId}/${deliveryId}/preview.webm`);
-    expect(previewKey).not.toBe(key);
-    expect(await rows()).toMatchObject([
-      {
-        _id: deliveryId,
-        status: "pending",
-        version: 1,
-        originalKey: key,
-        previewKey,
-        previewContentType: "video/webm",
-        previewSizeBytes: PREVIEW_MAX_BYTES,
-        notes: "a".repeat(ORDER_TEXT_MAX_CHARS),
-      },
-    ]);
+    const [row] = await rows();
+    expect(row).toMatchObject({
+      _id: deliveryId,
+      status: "pending",
+      version: 1,
+      originalKey: key,
+      notes: "a".repeat(ORDER_TEXT_MAX_CHARS),
+    });
+    // The preview is not known yet.
+    expect(row.previewSizeBytes).toBeUndefined();
+    expect(row.previewContentType).toBeUndefined();
   });
 
   test("insertPending rejects other callers, statuses and bad files", async () => {
@@ -134,13 +129,6 @@ describe("deliveries", () => {
       [{ sizeBytes: 0 }, "The file is empty or its size is invalid."],
       [{ sizeBytes: 301 * 1024 * 1024 }, "300 MB or smaller"],
       [{ durationSeconds: 181 }, "180 seconds or shorter"],
-      [{ previewContentType: "video/quicktime" }, "MP4 or WebM"],
-      [{ previewSizeBytes: 0 }, "The preview is empty or its size is invalid."],
-      [
-        { previewSizeBytes: 1.5 },
-        "The preview is empty or its size is invalid.",
-      ],
-      [{ previewSizeBytes: PREVIEW_MAX_BYTES + 1 }, "40 MB or smaller"],
       [{ notes: "a".repeat(1001) }, "1000 characters or fewer"],
     ] as const;
     for (const [change, message] of rejected) {
@@ -159,6 +147,7 @@ describe("deliveries", () => {
     const [{ createdAt }] = await rows();
 
     const second = await creator.mutation(insert, { ...file, notes: "  " });
+    const firstPreviewKey = `orders/${orderId}/${first.deliveryId}/preview`;
 
     const folder = `orders/${orderId}/${second.deliveryId}`;
     const left = await rows();
@@ -168,7 +157,7 @@ describe("deliveries", () => {
         status: "pending",
         version: 1,
         originalKey: `${folder}/original.mp4`,
-        previewKey: `${folder}/preview.webm`,
+        previewKey: `${folder}/preview`,
       },
     ]);
     expect(left[0].notes).toBeUndefined();
@@ -179,8 +168,8 @@ describe("deliveries", () => {
     expect(jobs.map((job) => job.args)).toEqual([
       [{ key: first.key }],
       [{ key: first.key }],
-      [{ key: first.previewKey }],
-      [{ key: first.previewKey }],
+      [{ key: firstPreviewKey }],
+      [{ key: firstPreviewKey }],
     ]);
     // For each file, one delete right away and one when its upload URL expires.
     const expiry = createdAt + UPLOAD_URL_TTL_SECONDS * 1000;
@@ -192,6 +181,163 @@ describe("deliveries", () => {
     ]);
     expect(jobs[1].scheduledTime).toBe(expiry);
     expect(jobs[3].scheduledTime).toBe(expiry);
+  });
+
+  test("setPreview saves the preview and its key, and checks it", async () => {
+    const { creator, rows, orderId, file, preview } = await setup();
+    const { deliveryId } = await creator.mutation(
+      internal.deliveries.insertPending,
+      file,
+    );
+    const set = (change: object = {}) =>
+      creator.mutation(internal.deliveries.setPreview, {
+        deliveryId,
+        ...preview,
+        ...change,
+      });
+
+    const rejected = [
+      [{ previewContentType: "video/quicktime" }, "MP4 or WebM"],
+      [{ previewSizeBytes: 0 }, "The preview is empty or its size is invalid."],
+      [
+        { previewSizeBytes: 1.5 },
+        "The preview is empty or its size is invalid.",
+      ],
+      [{ previewSizeBytes: PREVIEW_MAX_BYTES + 1 }, "40 MB or smaller"],
+    ] as const;
+    for (const [change, message] of rejected) {
+      await expect(set(change)).rejects.toThrow(message);
+    }
+
+    const { previewKey } = await set({ previewSizeBytes: PREVIEW_MAX_BYTES });
+    expect(previewKey).toBe(`orders/${orderId}/${deliveryId}/preview.webm`);
+    expect(await rows()).toMatchObject([
+      {
+        previewKey,
+        previewContentType: "video/webm",
+        previewSizeBytes: PREVIEW_MAX_BYTES,
+      },
+    ]);
+  });
+
+  test("setPreview is refused for someone else's delivery or one not pending", async () => {
+    const { t, addUser, brand, creator, orderId, file, preview } =
+      await setup();
+    const other = await asUser(t, await addUser("creator"));
+    const { deliveryId } = await creator.mutation(
+      internal.deliveries.insertPending,
+      file,
+    );
+    const args = { deliveryId, ...preview };
+    const { setPreview } = internal.deliveries;
+
+    await expect(brand.mutation(setPreview, args)).rejects.toThrow(
+      "You do not have permission to do that.",
+    );
+    await expect(other.mutation(setPreview, args)).rejects.toThrow(
+      "Upload not found.",
+    );
+
+    await creator.mutation(setPreview, args);
+    await creator.mutation(internal.deliveries.submit, { deliveryId });
+    await expect(creator.mutation(setPreview, args)).rejects.toThrow(
+      "This video was already sent.",
+    );
+
+    // Back in progress, a new upload is pending again but the order moved on.
+    await t.run((ctx) =>
+      ctx.db.patch("orders", orderId, { status: "expired" }),
+    );
+    const again = await t.run((ctx) =>
+      ctx.db.insert("deliveries", {
+        orderId,
+        originalKey: "a",
+        previewKey: "b",
+        version: 2,
+        contentType: "video/mp4",
+        sizeBytes: 1,
+        durationSeconds: 1,
+        status: "pending",
+        createdAt: Date.now(),
+      }),
+    );
+    await expect(
+      creator.mutation(setPreview, { deliveryId: again, ...preview }),
+    ).rejects.toThrow("This order is not waiting for a video.");
+  });
+
+  test("removeStalePending drops old pending rows and deletes both files", async () => {
+    const { t, rows, orderId, file } = await setup();
+    const add = (
+      status: "pending" | "ready",
+      createdAt: number,
+      name: string,
+    ) =>
+      t.run((ctx) =>
+        ctx.db.insert("deliveries", {
+          orderId,
+          originalKey: `${name}/original.mp4`,
+          previewKey: `${name}/preview.webm`,
+          version: 1,
+          contentType: "video/mp4",
+          sizeBytes: file.sizeBytes,
+          durationSeconds: file.durationSeconds,
+          status,
+          createdAt,
+        }),
+      );
+    const old = Date.now() - (DELIVERY_PENDING_MAX_AGE_SECONDS + 60) * 1000;
+    await add("pending", old, "old");
+    const keptReady = await add("ready", old, "ready");
+    const keptNew = await add("pending", Date.now(), "new");
+
+    await t.mutation(internal.deliveries.removeStalePending, {});
+
+    expect((await rows()).map((row) => row._id).sort()).toEqual(
+      [keptReady, keptNew].sort(),
+    );
+    const jobs = await t.run((ctx) =>
+      ctx.db.system.query("_scheduled_functions").collect(),
+    );
+    expect(jobs.map((job) => job.args[0].key).sort()).toEqual([
+      "old/original.mp4",
+      "old/preview.webm",
+    ]);
+  });
+
+  test("cancelPending removes the caller's pending row and deletes its files", async () => {
+    const { t, addUser, brand, creator, rows, file, preview } = await setup();
+    const other = await asUser(t, await addUser("creator"));
+    const { deliveryId, key } = await creator.mutation(
+      internal.deliveries.insertPending,
+      file,
+    );
+    const { previewKey } = await creator.mutation(
+      internal.deliveries.setPreview,
+      { deliveryId, ...preview },
+    );
+    const cancel = internal.deliveries.cancelPending;
+
+    await expect(brand.mutation(cancel, { deliveryId })).rejects.toThrow(
+      "You do not have permission to do that.",
+    );
+    await expect(other.mutation(cancel, { deliveryId })).rejects.toThrow(
+      "Upload not found.",
+    );
+    expect(await rows()).toHaveLength(1);
+
+    await creator.mutation(cancel, { deliveryId });
+
+    expect(await rows()).toEqual([]);
+    const jobs = await t.run((ctx) =>
+      ctx.db.system.query("_scheduled_functions").collect(),
+    );
+    expect(jobs.map((job) => job.args[0].key).sort()).toEqual(
+      [key, key, previewKey, previewKey].sort(),
+    );
+    await expect(creator.mutation(cancel, { deliveryId })).rejects.toThrow(
+      "Upload not found.",
+    );
   });
 
   test.each([

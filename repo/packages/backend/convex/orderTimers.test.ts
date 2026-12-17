@@ -235,8 +235,6 @@ async function setupAccepted(
         contentType: "video/mp4",
         sizeBytes: 10,
         durationSeconds: 5,
-        previewContentType: "video/webm",
-        previewSizeBytes: 5,
       },
     );
     await creator.mutation(internal.deliveries.submit, { deliveryId });

@@ -88,6 +88,11 @@ export function notificationText(
             : "One of your samples was approved",
         href: "/creator/samples",
       };
+    case "application_rejected":
+      return {
+        text: `${item.businessName ?? "A brand"} did not pick you for ${item.campaignTitle ?? "a campaign"}`,
+        href: "/creator/campaigns",
+      };
     case "payout":
       return {
         text:

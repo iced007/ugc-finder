@@ -56,11 +56,21 @@ function endOfLocalDay(value: string) {
 const draftDaysSchema = z
   .number({ error: "Enter a number of days." })
   .int(`Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`)
-  .min(DRAFT_DAYS_MIN, `Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`)
-  .max(DRAFT_DAYS_MAX, `Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`);
+  .min(
+    DRAFT_DAYS_MIN,
+    `Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`,
+  )
+  .max(
+    DRAFT_DAYS_MAX,
+    `Enter a whole number from ${DRAFT_DAYS_MIN} to ${DRAFT_DAYS_MAX}.`,
+  );
 
 const subscribeToNothing = () => () => {};
 const noDate = () => "";
+
+function Required() {
+  return <span className="text-ink-soft font-normal"> (Required)</span>;
+}
 
 function FieldError({ message }: { message?: string }) {
   return message ? (
@@ -82,7 +92,7 @@ export function BriefForm() {
           Complete your brand profile to post a brief.
         </p>
         <Link
-          className="bg-primary text-white inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold sm:w-auto"
+          className="bg-primary inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold text-white sm:w-auto"
           href="/brand/profile"
         >
           Complete profile
@@ -145,12 +155,10 @@ function BriefFields() {
     }));
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setServerError(null);
-
-    const result = briefSchema.safeParse({
+  function parseBrief() {
+    return briefSchema.safeParse({
       ...text,
+      product: productType === "none" ? "" : text.product,
       referenceLinks: links.map((link) => link.url),
       deadline: endOfLocalDay(deadline),
       templateId,
@@ -161,6 +169,28 @@ function BriefFields() {
         : undefined,
       price: price.trim() === "" ? undefined : Number(price),
     });
+  }
+
+  /** Shows or clears one field's error when the person leaves the field. */
+  function checkField(name: string) {
+    const result = parseBrief();
+    const issue = result.success
+      ? undefined
+      : result.error.issues.find((item) => item.path.join(".") === name);
+
+    setErrors((current) => {
+      const next = { ...current };
+      if (issue) next[name] = issue.message;
+      else delete next[name];
+      return next;
+    });
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setServerError(null);
+
+    const result = parseBrief();
     const days = draftDaysSchema.safeParse(
       draftDays.trim() === "" ? NaN : Number(draftDays),
     );
@@ -192,6 +222,7 @@ function BriefFields() {
     const props = {
       className: multiline ? `${inputClass} py-3` : inputClass,
       maxLength: multiline ? BRIEF_TEXT_MAX_CHARS : BRIEF_TITLE_MAX_CHARS,
+      onBlur: () => checkField(name),
       onChange: (event: { target: { value: string } }) =>
         setText((current) => ({ ...current, [name]: event.target.value })),
       value: text[name],
@@ -199,7 +230,10 @@ function BriefFields() {
 
     return (
       <label className="block">
-        <span className={labelClass}>{label}</span>
+        <span className={labelClass}>
+          {label}
+          <Required />
+        </span>
         {multiline ? <textarea {...props} rows={4} /> : <input {...props} />}
         <FieldError message={errors[name]} />
       </label>
@@ -233,11 +267,15 @@ function BriefFields() {
           <FieldError message={errors.templateId} />
         </fieldset>
         {textField("title", "Title")}
-        {textField("product", "Product")}
+        {productType !== "none" && textField("product", "Product")}
         <label className="block">
-          <span className={labelClass}>Category</span>
+          <span className={labelClass}>
+            Category
+            <Required />
+          </span>
           <select
             className={`mt-2 min-w-0 ${inputClass}`}
+            onBlur={() => checkField("category")}
             onChange={(event) => setCategory(event.target.value)}
             value={category}
           >
@@ -285,10 +323,14 @@ function BriefFields() {
         </fieldset>
         {needsDeclaredValue(productType) && (
           <label className="block">
-            <span className={labelClass}>Declared value (taka)</span>
+            <span className={labelClass}>
+              Declared value (taka)
+              <Required />
+            </span>
             <input
               className={`mt-2 min-w-0 ${inputClass}`}
               inputMode="numeric"
+              onBlur={() => checkField("declaredValue")}
               onChange={(event) => setDeclaredValue(event.target.value)}
               value={declaredValue}
             />
@@ -347,11 +389,15 @@ function BriefFields() {
           <FieldError message={errors.referenceLinks} />
         </fieldset>
         <label className="block">
-          <span className={labelClass}>Deadline</span>
+          <span className={labelClass}>
+            Deadline
+            <Required />
+          </span>
           <input
             className={`mt-2 min-w-0 ${inputClass}`}
             max={maxDate}
             min={minDate}
+            onBlur={() => checkField("deadline")}
             onChange={(event) => setDeadline(event.target.value)}
             type="date"
             value={deadline}
@@ -359,7 +405,10 @@ function BriefFields() {
           <FieldError message={errors.deadline} />
         </label>
         <label className="block">
-          <span className={labelClass}>Days for the first draft</span>
+          <span className={labelClass}>
+            Days for the first draft
+            <Required />
+          </span>
           <input
             aria-describedby="draft-days-help"
             className={`mt-2 min-w-0 ${inputClass}`}
@@ -370,7 +419,10 @@ function BriefFields() {
             type="number"
             value={draftDays}
           />
-          <span className="text-ink-soft mt-1 block text-sm" id="draft-days-help">
+          <span
+            className="text-ink-soft mt-1 block text-sm"
+            id="draft-days-help"
+          >
             Counted from when the creator starts work.
           </span>
           <FieldError message={errors.draftDays} />
@@ -381,6 +433,7 @@ function BriefFields() {
             aria-describedby="price-help"
             className={`mt-2 min-w-0 ${inputClass}`}
             inputMode="numeric"
+            onBlur={() => checkField("price")}
             onChange={(event) => setPrice(event.target.value)}
             value={price}
           />

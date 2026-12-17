@@ -386,6 +386,7 @@ export const listRemovalReports = query({
           postedAt: post.postedAt,
           liveUntil: post.liveUntil,
           removedAt: post.removedAt,
+          reason: post.removalReason,
           proofCount: post.proofKeys.length,
           insightsCount: post.insightsKeys?.length ?? 0,
           removalCount: post.removalKeys?.length ?? 0,
@@ -420,13 +421,28 @@ export const saveInsights = internalMutation({
  * to decide. No money moves, and neither payment happens while it waits.
  */
 export const saveRemoval = internalMutation({
-  args: { orderId: v.id("orders"), keys: v.array(v.string()) },
-  handler: async (ctx, { orderId, keys }) => {
+  args: {
+    orderId: v.id("orders"),
+    keys: v.array(v.string()),
+    reason: v.string(),
+  },
+  handler: async (ctx, { orderId, keys, reason: given }) => {
     const post = await requireRemovable(ctx, orderId);
     checkKeys(orderId, "removal", keys);
 
+    const reason = given.trim();
+    if (reason === "") {
+      throw new ConvexError("Say what is wrong with the post.");
+    }
+    if (reason.length > ORDER_TEXT_MAX_CHARS) {
+      throw new ConvexError(
+        `The reason must be ${ORDER_TEXT_MAX_CHARS} characters or fewer.`,
+      );
+    }
+
     await ctx.db.patch("posts", post._id, {
       removalKeys: keys,
+      removalReason: reason,
       removedAt: Date.now(),
       removalStatus: "pending",
       removalRejectReason: undefined,
@@ -593,7 +609,11 @@ export const submitInsights = action({
 });
 
 export const reportRemoval = action({
-  args: { orderId: v.id("orders"), keys: v.array(v.string()) },
+  args: {
+    orderId: v.id("orders"),
+    keys: v.array(v.string()),
+    reason: v.string(),
+  },
   handler: async (ctx, args): Promise<null> => {
     await requireUploaded(args.keys);
     await ctx.runMutation(internal.posts.saveRemoval, args);

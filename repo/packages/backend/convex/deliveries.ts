@@ -13,8 +13,10 @@ import {
 } from "./_generated/server";
 import {
   AUTO_APPROVE_DAYS,
+  DELIVERY_CLEANUP_BATCH_SIZE,
   DELIVERY_MAX_BYTES,
   DELIVERY_MAX_SECONDS,
+  DELIVERY_PENDING_MAX_AGE_SECONDS,
   MAX_FREE_REVISIONS,
   ORDER_TEXT_MAX_CHARS,
   PREVIEW_CONTENT_TYPES,
@@ -414,9 +416,39 @@ export const getForDownload = internalQuery({
 });
 
 /**
- * Checks the creator, order and files, replaces any unfinished upload with a
- * new pending row and returns the storage keys to sign: the original and its
- * watermarked preview.
+ * Deletes a pending row's stored files now, and again after their upload URLs
+ * expire, so that a PUT made with those URLs in between is removed too. Older
+ * rows share one key for both.
+ */
+async function scheduleObjectDeletion(
+  ctx: MutationCtx,
+  row: Doc<"deliveries">,
+) {
+  const keys = new Set([row.originalKey, row.previewKey]);
+  const uploadExpiresAt = row.createdAt + UPLOAD_URL_TTL_SECONDS * 1000;
+  for (const key of keys) {
+    const object = { key };
+    await ctx.scheduler.runAfter(
+      0,
+      internal.sampleActions.deleteStoredObject,
+      object,
+    );
+    if (uploadExpiresAt > Date.now()) {
+      await ctx.scheduler.runAt(
+        uploadExpiresAt,
+        internal.sampleActions.deleteStoredObject,
+        object,
+      );
+    }
+  }
+}
+
+/**
+ * Checks the caller, order and original file, then adds a new pending row
+ * (deleting an older pending one) and returns the original's storage key to
+ * sign. The preview is added later by `setPreview`, once the browser has made
+ * it; until then `previewKey` has no extension and the row cannot be
+ * confirmed.
  */
 export const insertPending = internalMutation({
   args: {
@@ -424,20 +456,11 @@ export const insertPending = internalMutation({
     contentType: v.string(),
     sizeBytes: v.number(),
     durationSeconds: v.number(),
-    previewContentType: v.string(),
-    previewSizeBytes: v.number(),
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await requireRole(ctx, ["creator"]);
-    const {
-      orderId,
-      contentType,
-      sizeBytes,
-      durationSeconds,
-      previewContentType,
-      previewSizeBytes,
-    } = args;
+    const { orderId, contentType, sizeBytes, durationSeconds } = args;
     const order = await ctx.db.get("orders", orderId);
 
     if (order === null || order.creatorId !== user._id) {
@@ -464,17 +487,6 @@ export const insertPending = internalMutation({
         `The video must be ${DELIVERY_MAX_SECONDS} seconds or shorter.`,
       );
     }
-    if (!isPreviewContentType(previewContentType)) {
-      throw new ConvexError("The preview must be an MP4 or WebM video.");
-    }
-    if (!Number.isInteger(previewSizeBytes) || previewSizeBytes <= 0) {
-      throw new ConvexError("The preview is empty or its size is invalid.");
-    }
-    if (previewSizeBytes > PREVIEW_MAX_BYTES) {
-      throw new ConvexError(
-        `The preview must be ${PREVIEW_MAX_BYTES / (1024 * 1024)} MB or smaller. Try a shorter video.`,
-      );
-    }
     const notes = args.notes?.trim() || undefined;
     if (notes !== undefined && notes.length > ORDER_TEXT_MAX_CHARS) {
       throw new ConvexError(
@@ -486,27 +498,7 @@ export const insertPending = internalMutation({
 
     for (const row of rows.filter((row) => row.status === "pending")) {
       await ctx.db.delete("deliveries", row._id);
-
-      // Both files are deleted now, and again after their upload URLs expire,
-      // so that a PUT made with those URLs in between is removed too. Older
-      // rows share one key for both.
-      const keys = new Set([row.originalKey, row.previewKey]);
-      const uploadExpiresAt = row.createdAt + UPLOAD_URL_TTL_SECONDS * 1000;
-      for (const key of keys) {
-        const object = { key };
-        await ctx.scheduler.runAfter(
-          0,
-          internal.sampleActions.deleteStoredObject,
-          object,
-        );
-        if (uploadExpiresAt > Date.now()) {
-          await ctx.scheduler.runAt(
-            uploadExpiresAt,
-            internal.sampleActions.deleteStoredObject,
-            object,
-          );
-        }
-      }
+      await scheduleObjectDeletion(ctx, row);
     }
 
     // The key holds the delivery ID, so it is set once the row exists.
@@ -521,18 +513,89 @@ export const insertPending = internalMutation({
       status: "pending",
       notes,
       createdAt: Date.now(),
-      previewContentType,
-      previewSizeBytes,
     });
     const folder = `orders/${orderId}/${deliveryId}`;
     const key = `${folder}/original.${EXTENSIONS[contentType]}`;
-    const previewKey = `${folder}/preview.${PREVIEW_EXTENSIONS[previewContentType]}`;
     await ctx.db.patch("deliveries", deliveryId, {
       originalKey: key,
+      previewKey: `${folder}/preview`,
+    });
+
+    return { deliveryId, key };
+  },
+});
+
+/**
+ * Saves the preview's type and size on the caller's pending row, checks them,
+ * and returns the preview's storage key to sign. The key's extension comes
+ * from the type, which is only known once the preview exists.
+ */
+export const setPreview = internalMutation({
+  args: {
+    deliveryId: v.id("deliveries"),
+    previewContentType: v.string(),
+    previewSizeBytes: v.number(),
+  },
+  handler: async (
+    ctx,
+    { deliveryId, previewContentType, previewSizeBytes },
+  ) => {
+    const { delivery, order } = await requireOwnDelivery(ctx, deliveryId);
+    requireAwaitingVideo(order);
+
+    if (!isPreviewContentType(previewContentType)) {
+      throw new ConvexError("The preview must be an MP4 or WebM video.");
+    }
+    if (!Number.isInteger(previewSizeBytes) || previewSizeBytes <= 0) {
+      throw new ConvexError("The preview is empty or its size is invalid.");
+    }
+    if (previewSizeBytes > PREVIEW_MAX_BYTES) {
+      throw new ConvexError(
+        `The preview must be ${PREVIEW_MAX_BYTES / (1024 * 1024)} MB or smaller. Try a shorter video.`,
+      );
+    }
+
+    const previewKey = `orders/${delivery.orderId}/${deliveryId}/preview.${PREVIEW_EXTENSIONS[previewContentType]}`;
+    await ctx.db.patch("deliveries", deliveryId, {
+      previewContentType,
+      previewSizeBytes,
       previewKey,
     });
 
-    return { deliveryId, key, previewKey };
+    return { previewKey };
+  },
+});
+
+/**
+ * Drops the caller's pending row after a failed upload, and deletes its stored
+ * files.
+ */
+export const cancelPending = internalMutation({
+  args: { deliveryId: v.id("deliveries") },
+  handler: async (ctx, { deliveryId }) => {
+    const { delivery } = await requireOwnDelivery(ctx, deliveryId);
+
+    await ctx.db.delete("deliveries", deliveryId);
+    await scheduleObjectDeletion(ctx, delivery);
+  },
+});
+
+/** Cron: drops uploads that never finished, then deletes their files. */
+export const removeStalePending = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - DELIVERY_PENDING_MAX_AGE_SECONDS * 1000;
+    const stale = await ctx.db
+      .query("deliveries")
+      .withIndex("by_status_and_createdAt", (q) =>
+        q.eq("status", "pending").lt("createdAt", cutoff),
+      )
+      .take(DELIVERY_CLEANUP_BATCH_SIZE);
+
+    for (const row of stale) {
+      await ctx.db.delete("deliveries", row._id);
+      await scheduleObjectDeletion(ctx, row);
+    }
   },
 });
 
