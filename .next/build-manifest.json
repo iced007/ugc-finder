@@ -7,9 +7,9 @@
     "static/chunks/0cz1d0mv5g_q7.js"
   ],
   "lowPriorityFiles": [
-    "static/y-FC-pEAafh51UxDIzu4-/_buildManifest.js",
-    "static/y-FC-pEAafh51UxDIzu4-/_ssgManifest.js",
-    "static/y-FC-pEAafh51UxDIzu4-/_clientMiddlewareManifest.js"
+    "static/3U_LmvLCkmBJNvJnFv4mr/_buildManifest.js",
+    "static/3U_LmvLCkmBJNvJnFv4mr/_ssgManifest.js",
+    "static/3U_LmvLCkmBJNvJnFv4mr/_clientMiddlewareManifest.js"
   ],
   "rootMainFiles": [
     "static/chunks/0xe_xnyt07trp.js",
@@ -308,6 +308,19 @@
         94553
       ]
     },
+    "/privacy/page": {
+      "otherChunks": [
+        "static/chunks/0xe_xnyt07trp.js",
+        "static/chunks/3t6i_3lvi_934.js",
+        "static/chunks/1xonfax3hcrx1.js",
+        "static/chunks/3wroifjs762o-.js",
+        "static/chunks/3l8v8bszw0wkk.js",
+        "static/chunks/3r-okv0vpv6lc.js"
+      ],
+      "runtimeModuleIds": [
+        94553
+      ]
+    },
     "/signin/page": {
       "otherChunks": [
         "static/chunks/0xe_xnyt07trp.js",
@@ -335,6 +348,19 @@
       ]
     },
     "/sso-callback/page": {
+      "otherChunks": [
+        "static/chunks/0xe_xnyt07trp.js",
+        "static/chunks/3t6i_3lvi_934.js",
+        "static/chunks/1xonfax3hcrx1.js",
+        "static/chunks/3wroifjs762o-.js",
+        "static/chunks/3l8v8bszw0wkk.js",
+        "static/chunks/3r-okv0vpv6lc.js"
+      ],
+      "runtimeModuleIds": [
+        94553
+      ]
+    },
+    "/terms/page": {
       "otherChunks": [
         "static/chunks/0xe_xnyt07trp.js",
         "static/chunks/3t6i_3lvi_934.js",

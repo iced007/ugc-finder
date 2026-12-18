@@ -219,6 +219,12 @@
       "namedRegex": "^/opengraph\\-image\\.png(?:/)?$"
     },
     {
+      "page": "/privacy",
+      "regex": "^/privacy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/privacy(?:/)?$"
+    },
+    {
       "page": "/robots.txt",
       "regex": "^/robots\\.txt(?:/)?$",
       "routeKeys": {},
@@ -247,6 +253,12 @@
       "regex": "^/sso\\-callback(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/sso\\-callback(?:/)?$"
+    },
+    {
+      "page": "/terms",
+      "regex": "^/terms(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/terms(?:/)?$"
     },
     {
       "page": "/waitlist",

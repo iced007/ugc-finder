@@ -24,10 +24,12 @@
   "/onboarding/page": "/onboarding",
   "/opengraph-image.png/route": "/opengraph-image.png",
   "/page": "/",
+  "/privacy/page": "/privacy",
   "/robots.txt/route": "/robots.txt",
   "/signin/page": "/signin",
   "/signup/page": "/signup",
   "/sitemap.xml/route": "/sitemap.xml",
   "/sso-callback/page": "/sso-callback",
+  "/terms/page": "/terms",
   "/waitlist/page": "/waitlist"
 }

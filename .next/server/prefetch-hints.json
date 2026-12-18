@@ -382,6 +382,20 @@
       }
     }
   },
+  "/privacy": {
+    "hints": 49152,
+    "slots": {
+      "children": {
+        "hints": 49216,
+        "slots": {
+          "children": {
+            "hints": 49312,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
   "/signin": {
     "hints": 49152,
     "slots": {
@@ -411,6 +425,20 @@
     }
   },
   "/sso-callback": {
+    "hints": 49152,
+    "slots": {
+      "children": {
+        "hints": 49216,
+        "slots": {
+          "children": {
+            "hints": 49312,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "/terms": {
     "hints": 49152,
     "slots": {
       "children": {

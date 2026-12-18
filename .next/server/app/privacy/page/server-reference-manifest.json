@@ -1,0 +1,25 @@
+{
+  "node": {
+    "00dc69065877a9624afbf088a867dfe3e0d6c18261": {
+      "workers": {
+        "app/privacy/page": {
+          "moduleId": 49659,
+          "async": false
+        }
+      },
+      "exportedName": "invalidateCacheAction",
+      "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js"
+    },
+    "00ebd9d812e258a793574177572a9b3c779ab809cd": {
+      "workers": {
+        "app/privacy/page": {
+          "moduleId": 49659,
+          "async": false
+        }
+      },
+      "exportedName": "deleteKeylessAction",
+      "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/keyless-actions.js"
+    }
+  },
+  "edge": {}
+}

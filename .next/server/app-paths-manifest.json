@@ -24,10 +24,12 @@
   "/onboarding/page": "app/onboarding/page.js",
   "/opengraph-image.png/route": "app/opengraph-image.png/route.js",
   "/page": "app/page.js",
+  "/privacy/page": "app/privacy/page.js",
   "/robots.txt/route": "app/robots.txt/route.js",
   "/signin/page": "app/signin/page.js",
   "/signup/page": "app/signup/page.js",
   "/sitemap.xml/route": "app/sitemap.xml/route.js",
   "/sso-callback/page": "app/sso-callback/page.js",
+  "/terms/page": "app/terms/page.js",
   "/waitlist/page": "app/waitlist/page.js"
 }
