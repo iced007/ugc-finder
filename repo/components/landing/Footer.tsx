@@ -28,8 +28,8 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Legal",
     links: [
-      { label: "Terms", href: null },
-      { label: "Privacy", href: null },
+      { label: "Terms", href: "/terms" },
+      { label: "Privacy", href: "/privacy" },
       { label: "Refund policy", href: null },
     ],
   },
