@@ -39,12 +39,12 @@ const ICON = "h-5 w-5";
 const SOCIALS: { name: string; href: string | null; icon: ReactNode }[] = [
   {
     name: "Facebook",
-    href: null,
+    href: "https://www.facebook.com/share/1JYu5GM3wY/",
     icon: <path d="M14 8h2V5h-2.5C11.6 5 10.5 6.3 10.5 8.3V10H8.5v3h2v6h3v-6h2.2l.4-3h-2.6V8.6c0-.4.2-.6.5-.6Z" />,
   },
   {
     name: "Instagram",
-    href: null,
+    href: "https://www.instagram.com/jorabdofficial",
     icon: (
       <>
         <rect x="4" y="4" width="16" height="16" rx="4.5" />
