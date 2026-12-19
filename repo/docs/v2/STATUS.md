@@ -454,3 +454,11 @@ Specs: `docs/v2/tasks/qa-01.md`. Any order, except QA.7a before QA.7b; QA.3, QA.
 - [x] QA.6b Onboarding and badge — one-click username, badge names what is missing, no business-name prefill
 - [x] QA.7a Upload during preview — original uploads while the preview records, pending delivery cancelled on failure (Slow 4G times not measured: needs sign-in)
 - [x] QA.7b Delivery cleanup — cron removes pending deliveries older than an hour and their files
+
+## FAQ 01: anyone can hire anyone
+
+Specs: `docs/v2/tasks/faq-01.md`; the owner decisions are at the top of that file. FQ.1 and FQ.3 on `main` in any order; FQ.2 on `waiting` after FQ.1 is merged into it. One task per session.
+
+- [ ] FQ.1 FAQ page
+- [ ] FQ.2 Waitlist wording for the FAQ
+- [ ] FQ.3 Hiring wording on the role choice
