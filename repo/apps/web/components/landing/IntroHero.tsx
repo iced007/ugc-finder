@@ -809,6 +809,7 @@ export function IntroHero({ header }: { header: ReactNode }) {
     <section
       aria-label="Introduction"
       className={cx(styles.root, final && styles.skipped)}
+      data-night-top=""
       ref={ref}
     >
       <div className={styles.header}>{header}</div>
@@ -830,7 +831,7 @@ export function IntroHero({ header }: { header: ReactNode }) {
         className={cx(
           styles.skip,
           styles.seq,
-          "bg-canvas/12 text-canvas hover:bg-canvas/20 absolute bottom-5 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-(--radius-control) px-3.5 text-sm font-medium transition-colors md:right-10 md:left-auto md:translate-x-0",
+          "bg-canvas/12 text-canvas hover:bg-canvas/20 absolute left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-(--radius-control) px-3.5 text-sm font-medium transition-colors md:right-10 md:left-auto md:translate-x-0",
         )}
         onClick={() => setSkipped(true)}
         type="button"

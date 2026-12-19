@@ -353,3 +353,12 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Pages that open on night (landing hero, waitlist): iOS Safari tints the
+   status bar and the strip behind its toolbar from the page ground, so make
+   it night there instead of a cream band above and below the page. Outside
+   any layer so it beats the body's `bg-canvas` class. */
+html:has([data-night-top]),
+html:has([data-night-top]) body {
+  background: var(--color-night);
+}
