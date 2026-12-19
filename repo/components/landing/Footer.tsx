@@ -87,10 +87,10 @@ export function Footer() {
 
   return (
     // The navy focus ring doesn't show on night.
-    <footer className="bg-night text-canvas [&_:focus-visible]:outline-marigold">
-      <div className="mx-auto w-full max-w-6xl px-5 pt-14 sm:px-8 sm:pt-18">
-        <div className="grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
-          <div className="flex flex-col gap-6">
+    <footer className="flex min-h-svh flex-col bg-night text-canvas [&_:focus-visible]:outline-marigold">
+      <div className="mx-auto w-full max-w-6xl shrink-0 px-5 pt-10 sm:px-8 sm:pt-16 md:pt-10 md:pb-8">
+        <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
+          <div className="flex flex-col gap-5">
             <Link className="inline-flex min-h-11 items-center self-start" href="/">
               <Logo className="h-9 w-auto sm:h-10" tone="dark" />
             </Link>
@@ -126,6 +126,9 @@ export function Footer() {
                 ))}
               </ul>
             )}
+            {/* Desktop: the copyright sits here instead of its own row, so the
+                drawing below gets the height to show whole. */}
+            <p className="hidden text-[13px] leading-5 text-canvas/78 md:block">© 2026 {APP_NAME}. All rights reserved.</p>
           </div>
 
           <nav aria-label="Footer" className="grid grid-cols-3 gap-x-4 sm:gap-8">
@@ -146,18 +149,19 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-14 flex flex-col gap-1.5 border-t border-canvas/16 py-6 text-[13px] leading-5 text-canvas/78 sm:mt-14 sm:flex-row sm:justify-between sm:gap-6">
+        <div className="mt-8 flex flex-col gap-1.5 border-t md:hidden border-canvas/16 py-5 text-[13px] leading-5 text-canvas/78 sm:mt-12 sm:flex-row sm:justify-between sm:gap-6">
           <p>© 2026 {APP_NAME}. All rights reserved.</p>
         </div>
       </div>
 
       {/* Decoration only: an evening on the Buriganga. One SVG, about 27 KB
-          gzipped, loaded only when the footer comes near the screen. Phones
-          show the middle of it (creator and rickshaw) at a fixed height. */}
+          gzipped, loaded only when the footer comes near the screen. The footer
+          is one screen tall: the drawing fills the height left under the text,
+          cropped from the top so the ground always shows (at least 140px). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         alt=""
-        className="mt-6 block h-[260px] w-full object-cover object-[54%_100%] sm:h-auto sm:object-center"
+        className="block h-0 min-h-[140px] w-full grow basis-0 object-cover object-[54%_100%] sm:object-bottom"
         decoding="async"
         height={456}
         loading="lazy"
