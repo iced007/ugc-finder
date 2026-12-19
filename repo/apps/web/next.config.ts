@@ -16,6 +16,9 @@ const CONVEX = [`https://${convexHost}`, `wss://${convexHost}`];
 const R2 = "https://*.r2.cloudflarestorage.com";
 const TURNSTILE = "https://challenges.cloudflare.com";
 const CLERK_IMAGES = "https://img.clerk.com";
+// Cloudflare Web Analytics (CF.1): the beacon script, and where it reports.
+const CF_BEACON = "https://static.cloudflareinsights.com";
+const CF_INSIGHTS = "https://cloudflareinsights.com";
 
 function policy(directives: Record<string, string[]>) {
   return Object.entries(directives)
@@ -33,8 +36,8 @@ const enforcedPolicy = policy({
 // Report-only until signed-in use shows no warnings (SH.1).
 const reportOnlyPolicy = policy({
   "default-src": ["'self'"],
-  "script-src": ["'self'", "'unsafe-inline'", CLERK, TURNSTILE],
-  "connect-src": ["'self'", CLERK, ...CONVEX, R2],
+  "script-src": ["'self'", "'unsafe-inline'", CLERK, TURNSTILE, CF_BEACON],
+  "connect-src": ["'self'", CLERK, ...CONVEX, R2, CF_INSIGHTS],
   "img-src": ["'self'", "data:", "blob:", CLERK_IMAGES, R2],
   "media-src": ["'self'", "blob:", R2],
   "frame-src": [TURNSTILE],

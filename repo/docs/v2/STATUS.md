@@ -5,7 +5,7 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
 **Current focus:** Next: PB.0 Docs for the bKash sandbox. FAQ 01: FQ.3 on main.\
-Last done: FQ.2 and FQ.4 on waiting. Not verified: their layout at 360px and desktop (the waiting worktree preview builds no Tailwind styles).\
+Last done: CF.1 on main and CF.2 on waiting. Not verified: the beacon on jora.bd after the cPanel deploy and visits in the Cloudflare dashboard.\
 Older unverified checks: git history of this file.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -463,3 +463,10 @@ Specs: `docs/v2/tasks/faq-01.md`; the owner decisions are at the top of that fil
 - [x] FQ.2 FAQ page on the waitlist site — FQ.1 ported to waiting, waitlist intro and links, not-open-yet answer
 - [ ] FQ.3 Hiring wording on the role choice
 - [x] FQ.4 One waitlist button and the FAQ in the hero — Join the waitlist plus Read the FAQ, I want to hire on the form and footer
+
+## Analytics
+
+Specs: `docs/v2/tasks/analytics.md`. CF.1 on `main`, CF.2 on `waiting`.
+
+- [x] CF.1 Cloudflare Web Analytics beacon — production-only beacon in the root layout, two hosts added to the CSP
+- [x] CF.2 Beacon on the waitlist site — CF.1 on waiting
