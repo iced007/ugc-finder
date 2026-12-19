@@ -4,11 +4,19 @@
    the final frame, so skipping, a repeat visit or reduced motion simply turn
    the animations off. Timings live in IntroHero.tsx and docs/v2/brand.md. */
 
+/* Full screen on phones: the night ground reaches the bottom of the screen,
+   behind the browser's toolbar (iOS Safari draws the page under it). The
+   picture stays in the part the toolbar never covers (100svh): --bar is the
+   strip under the toolbar, kept as padding, so contentRect is still 100svh.
+   On desktop --bar is 0. */
 .intro-root {
+  --bar: calc(100lvh - 100svh);
   position: relative;
+  box-sizing: border-box;
   overflow: hidden;
-  height: 100svh;
-  min-height: 600px;
+  height: 100lvh;
+  min-height: calc(600px + var(--bar));
+  padding-bottom: var(--bar);
   background: var(--color-night);
 }
 
@@ -20,7 +28,7 @@
 .intro-stage {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(50% - var(--bar) / 2);
   transform: translate(-50%, -50%) scale(var(--s, 1));
 }
 
@@ -438,6 +446,8 @@
 }
 
 .intro-skip {
+  /* Above the toolbar strip, not under it. */
+  bottom: calc(1.25rem + var(--bar));
   opacity: 0;
   visibility: hidden;
   animation:

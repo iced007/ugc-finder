@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function WaitlistPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role } = await searchParams;
   return (
-    <div className="flex min-h-svh flex-col bg-night text-canvas">
+    <div className="flex min-h-svh flex-col bg-night text-canvas" data-night-top="">
       {/* The navy focus ring does not show on night. */}
       <div className="[&_:focus-visible]:outline-marigold">
         <Header tone="night" />

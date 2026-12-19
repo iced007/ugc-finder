@@ -35,7 +35,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
 ];
 
-const ICON = "h-5 w-5";
+const ICON = "h-6 w-6";
 const SOCIALS: { name: string; href: string | null; icon: ReactNode }[] = [
   {
     name: "Facebook",
@@ -88,9 +88,9 @@ export function Footer() {
   return (
     // The navy focus ring doesn't show on night.
     <footer className="bg-night text-canvas [&_:focus-visible]:outline-marigold">
-      <div className="mx-auto w-full max-w-6xl px-5 pt-12 sm:px-8 sm:pt-18">
-        <div className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
-          <div className="flex flex-col gap-5">
+      <div className="mx-auto w-full max-w-6xl px-5 pt-14 sm:px-8 sm:pt-18">
+        <div className="grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
+          <div className="flex flex-col gap-6">
             <Link className="inline-flex min-h-11 items-center self-start" href="/">
               <Logo className="h-9 w-auto sm:h-10" tone="dark" />
             </Link>
@@ -99,12 +99,12 @@ export function Footer() {
               creator is paid once the post is live.
             </p>
             {socials.length > 0 && (
-              <ul className="-ml-3 flex gap-1">
+              <ul className="flex gap-3">
                 {socials.map((s) => (
                   <li key={s.name}>
                     <a
                       aria-label={`${APP_NAME} on ${s.name}`}
-                      className="inline-flex h-11 w-11 items-center justify-center text-canvas/80 transition-colors duration-(--duration-base) ease-(--ease-soft) hover:text-pink-light"
+                      className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-canvas/24 text-canvas transition-colors duration-(--duration-base) ease-(--ease-soft) hover:border-pink-light hover:text-pink-light"
                       href={s.href}
                       rel="noopener noreferrer"
                       target="_blank"
@@ -128,10 +128,10 @@ export function Footer() {
             )}
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 sm:gap-8">
+          <nav aria-label="Footer" className="grid grid-cols-3 gap-x-4 sm:gap-8">
             {columns.map((c) => (
               <div key={c.title}>
-                <h2 className="mb-2 font-display text-sm font-bold tracking-normal">{c.title}</h2>
+                <h2 className="mb-3 font-display text-sm font-bold tracking-normal">{c.title}</h2>
                 <ul className="flex flex-col sm:gap-1.5">
                   {c.links.map((l) => (
                     <li key={l.label}>
@@ -146,7 +146,7 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col gap-1.5 border-t border-canvas/16 py-5 text-[13px] leading-5 text-canvas/78 sm:mt-14 sm:flex-row sm:justify-between sm:gap-6">
+        <div className="mt-14 flex flex-col gap-1.5 border-t border-canvas/16 py-6 text-[13px] leading-5 text-canvas/78 sm:mt-14 sm:flex-row sm:justify-between sm:gap-6">
           <p>© 2026 {APP_NAME}. All rights reserved.</p>
         </div>
       </div>
@@ -157,7 +157,7 @@ export function Footer() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         alt=""
-        className="mt-1 block h-[260px] w-full object-cover object-[54%_100%] sm:h-auto sm:object-center"
+        className="mt-6 block h-[260px] w-full object-cover object-[54%_100%] sm:h-auto sm:object-center"
         decoding="async"
         height={456}
         loading="lazy"
