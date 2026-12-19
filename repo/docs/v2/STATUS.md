@@ -4,8 +4,8 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: PB.0 Docs for the bKash sandbox. FAQ 01: FQ.3 on main, then FQ.2 and FQ.4 on waiting.\
-Last done: FQ.1 FAQ page. Not verified: none.\
+**Current focus:** Next: PB.0 Docs for the bKash sandbox. FAQ 01: FQ.3 on main.\
+Last done: FQ.2 and FQ.4 on waiting. Not verified: their layout at 360px and desktop (the waiting worktree preview builds no Tailwind styles).\
 Older unverified checks: git history of this file.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -460,6 +460,6 @@ Specs: `docs/v2/tasks/qa-01.md`. Any order, except QA.7a before QA.7b; QA.3, QA.
 Specs: `docs/v2/tasks/faq-01.md`; the owner decisions are at the top of that file. FQ.1 and FQ.3 on `main` in any order; FQ.2, then FQ.4, on `waiting` after FQ.1 (`waiting` has its own layout; see the spec). One task per session.
 
 - [x] FQ.1 FAQ page — /faq with rickshaw band, section index and 18 questions; FAQ replaces How it works in the footer; sitemap entry; theme-color
-- [ ] FQ.2 FAQ page on the waitlist site
+- [x] FQ.2 FAQ page on the waitlist site — FQ.1 ported to waiting, waitlist intro and links, not-open-yet answer
 - [ ] FQ.3 Hiring wording on the role choice
-- [ ] FQ.4 One waitlist button and the FAQ in the hero
+- [x] FQ.4 One waitlist button and the FAQ in the hero — Join the waitlist plus Read the FAQ, I want to hire on the form and footer
