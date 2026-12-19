@@ -67,6 +67,11 @@ const organizationJsonLd = JSON.stringify({
   areaServed: "BD",
 });
 
+// Cloudflare Web Analytics (CF.2). The token is public; production only, so dev sends nothing.
+const cloudflareBeacon = JSON.stringify({
+  token: "5d615cbd63a34c6287131853e3221636",
+});
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -93,6 +98,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <ConvexClerkProvider>{children}</ConvexClerkProvider>
           </ClerkProvider>
         </Suspense>
+        {process.env.NODE_ENV === "production" && (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={cloudflareBeacon}
+          />
+        )}
       </body>
     </html>
   );
