@@ -18,6 +18,7 @@ import {
 } from "@/components/landing/introChats";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
+import { WAITLIST_FREE_ORDERS } from "@/convex/lib/config";
 import "./IntroHero.css";
 
 // Class names in IntroHero.css. A plain stylesheet with an `intro-` prefix:
@@ -469,6 +470,15 @@ function ScrollCue({ style, delay }: { style: CSSProperties; delay: number }) {
   );
 }
 
+// Waitlist perk line under the hero buttons (owner decision, 2026-12-19).
+function HeroPerk({ phone }: { phone: boolean }) {
+  return (
+    <p className={cx("text-canvas/80", phone ? "mt-2 text-center text-[13px]" : "mt-3 text-sm")}>
+      Join early. Get no JORA fees on your first {WAITLIST_FREE_ORDERS} orders.
+    </p>
+  );
+}
+
 // Grow as the stage shrinks, so they stay at least 48px tall on screen.
 function HeroButtons({ phone }: { phone: boolean }) {
   const shared = cx(
@@ -717,8 +727,9 @@ function Stage({
             style={vars({ "--in": "11.4s" })}
           >
             <HeroButtons phone />
+            <HeroPerk phone />
           </div>
-          <ScrollCue delay={11.6} style={{ left: 75, top: 744 }} />
+          <ScrollCue delay={11.6} style={{ left: 75, top: 764 }} />
         </>
       ) : (
         <>
@@ -750,6 +761,7 @@ function Stage({
               style={vars({ "--in": "11.7s" })}
             >
               <HeroButtons phone={false} />
+              <HeroPerk phone={false} />
             </div>
           </div>
           <ScrollCue delay={11.85} style={{ left: 600, top: 796 }} />

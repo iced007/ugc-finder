@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/ui/Field";
 import { api } from "@/convex/_generated/api";
+import { WAITLIST_FREE_ORDERS } from "@/convex/lib/config";
 import { userMessage } from "@/lib/userError";
 
 const ROLES = [
@@ -15,6 +16,37 @@ const ROLES = [
 ] as const;
 
 type Role = (typeof ROLES)[number]["value"];
+
+// Waitlist perks by role (owner decision, 2026-12-19). Never show the fee's size.
+const PERKS: Record<Role, string[]> = {
+  creator: [
+    `No JORA fee on your first ${WAITLIST_FREE_ORDERS} orders.`,
+    "Get your handle before we open to everyone.",
+    "Be among the first creators people see on JORA.",
+  ],
+  brand: [
+    `No JORA fee on your first ${WAITLIST_FREE_ORDERS} orders.`,
+    "We\u2019ll help you with your first order, from the brief to the post.",
+  ],
+};
+
+const NEXT_STEP: Record<Role, string> = {
+  creator: "We\u2019ll email you from hello@jora.bd before we open so you can claim your handle.",
+  brand: "We\u2019ll email you from hello@jora.bd before we open to plan your first order.",
+};
+
+function Perks({ role }: { role: Role }) {
+  return (
+    <div className="text-sm motion-safe:animate-[rise-in_240ms_var(--ease-soft)_both]" key={role}>
+      <p className="font-semibold">As a thank you for joining early:</p>
+      <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-ink-soft">
+        {PERKS[role].map((perk) => (
+          <li key={perk}>{perk}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 const emailSchema = z.email("Enter a valid email address.");
 
@@ -93,8 +125,15 @@ export function WaitlistForm({ initialRole }: { initialRole?: Role }) {
   if (done) {
     return (
       <div className="motion-safe:animate-[rise-in_240ms_var(--ease-soft)_both]" role="status">
-        <h2 className="text-2xl font-extrabold">You&apos;re on the list</h2>
-        <p className="mt-2 text-ink-soft">We&apos;ll email you when your spot is ready.</p>
+        <h2 className="text-2xl font-extrabold">You&apos;re on the list.</h2>
+        {role ? (
+          <>
+            <div className="mt-4">
+              <Perks role={role} />
+            </div>
+            <p className="mt-4 text-ink-soft">{NEXT_STEP[role]}</p>
+          </>
+        ) : null}
       </div>
     );
   }
@@ -141,6 +180,11 @@ export function WaitlistForm({ initialRole }: { initialRole?: Role }) {
           <p className="mt-1.5 text-sm text-danger" id="waitlist-role-error">
             {errors.role}
           </p>
+        ) : null}
+        {role ? (
+          <div className="mt-4">
+            <Perks role={role} />
+          </div>
         ) : null}
       </fieldset>
       <Field error={errors.email} label="Email">

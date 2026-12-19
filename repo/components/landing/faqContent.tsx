@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { WAITLIST_FREE_ORDERS } from "@/convex/lib/config";
 
 // FAQ copy (docs/v2/tasks/faq-01.md). Says what happens, never how it works:
 // no payment split, timings, revision count, fee or payout details.
@@ -161,6 +162,27 @@ export const FAQ_SECTIONS: FaqSection[] = [
             We&apos;re not open yet. Nothing can be bought, sold or paid for on the site today.{" "}
             <Link href="/waitlist">Join the waitlist</Link> and we&apos;ll tell you when we open.
           </p>
+        ),
+      },
+      {
+        // Waitlist perks (owner decision, 2026-12-19): names the fee, never its size.
+        question: "Why join the waitlist?",
+        answer: (
+          <>
+            <p>You&apos;ll get a few perks for signing up before JORA opens.</p>
+            <p>Creators:</p>
+            <ul>
+              <li>No JORA fee on your first {WAITLIST_FREE_ORDERS} orders.</li>
+              <li>Get your handle before we open to everyone.</li>
+              <li>Be among the first creators people see on JORA.</li>
+            </ul>
+            <p>People hiring:</p>
+            <ul>
+              <li>No JORA fee on your first {WAITLIST_FREE_ORDERS} orders.</li>
+              <li>We&apos;ll help with your first order, from the brief to the post.</li>
+            </ul>
+            <p>We&apos;ll email you from hello@jora.bd before we open.</p>
+          </>
         ),
       },
     ],

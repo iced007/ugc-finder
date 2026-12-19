@@ -159,3 +159,7 @@ export const CAMPAIGN_SUGGESTION_SCAN_LIMIT = 500;
 
 // Waitlist: longest email accepted.
 export const WAITLIST_EMAIL_MAX_LENGTH = 254;
+
+// Waitlist perk: orders with no JORA fee for people who joined the waitlist
+// (owner decision, 2026-12-19). Shown on the waitlist site; not applied to orders yet.
+export const WAITLIST_FREE_ORDERS = 3;
