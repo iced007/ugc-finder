@@ -1,4 +1,4 @@
-:HL["/_next/static/chunks/1mxzyy38izzon.css","style"]
+:HL["/_next/static/chunks/0j-bc-92logdy.css","style"]
 :HL["/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/_next/static/media/DTOctopiaNeue_Regular-s.p.3sye4_h-mthzh.otf","font",{"crossOrigin":"","type":"font/otf"}]
 :HL["/_next/static/media/abedba5dcd3c56a0-s.p.43mqagctl8tum.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
@@ -9,4 +9,4 @@
 3:[["children",{"s":{"n":"orderId","t":"d","k":null,"s":[]},"h":57442,"c":"$Q4"}]]
 2:[["children",{"s":"orders","h":57442,"c":"$Q3"}]]
 1:[["children",{"s":"brand","h":57410,"c":"$Q2"}]]
-0:{"b":"Lfit6fuYbQ4OZvR6r0Lgw","t":{"t":{"s":"","h":57362,"c":"$Q1"}}}
+0:{"b":"RejXsiJ3bIojDlyVYbxzn","t":{"t":{"s":"","h":57362,"c":"$Q1"}}}
