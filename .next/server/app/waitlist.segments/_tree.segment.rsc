@@ -7,4 +7,4 @@
 :HL["/_next/static/media/fe077642404ed562-s.p.3eswb6t44uyhi.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":16546}]]
 1:[["children",{"s":"waitlist","h":16450,"c":"$Q2"}]]
-0:{"b":"tkawrCH7WalDQJHOgQecg","t":{"t":{"s":"","h":16402,"c":"$Q1"}}}
+0:{"b":"5saytj0wNyYxDbB-ZmjH2","t":{"t":{"s":"","h":16402,"c":"$Q1"}}}

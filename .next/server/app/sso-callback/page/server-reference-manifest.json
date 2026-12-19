@@ -1,6 +1,6 @@
 {
   "node": {
-    "00bbeed3908ea48185a1a23c292be48bb6b87b428f": {
+    "00f9df7d06eeed4bee6f19eedd06917d9490cd51d2": {
       "workers": {
         "app/sso-callback/page": {
           "moduleId": 1402,
@@ -10,7 +10,7 @@
       "exportedName": "invalidateCacheAction",
       "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js"
     },
-    "00a3004b5f0d91ceb741d1566fd43048766a638073": {
+    "00d5f175635625318e9c4adde47aa28c952eeaa336": {
       "workers": {
         "app/sso-callback/page": {
           "moduleId": 1402,
