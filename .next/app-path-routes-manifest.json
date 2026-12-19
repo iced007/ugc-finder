@@ -20,6 +20,7 @@
   "/creators/[profileId]/page": "/creators/[profileId]",
   "/creators/page": "/creators",
   "/dashboard/page": "/dashboard",
+  "/faq/page": "/faq",
   "/icon.svg/route": "/icon.svg",
   "/onboarding/page": "/onboarding",
   "/opengraph-image.png/route": "/opengraph-image.png",

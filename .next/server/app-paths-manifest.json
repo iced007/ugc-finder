@@ -20,6 +20,7 @@
   "/creators/[profileId]/page": "app/creators/[profileId]/page.js",
   "/creators/page": "app/creators/page.js",
   "/dashboard/page": "app/dashboard/page.js",
+  "/faq/page": "app/faq/page.js",
   "/icon.svg/route": "app/icon.svg/route.js",
   "/onboarding/page": "app/onboarding/page.js",
   "/opengraph-image.png/route": "app/opengraph-image.png/route.js",

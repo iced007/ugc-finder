@@ -1,0 +1,25 @@
+{
+  "node": {
+    "00b7e37eb8b2ffe4ce4c5c2ebb144c5181e0a8a5eb": {
+      "workers": {
+        "app/faq/page": {
+          "moduleId": 70439,
+          "async": false
+        }
+      },
+      "exportedName": "invalidateCacheAction",
+      "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js"
+    },
+    "00b0e7d5c140906dc04226b40ed1116317670ab806": {
+      "workers": {
+        "app/faq/page": {
+          "moduleId": 70439,
+          "async": false
+        }
+      },
+      "exportedName": "deleteKeylessAction",
+      "filename": "node_modules/@clerk/nextjs/dist/esm/app-router/keyless-actions.js"
+    }
+  },
+  "edge": {}
+}

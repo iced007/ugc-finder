@@ -6,7 +6,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 105359,
+      "htmlSize": 105223,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -635,6 +635,42 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/faq": {
+      "renderingMode": "PARTIALLY_STATIC",
+      "routeType": "page",
+      "response": "complete",
+      "compute": "static",
+      "htmlSize": 115874,
+      "experimentalPPR": true,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight).*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/faq",
+      "dataRoute": "/faq.rsc",
+      "prefetchDataRoute": "/faq.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/icon.svg": {
       "initialHeaders": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -742,7 +778,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 46893,
+      "htmlSize": 46843,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -952,7 +988,7 @@
       "routeType": "page",
       "response": "complete",
       "compute": "static",
-      "htmlSize": 47007,
+      "htmlSize": 46957,
       "experimentalPPR": true,
       "experimentalBypassFor": [
         {
@@ -1211,8 +1247,8 @@
   },
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "42e5b83d823ba38bbbe8c5f71dcb0f62",
-    "previewModeSigningKey": "b408dab0835a29c4646758fa2c7d842b0b2f58486f8edcd8903f8a6d12928ece",
-    "previewModeEncryptionKey": "3b8600028ce2cf2fa20bf26428281cdbb1a7223601bd7e0be810b163ff0083fb"
+    "previewModeId": "549e1d7e3ef5da4adc54dbd66913aff3",
+    "previewModeSigningKey": "3fe284dd7cd99ecd82cefa1989592e1e51223f8f0ca71a3494eb73622f82a948",
+    "previewModeEncryptionKey": "1fb79edfdeea2395db5be042051a809ecf665bf167612d88e546c56f0bb3e34e"
   }
 }
