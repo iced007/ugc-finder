@@ -11,7 +11,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
     links: [
-      { label: "How it works", href: "/#how-it-works" },
+      { label: "FAQ", href: "/faq" },
       { label: "Post a brief", href: "/signup" },
       { label: "Join as a creator", href: "/signup" },
     ],
@@ -155,12 +155,14 @@ export function Footer() {
 
       {/* Decoration only: an evening on the Buriganga. One SVG, about 27 KB
           gzipped, loaded only when the footer comes near the screen. The footer
-          is one screen tall: the drawing fills the height left under the text,
-          cropped from the top so the ground always shows (at least 140px). */}
+          is at least one screen tall. Phones: the drawing fills the height left
+          under the text, cropped from the top so the ground shows (at least
+          140px). md and up: the drawing shows whole at the bottom, and any spare
+          height is empty night sky above it. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         alt=""
-        className="block h-0 min-h-[140px] w-full grow basis-0 object-cover object-[54%_100%] sm:object-bottom"
+        className="block h-0 min-h-[140px] w-full grow basis-0 object-cover object-[54%_100%] sm:object-bottom md:mt-auto md:h-auto md:min-h-0 md:grow-0 md:basis-auto"
         decoding="async"
         height={456}
         loading="lazy"

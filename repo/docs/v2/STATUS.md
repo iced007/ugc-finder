@@ -4,8 +4,8 @@ The checklist. Tick a task and add a one-line note at the end of every task (eac
 
 What to build for each task is in `docs/v2/tasks/phase-N.md`. A task with no spec there must not be started.
 
-**Current focus:** Next: PB.0 Docs for the bKash sandbox.\
-Last done: QA.2 to QA.7b. Not verified (needs sign-in): sample upload checks (QA.2), post report and dispute screens (QA.3), campaign labels and form (QA.4), brief, hire and ship forms (QA.5), payout number and profile link (QA.6a), username and badge (QA.6b), Slow 4G upload times (QA.7a).\
+**Current focus:** Next: PB.0 Docs for the bKash sandbox. FAQ 01: FQ.3 on main, then FQ.2 and FQ.4 on waiting.\
+Last done: FQ.1 FAQ page. Not verified: none.\
 Older unverified checks: git history of this file.
 **Open issues:** the items in [known-issues.md](known-issues.md). Check the issues list before a task that touches the same files.
 
@@ -457,8 +457,9 @@ Specs: `docs/v2/tasks/qa-01.md`. Any order, except QA.7a before QA.7b; QA.3, QA.
 
 ## FAQ 01: anyone can hire anyone
 
-Specs: `docs/v2/tasks/faq-01.md`; the owner decisions are at the top of that file. FQ.1 and FQ.3 on `main` in any order; FQ.2 on `waiting` after FQ.1 is merged into it. One task per session.
+Specs: `docs/v2/tasks/faq-01.md`; the owner decisions are at the top of that file. FQ.1 and FQ.3 on `main` in any order; FQ.2, then FQ.4, on `waiting` after FQ.1 (`waiting` has its own layout; see the spec). One task per session.
 
-- [ ] FQ.1 FAQ page
-- [ ] FQ.2 Waitlist wording for the FAQ
+- [x] FQ.1 FAQ page — /faq with rickshaw band, section index and 18 questions; FAQ replaces How it works in the footer; sitemap entry; theme-color
+- [ ] FQ.2 FAQ page on the waitlist site
 - [ ] FQ.3 Hiring wording on the role choice
+- [ ] FQ.4 One waitlist button and the FAQ in the hero

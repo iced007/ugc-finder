@@ -2,7 +2,9 @@
 
 Goal: a public FAQ page built around one idea: anyone can hire anyone on JORA. Hiring is open to individuals as well as brands, and the role choice says so. Owner decisions, 2026-12-19.
 
-FQ.1 and FQ.3 run on `main`, in any order, one per session. FQ.2 runs on the `waiting` branch after FQ.1 has been merged into it.
+FQ.1 and FQ.3 run on `main`, in any order, one per session. FQ.2 and then FQ.4 run on the `waiting` branch, after FQ.1. The owner tells the agent to switch to `waiting`, and back to `main` to tick STATUS.md.
+
+**`waiting` has a different layout.** The web app sits at the repo root there: `components/…` and `app/…` mean `repo/components/…` and `repo/app/…`, not `repo/apps/web/…`. `waiting` gets the FAQ by porting FQ.1's files, not by merging `main`.
 
 Rules for every task here:
 
@@ -51,7 +53,7 @@ Same sections and answers as main, with these changes only:
 - "I don't have a business. Can I still hire?": the last line reads "Join the waitlist now. When we open, sign up as someone who wants to hire and use your own name."
 - "How do I join?": starts "Join the waitlist. When we open, sign up for free." and the rest stays.
 - Replace "Is real money moving yet?" with "When can I use JORA?" — "We're not open yet. Nothing can be bought, sold or paid for on the site today. Join the waitlist and we'll tell you when we open."
-- "Join the waitlist" in the intro and in that last answer is a link to the same address as the waiting site's hero button.
+- "Join the waitlist" in the intro and in that last answer is a link to `/waitlist`.
 
 ## FQ.1 FAQ page
 
@@ -61,24 +63,22 @@ Same sections and answers as main, with these changes only:
 
 **Build:**
 - `components/landing/faqContent.tsx`: `FAQ_INTRO` (`ReactNode | null`, `null` on main) and `FAQ_SECTIONS: { title: string; items: { question: string; answer: ReactNode }[] }[]` holding "Copy (main)" exactly.
-- `components/landing/LegalPage.tsx`: make `updated` optional; hide the "Last updated" line when it is missing. Terms and privacy look the same as before.
-- `app/faq/page.tsx`: `LegalPage` titled "Frequently asked questions", with no `updated`. Metadata: title "FAQ", a one-line description, canonical `/faq`. Show `FAQ_INTRO` if it is set, then each section as an `h2` and each item as a native `<details>`/`<summary>`, closed by default. The summary row is at least 44px tall, shows the question, and has a chevron that turns when the item opens (no turn under `prefers-reduced-motion`) and the navy focus ring.
-- `components/landing/Footer.tsx`: add `{ label: "FAQ", href: "/faq" }` to the Product column, after "How it works".
+- `app/faq/page.tsx`, its own layout with `Header` and `Footer`: a rickshaw band on `night` (display heading "Anyone can hire anyone." with "anyone." in `pink-light`, a lead line, and a section index on the right that jumps to each section), then the sections in kantha (heading and count on the left, a white card of questions on the right on desktop). Heading sizes in rem so they scale with text size, then a `sand` closing band with "Post a brief" and "Join as a creator". The owner asked for the rickshaw band (2026-12-19). Metadata: title "FAQ", a one-line description, canonical `/faq`. Show `FAQ_INTRO` if it is set, then each section as an `h2` and each item as a native `<details>`/`<summary>`, closed by default. The summary row is at least 44px tall, shows the question, and has a chevron that turns when the item opens (no turn under `prefers-reduced-motion`) and the navy focus ring.
+- `components/landing/Footer.tsx`: in the Product column, replace "How it works" with `{ label: "FAQ", href: "/faq" }` (owner, 2026-12-19).
 - `app/sitemap.ts`: add `/faq`, `changeFrequency` "monthly", priority 0.5.
 
-**Files:** `components/landing/faqContent.tsx`, `components/landing/LegalPage.tsx`, `app/faq/page.tsx`, `components/landing/Footer.tsx`, `app/sitemap.ts`, `docs/v2/STATUS.md`
+**Files:** `components/landing/faqContent.tsx`, `app/faq/page.tsx`, `app/layout.tsx` (theme-color `#FAF8F5`, owner 2026-12-19), `components/landing/Footer.tsx`, `app/sitemap.ts`, `docs/v2/STATUS.md`
 
 **Data:** none. **Config:** none. **Allowed new dependencies:** none.
 
-**Manual steps:** commit the open work on `Footer.tsx`, `sitemap.ts`, `LegalPage.tsx`, `app/terms` and `app/privacy` before this task.
+**Manual steps:** commit the open work on `Footer.tsx` and `sitemap.ts` before this task.
 
 **Stop and ask if:** those files still have uncommitted changes, or the copy seems to break a brand.md rule.
 
 **Acceptance:**
 - `/faq` shows the 4 sections and 18 questions in the order above, all closed. Each opens and closes with a click and with Enter or Space.
 - The last answer shows the exact `SIMULATED_PAYMENT_NOTE` text.
-- The footer's Product column links to `/faq`; `/sitemap.xml` lists `/faq`.
-- `/terms` and `/privacy` still show "Last updated".
+- The footer's Product column links to `/faq` and no longer to "How it works"; `/sitemap.xml` lists `/faq`.
 - Usable at 360px with no horizontal scroll; every question row is at least 44px tall.
 - `npm run typecheck` and `npm run lint` pass.
 
@@ -86,32 +86,34 @@ Same sections and answers as main, with these changes only:
 
 **Out of scope:** FAQ JSON-LD, search or filters, Bangla copy, any question not listed above.
 
-## FQ.2 Waitlist wording for the FAQ
+## FQ.2 FAQ page on the waitlist site
 
-**Goal:** on jora.bd (the `waiting` branch), the FAQ reads true for a site that only takes waitlist sign-ups.
+**Goal:** jora.bd (the `waiting` branch) has `/faq`, worded for a site that only takes waitlist sign-ups.
 
-**Reads:** this file's rules and "Copy (waiting branch, FQ.2)"; the waiting branch's hero, for the waitlist link address only.
+**Reads:** this file's rules and both "Copy" sections; FQ.1's five files on `main`, read with `git show main:<path>`, to port them.
 
 **Build:**
-- `components/landing/faqContent.tsx` on `waiting`: set `FAQ_INTRO` and make the changes listed in "Copy (waiting branch, FQ.2)". Leave the page and the other answers unchanged.
-- Check that the footer's FAQ link and the `/faq` sitemap entry came through the merge.
+- Port FQ.1 to `waiting`'s layout: `components/landing/faqContent.tsx`, `app/faq/page.tsx`, the footer's FAQ link (Product column, in place of "How it works") and the `/faq` entry in `app/sitemap.ts`.
+- In `faqContent.tsx`, set `FAQ_INTRO` and make the changes in "Copy (waiting branch, FQ.2)". The waitlist links go to `/waitlist`. Drop the `SIMULATED_PAYMENT_NOTE` import, since that answer is replaced.
+- Waiting-only difference: until launch, `waiting` keeps its own `faqContent.tsx`.
 
-**Files:** `components/landing/faqContent.tsx`, `docs/v2/STATUS.md` (and `Footer.tsx` or `app/sitemap.ts` only if the merge dropped the FAQ entry)
+**Files (on `waiting`):** `components/landing/faqContent.tsx`, `app/faq/page.tsx`, `components/landing/Footer.tsx`, `app/sitemap.ts`; then `docs/v2/STATUS.md` on `main`
 
 **Data:** none. **Config:** none. **Allowed new dependencies:** none.
 
-**Manual steps:** the owner merges `main` into `waiting` after FQ.1 and tells the agent to work on `waiting`. A waiting-only difference: when main is merged into waiting again, keep waiting's `faqContent.tsx` until launch.
+**Manual steps:** the owner tells the agent to switch to `waiting` after FQ.1 is committed on `main`, and back to `main` at the end.
 
-**Stop and ask if:** FQ.1 is not on `waiting` yet, or the waitlist link address is unclear.
+**Stop and ask if:** FQ.1 is not committed on `main`, or porting needs any file not listed.
 
 **Acceptance:**
-- On `waiting`, `/faq` shows the intro, and both waitlist links go to the hero button's address.
-- No answer on `waiting` says "sign up" without "when we open", and none says payments happen today.
-- Usable at 360px; `npm run typecheck` and `npm run lint` pass.
+- On `waiting`, `/faq` shows the intro, and both waitlist links open `/waitlist`.
+- No answer says "sign up" without "when we open", and none says payments happen today.
+- The footer links to `/faq`; `/sitemap.xml` lists it.
+- Usable at 360px; `npm run typecheck` and `npm run lint` pass on `waiting`.
 
-**STATUS line:** `FQ.2 Waitlist wording for the FAQ — waiting-only intro, waitlist links, not-open-yet answer`
+**STATUS line:** `FQ.2 FAQ page on the waitlist site — FQ.1 ported to waiting, waitlist intro and links, not-open-yet answer`
 
-**Out of scope:** changes to `main`, the waitlist form, deploying.
+**Out of scope:** the hero and the waitlist form (FQ.4), changes to `main` other than STATUS.md, deploying.
 
 ## FQ.3 Hiring wording on the role choice
 
@@ -136,3 +138,32 @@ Same sections and answers as main, with these changes only:
 **STATUS line:** `FQ.3 Hiring wording on the role choice — "I want to hire" for the brand role, brand.md updated`
 
 **Out of scope:** renaming the `brand` role, routes or other "brand" wording; the "Business name" label on the brand profile (the owner kept it, 2026-12-19); the revision limit.
+
+## FQ.4 One waitlist button and the FAQ in the hero
+
+**Goal:** on jora.bd, the hero has one main action, "Join the waitlist", with "Read the FAQ" beside it, and the waitlist uses the hiring wording. Owner decision, 2026-12-19: the waitlist form already asks for the role, so one button loses no data.
+
+**Reads:** this file's rules; `docs/v2/brand.md` section "Voice"; on `waiting`, `HeroButtons` in `components/landing/IntroHero.tsx`, `ROLES` and the role error in `components/landing/WaitlistForm.tsx`, and the Product column in `components/landing/Footer.tsx`.
+
+**Build:**
+- `HeroButtons`: the first button reads "Join the waitlist" on phone and desktop and links to `/waitlist` with no role (marigold, arrow on desktop, as now). The second reads "Read the FAQ" and links to `/faq` (night-outline, as now). Keep the sizes, the 48px minimum height and the layout.
+- `WaitlistForm.tsx` `ROLES`: the `brand` option reads "I want to hire", with the line "Brands, shops and individuals." The creator option stays. The missing-role error reads "Choose one to continue." The `brand` and `creator` values don't change.
+- `Footer.tsx` Product column: "Brand waitlist" becomes "Hire waitlist". Both footer links keep their `?role=` addresses.
+
+**Files (on `waiting`):** `components/landing/IntroHero.tsx`, `components/landing/WaitlistForm.tsx`, `components/landing/Footer.tsx`; then `docs/v2/STATUS.md` on `main`
+
+**Data:** none. The waitlist still saves `brand` or `creator`. **Config:** none. **Allowed new dependencies:** none.
+
+**Manual steps:** the owner tells the agent to switch to `waiting` after FQ.2, and back to `main` at the end.
+
+**Stop and ask if:** `/faq` doesn't exist on `waiting` yet, or "Brand waitlist" or "I'm a brand" appears anywhere else a visitor sees it.
+
+**Acceptance:**
+- The hero shows "Join the waitlist" and "Read the FAQ" at 360px and on desktop, side by side on phones with no wrapped or cut text, both at least 44px tall.
+- "Join the waitlist" opens `/waitlist` with neither role chosen; submitting without one shows "Choose one to continue."
+- `/waitlist?role=brand` opens with "I want to hire" chosen; `/waitlist?role=creator` with "I'm a creator".
+- `npm run typecheck` and `npm run lint` pass on `waiting`.
+
+**STATUS line:** `FQ.4 One waitlist button and the FAQ in the hero — Join the waitlist plus Read the FAQ, I want to hire on the form and footer`
+
+**Out of scope:** the hero's text, intro animation or chats; the waitlist backend; changes on `main` other than STATUS.md.

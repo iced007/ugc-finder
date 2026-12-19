@@ -1,5 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Hind_Siliguri, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { Suspense } from "react";
@@ -38,6 +38,9 @@ const octopia = localFont({
 
 const description =
   "JORA brings Bangladeshi brands and UGC creators together. Find creators, agree a brief and get content made.";
+
+// The browser bar matches the page ground: `canvas` in globals.css (metadata cannot read CSS variables).
+export const viewport: Viewport = { themeColor: "#FAF8F5" };
 
 export const metadata: Metadata = {
   // The share image and canonical links need an absolute address (S.1).
