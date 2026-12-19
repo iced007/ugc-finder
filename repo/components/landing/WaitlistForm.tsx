@@ -10,7 +10,7 @@ import { api } from "@/convex/_generated/api";
 import { userMessage } from "@/lib/userError";
 
 const ROLES = [
-  { value: "brand", label: "I'm a brand", line: "I want creators to post for me." },
+  { value: "brand", label: "I want to hire", line: "Brands, shops and individuals." },
   { value: "creator", label: "I'm a creator", line: "I want to get paid to post." },
 ] as const;
 
@@ -60,7 +60,7 @@ export function WaitlistForm({ initialRole }: { initialRole?: Role }) {
     event.preventDefault();
     const parsed = emailSchema.safeParse(email.trim());
     const next = {
-      role: role ? undefined : "Choose brand or creator.",
+      role: role ? undefined : "Choose one to continue.",
       email: parsed.success ? undefined : parsed.error.issues[0]?.message,
     };
     setErrors(next);

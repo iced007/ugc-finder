@@ -482,19 +482,19 @@ function HeroButtons({ phone }: { phone: boolean }) {
       <Button
         arrow={!phone}
         className={shared}
-        href="/waitlist?role=brand"
+        href="/waitlist"
         size="lg"
         variant="marigold"
       >
-        {phone ? "Brand waitlist" : "Get early access as a brand"}
+        Join the waitlist
       </Button>
       <Button
         className={shared}
-        href="/waitlist?role=creator"
+        href="/faq"
         size="lg"
         variant="night-outline"
       >
-        {phone ? "Creator waitlist" : "Get early access as a creator"}
+        Read the FAQ
       </Button>
     </div>
   );
